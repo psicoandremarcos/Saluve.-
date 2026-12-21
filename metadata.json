@@ -1,0 +1,6 @@
+{
+  "name": "Saluve",
+  "description": "Ecossistema digital integrado de acompanhamento psicopedagógico, desenvolvimento, aprendizagem, intervenção, inclusão e Saluve Play.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

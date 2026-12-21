@@ -1,0 +1,909 @@
+PROJETO MESTRE DE ATUALIZAÇÃO E EVOLUÇÃO DO APLICATIVO SALUVE
+
+ORIENTAÇÃO INICIAL À BASE44
+
+Este projeto tem como objetivo aperfeiçoar, reorganizar e ampliar o aplicativo Saluve, transformando-o em um ambiente digital integrado de acompanhamento psicopedagógico, desenvolvimento, aprendizagem, intervenção e inclusão.
+
+ATENÇÃO: NÃO RECONSTRUA O APLICATIVO DO ZERO. NÃO EXCLUA FUNCIONALIDADES, REGISTROS OU DADOS EXISTENTES.
+
+Antes de iniciar qualquer alteração:
+
+1. Analise a estrutura atual do aplicativo.
+2. Identifique as páginas, módulos, tabelas, entidades, relacionamentos, automações, permissões e funcionalidades existentes.
+3. Verifique quais recursos já estão funcionando e quais estão incompletos.
+4. Preserve todos os registros e relacionamentos existentes.
+5. Identifique possíveis conflitos entre as estruturas atuais e as novas funcionalidades.
+6. Planeje as alterações para evitar perda de dados, duplicação de registros ou interrupção dos recursos existentes.
+7. Implemente as melhorias de maneira progressiva, verificando o funcionamento de cada etapa.
+
+Não substitua funcionalidades existentes por telas ilustrativas. Todas as novas áreas devem possuir operações reais, integração com o banco de dados e funcionamento efetivo.
+
+---
+
+1. REDESIGN VISUAL E EXPERIÊNCIA DO APLICATIVO
+
+Reorganize completamente a experiência visual do aplicativo Saluve, preservando sua identidade institucional.
+
+Conceito visual
+
+O aplicativo não deve parecer um sistema administrativo convencional, um prontuário hospitalar ou um painel financeiro.
+
+A proposta é criar um ambiente digital contemporâneo, lúdico, dinâmico e interativo, inspirado no universo da aprendizagem, do desenvolvimento, da descoberta e da evolução.
+
+A interface deve transmitir movimento, acolhimento, curiosidade e possibilidades de exploração, sem infantilizar excessivamente o ambiente.
+
+Identidade visual
+
+Preservar a identidade original da Saluve:
+
+- Amarelo.
+- Verde.
+- Azul.
+- Laranja.
+- Logomarca matriz original.
+
+Não redesenhar, reinterpretar ou substituir a logomarca original.
+
+Utilizar as quatro cores de maneira equilibrada, respeitando a identidade existente.
+
+Elementos da interface
+
+- Fundos claros e agradáveis.
+- Cartões com cantos arredondados.
+- Hierarquia tipográfica bem definida.
+- Elementos gráficos próprios.
+- Animações suaves.
+- Transições entre módulos.
+- Indicadores visuais de progresso.
+- Ilustrações funcionais e coerentes com a identidade.
+- Navegação intuitiva.
+- Responsividade para computadores, tablets e celulares.
+
+Evitar excesso de elementos decorativos, ícones genéricos, personagens sem identidade, emojis utilizados como identidade visual e composições artificiais.
+
+Dashboard principal
+
+Transformar o painel inicial em um ambiente visualmente mais envolvente, contendo:
+
+- Saudação personalizada.
+- Acesso rápido aos módulos.
+- Resumo dos pacientes acompanhados.
+- Agenda de atendimentos.
+- Atividades recentes.
+- Indicadores de evolução.
+- Avaliações em andamento.
+- Intervenções ativas.
+- Relatórios pendentes.
+- Acesso destacado ao Saluve Play.
+
+Os indicadores devem ser apresentados visualmente, sem transformar o dashboard em uma tabela administrativa.
+
+Navegação principal
+
+Organizar os módulos:
+
+1. Início.
+2. Pacientes.
+3. Anamnese.
+4. Avaliação psicopedagógica.
+5. Intervenção.
+6. ABA.
+7. Saluve Play.
+8. Rastreamento.
+9. Evolução e relatórios.
+10. Agenda.
+11. Financeiro.
+12. Biblioteca técnica.
+
+Preservar todos os recursos já existentes e reorganizar sua apresentação sem apagar informações.
+
+---
+
+2. RECONSTRUÇÃO COMPLETA DA ANAMNESE PSICOPEDAGÓGICA
+
+Substituir o modelo atual, baseado predominantemente em perguntas abertas, por uma anamnese estruturada, completa, objetiva e rápida de preencher.
+
+O formulário deve utilizar principalmente perguntas de múltipla escolha, seleção de várias alternativas, opções de frequência e campos complementares de observação.
+
+Estrutura da anamnese
+
+Etapa 1. Identificação e contexto familiar
+
+- Identificação da criança.
+- Data de nascimento.
+- Responsáveis.
+- Composição familiar.
+- Pessoas com quem reside.
+- Contexto familiar relevante.
+
+Etapa 2. Queixa principal e histórico da dificuldade
+
+- Motivo da procura.
+- Principais dificuldades percebidas.
+- Quando começaram.
+- Em quais ambientes aparecem.
+- Impactos na rotina e aprendizagem.
+
+Etapa 3. Histórico gestacional
+
+- Planejamento da gestação.
+- Acompanhamento pré-natal.
+- Intercorrências relatadas.
+- Uso de medicamentos, quando informado.
+- Condições relevantes durante a gestação.
+
+Etapa 4. Nascimento e período neonatal
+
+- Tipo de parto.
+- Idade gestacional.
+- Peso ao nascer, quando conhecido.
+- Necessidade de cuidados especiais.
+- Intercorrências neonatais.
+
+Etapa 5. Desenvolvimento neuropsicomotor
+
+- Sustentação da cabeça.
+- Sentar.
+- Engatinhar.
+- Andar.
+- Coordenação motora.
+- Desenvolvimento da autonomia.
+
+Etapa 6. Linguagem e comunicação
+
+- Início da fala.
+- Comunicação verbal e não verbal.
+- Compreensão de instruções.
+- Formação de frases.
+- Expressão de necessidades.
+- Comunicação funcional.
+
+Etapa 7. Interação social e brincadeira
+
+- Interação com adultos.
+- Interação com outras crianças.
+- Brincadeira compartilhada.
+- Brincadeira simbólica.
+- Interesse por atividades coletivas.
+- Participação social.
+
+Etapa 8. Aspectos cognitivos e funções executivas
+
+- Atenção.
+- Memória.
+- Planejamento.
+- Organização.
+- Flexibilidade cognitiva.
+- Resolução de problemas.
+- Persistência diante de desafios.
+
+Etapa 9. Aspectos emocionais e comportamentais
+
+- Regulação emocional.
+- Frustração.
+- Ansiedade percebida.
+- Agitação.
+- Impulsividade.
+- Comportamentos observados ou relatados.
+- Estratégias utilizadas pela família.
+
+Etapa 10. Aspectos sensoriais
+
+- Sensibilidade a sons.
+- Sensibilidade à luz.
+- Texturas.
+- Alimentação.
+- Contato físico.
+- Busca ou evitação de estímulos sensoriais.
+
+Etapa 11. Alimentação, sono e autonomia
+
+- Rotina alimentar.
+- Seletividade alimentar.
+- Qualidade do sono.
+- Higiene.
+- Vestuário.
+- Organização dos pertences.
+- Independência nas atividades diárias.
+
+Etapa 12. Histórico escolar e aprendizagem
+
+- Instituição de ensino.
+- Etapa escolar.
+- Adaptação.
+- Frequência.
+- Participação.
+- Leitura, quando compatível com a etapa escolar.
+- Escrita, quando compatível com a etapa escolar.
+- Matemática e raciocínio.
+- Dificuldades relatadas pela escola.
+
+Etapa 13. Histórico de saúde e acompanhamentos
+
+- Condições de saúde informadas.
+- Medicamentos relatados.
+- Acompanhamentos profissionais.
+- Avaliações anteriores.
+- Documentos apresentados pela família.
+
+Etapa 14. Histórico familiar
+
+- Dificuldades de aprendizagem na família.
+- Histórico de desenvolvimento informado.
+- Outras informações relevantes.
+
+Etapa 15. Potencialidades, interesses e expectativas
+
+- Preferências da criança.
+- Brincadeiras favoritas.
+- Interesses específicos.
+- Habilidades percebidas.
+- Pontos fortes.
+- Expectativas dos responsáveis.
+
+Etapa 16. Observações gerais do profissional
+
+- Impressões profissionais.
+- Informações complementares.
+- Pontos que necessitam de investigação.
+- Aspectos a aprofundar nas próximas sessões.
+
+Requisitos funcionais
+
+- Barra de progresso.
+- Navegação entre etapas.
+- Botões avançar e voltar.
+- Salvamento automático de rascunhos.
+- Possibilidade de interromper e continuar depois.
+- Edição de respostas.
+- Campos de observação em todas as etapas.
+- Opções “Outro”, “Não sabe informar”, “Não se aplica” e “Prefere não responder”, quando pertinentes.
+- Resumo final antes de concluir.
+- Impressão e exportação.
+- Integração automática com o prontuário do paciente.
+
+Adaptar as perguntas à idade e à etapa escolar. Não apresentar perguntas inadequadas ao desenvolvimento ou exigir informações que os responsáveis não conheçam.
+
+Diferenciar claramente informações relatadas pela família, informações documentais e observações diretas do profissional.
+
+A anamnese não deve gerar diagnóstico automático nem ser apresentada como instrumento psicométrico validado.
+
+Preservar as anamneses antigas.
+
+---
+
+3. CONTROLE DE ACESSO COM APROVAÇÃO MANUAL
+
+Implementar um sistema de acesso privado.
+
+Somente contas aprovadas pelo administrador principal poderão acessar o aplicativo e seus módulos.
+
+Fluxo de cadastro
+
+1. O profissional solicita a criação de uma conta.
+2. A conta recebe automaticamente o status Pendente.
+3. Enquanto estiver pendente, o usuário não poderá acessar o ambiente interno.
+4. O administrador principal recebe a solicitação.
+5. O administrador poderá aprovar, recusar ou manter a solicitação pendente.
+6. Somente após a aprovação o profissional poderá entrar no aplicativo.
+
+Estados da conta
+
+- Pendente.
+- Aprovado.
+- Recusado.
+- Suspenso.
+
+Painel administrativo
+
+Criar uma área exclusiva para o administrador principal, contendo:
+
+- Nome do usuário.
+- E-mail.
+- Data da solicitação.
+- Status da conta.
+- Data de aprovação.
+- Último acesso.
+- Ações para aprovar, recusar, suspender e reativar.
+
+Perfis de acesso
+
+Administrador principal
+
+- Acesso global.
+- Gerenciamento de usuários.
+- Aprovação de contas.
+- Gerenciamento de permissões.
+- Acesso administrativo aos registros.
+- Auditoria.
+
+Profissional autorizado
+
+- Acesso somente aos próprios pacientes.
+- Gerenciamento dos próprios prontuários.
+- Utilização dos módulos autorizados.
+- Sem permissão para aprovar usuários.
+- Sem permissão para modificar privilégios administrativos.
+
+Segurança obrigatória
+
+O controle não pode existir somente na interface.
+
+Implementar validação no backend, banco de dados, rotas e APIs.
+
+Contas pendentes, recusadas ou suspensas não podem acessar dados internos por links diretos, requisições ou sessões antigas.
+
+A suspensão ou revogação deve invalidar o acesso.
+
+Proteger a conta do administrador principal para impedir bloqueio acidental.
+
+---
+
+4. ISOLAMENTO DE PACIENTES POR PROFISSIONAL
+
+Implementar separação rigorosa dos dados de cada profissional.
+
+Cada profissional deve acessar exclusivamente os pacientes cadastrados por sua própria conta e todos os registros associados a esses pacientes.
+
+Identificação de propriedade
+
+Criar e utilizar um campo de identificação do proprietário, como owner_id ou user_id, vinculado ao identificador autenticado do profissional.
+
+Esse identificador deve ser preenchido automaticamente pelo sistema.
+
+O profissional não pode modificar manualmente o proprietário de um registro.
+
+Aplicar isolamento em todos os módulos
+
+- Pacientes.
+- Responsáveis.
+- Anamneses.
+- Avaliações.
+- Intervenções.
+- Sessões.
+- Evoluções.
+- ABA.
+- Programas e habilidades.
+- Saluve Play.
+- Missões.
+- Jogos.
+- Inventário do bichinho virtual.
+- Rastreamentos.
+- Documentos.
+- Relatórios.
+- Agenda.
+- Financeiro.
+- Anexos.
+- Histórico de alterações.
+
+Todos os registros relacionados a um paciente devem respeitar o mesmo isolamento.
+
+Restrições
+
+Um profissional não pode:
+
+- Visualizar pacientes de outro profissional.
+- Pesquisar pacientes de outra conta.
+- Abrir prontuários de terceiros por link direto.
+- Consultar documentos de terceiros.
+- Exportar dados de outros profissionais.
+- Acessar registros por APIs sem autorização.
+- Receber notificações com informações de pacientes de terceiros.
+
+Administrador principal
+
+O administrador poderá ter acesso global, conforme suas permissões, com registro de auditoria dos acessos administrativos sempre que possível.
+
+Migração de registros antigos
+
+Antes de aplicar o isolamento:
+
+1. Identificar os registros existentes.
+2. Identificar o profissional responsável por cada registro.
+3. Associar os registros ao proprietário correto.
+4. Não atribuir registros aleatoriamente.
+5. Encaminhar casos sem proprietário identificável para revisão administrativa.
+
+Não excluir registros antigos durante a migração.
+
+Testes obrigatórios
+
+Criar dois usuários profissionais de teste, A e B.
+
+Verificar que:
+
+- A visualiza somente seus pacientes.
+- B visualiza somente seus pacientes.
+- A não acessa dados de B.
+- B não acessa dados de A.
+- O administrador consegue acessar conforme sua autorização.
+
+---
+
+5. SALUVE PLAY: ILHA DINÂMICA, MISSÕES E BICHINHO VIRTUAL
+
+O Saluve Play deve ser um ambiente de aprendizagem interativo, organizado como um mundo explorável.
+
+Não deve ser apenas uma página com cartões de atividades ou uma lista convencional de jogos.
+
+A criança deve entrar em uma ilha, conhecer seu companheiro virtual, participar de missões e conquistar alimentos para cuidar dele.
+
+5.1. Primeiro acesso: criação do bichinho
+
+Na primeira entrada da criança no Saluve Play, iniciar uma experiência de boas-vindas.
+
+A criança deverá:
+
+1. Conhecer o universo da ilha.
+2. Conhecer o bichinho virtual.
+3. Escolher ou personalizar sua aparência, dentro das opções disponíveis.
+4. Escolher o nome do bichinho.
+5. Confirmar a criação do companheiro.
+6. Receber uma apresentação simples de como funcionam as missões e recompensas.
+
+O bichinho deverá ser criado logo no início da primeira experiência, antes da realização da primeira missão.
+
+O mesmo bichinho acompanhará a criança durante toda a jornada.
+
+Não criar um novo bichinho a cada sessão.
+
+5.2. Estrutura das missões
+
+Transformar as atividades do Saluve Play em MISSÕES.
+
+Cada missão deverá conter:
+
+- Nome.
+- Objetivo de aprendizagem.
+- Habilidade trabalhada.
+- Instruções claras e adequadas à idade.
+- Desafio interativo.
+- Níveis de dificuldade.
+- Critérios de conclusão.
+- Recompensa alimentar.
+- Registro de desempenho.
+- Feedback positivo.
+
+As missões deverão ser organizadas por áreas de desenvolvimento:
+
+- Atenção.
+- Memória.
+- Memória de trabalho.
+- Linguagem.
+- Consciência fonológica.
+- Leitura.
+- Escrita.
+- Matemática.
+- Raciocínio lógico.
+- Funções executivas.
+- Percepção visual.
+- Coordenação motora.
+- Desenvolvimento socioemocional.
+
+5.3. Missões personalizadas
+
+As missões devem ser relacionadas aos objetivos individuais de intervenção registrados pelo profissional.
+
+O sistema poderá considerar:
+
+- Idade.
+- Etapa escolar.
+- Habilidades em desenvolvimento.
+- Dificuldades identificadas.
+- Objetivos de intervenção.
+- Histórico de desempenho.
+- Nível de dificuldade já trabalhado.
+
+O sistema deverá sugerir missões compatíveis com os objetivos registrados, permitindo que o profissional revise, selecione e ajuste as atividades.
+
+Não presumir dificuldades ou criar objetivos clínicos sem informações registradas.
+
+5.4. Recompensas: alimentos virtuais
+
+A conclusão das missões deverá gerar alimentos virtuais.
+
+Exemplos:
+
+- Maçãs.
+- Bananas.
+- Morangos.
+- Cenouras.
+- Frutas variadas.
+- Sementes.
+- Outros alimentos compatíveis com o universo visual da ilha.
+
+Os alimentos serão armazenados em um inventário individual.
+
+A criança poderá acessar esse inventário e escolher os alimentos conquistados para alimentar seu bichinho.
+
+A alimentação deverá apresentar animações, expressões e feedback visual positivo.
+
+A recompensa deve estar associada à participação e à conclusão das missões, e não exclusivamente à quantidade de acertos.
+
+5.5. Evolução do bichinho
+
+O bichinho deverá possuir:
+
+- Nome próprio.
+- Aparência personalizável.
+- Expressões.
+- Animações.
+- Ambiente próprio.
+- Interações.
+- Alimentação.
+- Brinquedos.
+- Acessórios.
+- Decoração.
+- Possibilidades de evolução visual.
+
+A evolução deve representar a participação da criança e sua jornada no Saluve Play.
+
+Não utilizar o bichinho como indicador de inteligência, capacidade cognitiva ou diagnóstico.
+
+Regras de acolhimento
+
+Não implementar mecânicas punitivas.
+
+O bichinho:
+
+- Não poderá morrer.
+- Não poderá adoecer.
+- Não poderá perder conquistas.
+- Não poderá ficar triste por ausência de acesso.
+- Não poderá sofrer penalidades porque a criança passou dias sem jogar.
+
+O ambiente deverá ser acolhedor e estimular a continuidade sem gerar culpa ou ansiedade.
+
+5.6. Registro das missões
+
+Cada missão deverá gerar um registro individual contendo:
+
+- Paciente.
+- Profissional responsável.
+- Data e horário.
+- Missão realizada.
+- Habilidade trabalhada.
+- Nível de dificuldade.
+- Tentativas.
+- Acertos.
+- Erros.
+- Tempo de realização.
+- Nível de ajuda.
+- Desempenho.
+- Recompensas recebidas.
+- Status de conclusão.
+
+Essas informações deverão integrar o histórico do paciente e auxiliar o profissional no planejamento das intervenções.
+
+Os resultados dos jogos não deverão ser apresentados como diagnóstico ou avaliação clínica isolada.
+
+5.7. Persistência do bichinho
+
+Salvar no banco de dados:
+
+- Identificação do paciente.
+- Identificação do profissional responsável.
+- Nome do bichinho.
+- Aparência.
+- Personalizações.
+- Inventário.
+- Alimentos conquistados.
+- Histórico de alimentação.
+- Evolução.
+- Acessórios.
+- Decorações.
+- Missões concluídas.
+- Histórico de desempenho.
+
+O bichinho deverá permanecer disponível após sair do aplicativo, fechar o navegador ou entrar por outro dispositivo autorizado.
+
+Garantir que cada criança tenha seu próprio companheiro virtual e que os dados respeitem o isolamento por profissional.
+
+5.8. Identidade visual da ilha
+
+A ilha deverá parecer um ambiente explorável, com cenários, caminhos, áreas interativas e elementos visuais próprios.
+
+Não apresentar a ilha como um painel administrativo.
+
+Criar uma experiência em que a criança possa compreender visualmente:
+
+- Onde está.
+- Quem é seu companheiro.
+- Quais missões estão disponíveis.
+- Quais missões já concluiu.
+- Quais alimentos conquistou.
+- Como pode cuidar do bichinho.
+
+Utilizar animações suaves, feedbacks positivos e elementos gráficos coerentes com a identidade Saluve.
+
+5.9. Funcionamento real
+
+Não criar somente telas demonstrativas.
+
+Implementar efetivamente:
+
+- Criação e personalização do bichinho.
+- Salvamento dos dados.
+- Geração e conclusão de missões.
+- Inventário de alimentos.
+- Alimentação do bichinho.
+- Animações e interações.
+- Histórico de desempenho.
+- Integração com o prontuário.
+- Controle de acesso por profissional.
+
+Preservar os jogos e atividades que já existem, adaptando-os ao formato de missões sempre que possível, sem eliminar funcionalidades úteis.
+
+---
+
+6. MÓDULO DE RASTREAMENTO DO DESENVOLVIMENTO E DAS DIFICULDADES
+
+Criar um módulo de rastreamento organizado por domínios do desenvolvimento e aprendizagem, utilizando o DSM-5-TR como referência classificatória.
+
+O módulo deverá contemplar áreas como:
+
+- Neurodesenvolvimento.
+- Transtorno do Espectro Autista.
+- Transtorno de Déficit de Atenção/Hiperatividade.
+- Transtornos específicos da aprendizagem.
+- Transtornos da comunicação.
+- Transtornos motores.
+- Deficiência intelectual.
+- Transtornos de ansiedade.
+- Transtornos depressivos.
+- Outros domínios pertinentes.
+
+Funcionamento
+
+Permitir registros de rastreamento realizados por profissional e, quando adequado, coleta de informações de responsáveis e professores.
+
+Cada instrumento utilizado deverá apresentar:
+
+- Nome.
+- Versão.
+- Faixa etária.
+- População de referência.
+- Finalidade.
+- Responsável pela aplicação.
+- Data.
+- Referência técnica.
+- Condições de utilização e licenciamento, quando aplicáveis.
+
+Não reproduzir instrumentos protegidos nem inventar escalas apresentadas como validadas.
+
+Não transformar respostas ou pontuações em diagnósticos automáticos.
+
+Diferenciar claramente:
+
+1. Rastreamento.
+2. Avaliação psicopedagógica.
+3. Avaliação clínica especializada.
+4. Diagnóstico.
+
+O sistema poderá organizar informações, indicar pontos que merecem investigação e produzir relatórios descritivos, sempre sujeitos à análise do profissional.
+
+---
+
+7. INTEGRAÇÃO COM O PRONTUÁRIO E OS DEMAIS MÓDULOS
+
+Todos os módulos deverão conversar entre si.
+
+O cadastro do paciente deverá servir como referência central para:
+
+- Anamnese.
+- Avaliação.
+- Intervenção.
+- ABA.
+- Saluve Play.
+- Rastreamento.
+- Evolução.
+- Relatórios.
+- Agenda.
+- Documentos.
+- Histórico.
+
+Evitar que o profissional precise cadastrar as mesmas informações repetidamente.
+
+As informações deverão ser recuperadas de maneira organizada, mantendo a origem e a data de cada registro.
+
+Não misturar informações de pacientes diferentes.
+
+---
+
+8. PERSISTÊNCIA, BANCO DE DADOS E SINCRONIZAÇÃO
+
+Todos os módulos deverão estar conectados ao banco de dados nativo do Base44.
+
+Todo cadastro, avaliação, anamnese, evolução, resultado de jogo, rastreamento, agendamento, documento e movimentação financeira deverá ser efetivamente salvo e vinculado ao paciente correspondente.
+
+Implementar:
+
+- Salvamento automático de rascunhos.
+- Atualização dos registros existentes.
+- Recuperação de informações.
+- Sincronização entre telas.
+- Confirmação de salvamento.
+- Alertas quando ocorrer falha.
+- Histórico de alterações.
+- Controle de acesso.
+- Rotina de backup.
+
+Ao editar um dado, atualizar o registro correspondente sem criar duplicatas.
+
+Os dados devem permanecer disponíveis após sair do aplicativo, fechar o navegador ou acessar por outro dispositivo autorizado.
+
+Não utilizar armazenamento temporário do navegador como substituto do banco de dados.
+
+---
+
+9. SEGURANÇA, PRIVACIDADE E PROTEÇÃO DOS DADOS
+
+Considerando que o aplicativo armazenará informações de crianças e adolescentes, implementar proteção rigorosa dos dados.
+
+Aplicar princípios de segurança e privacidade compatíveis com a LGPD.
+
+- Controle de acesso por usuário.
+- Isolamento por profissional.
+- Permissões por perfil.
+- Proteção de documentos.
+- Proteção de anexos.
+- Validação no servidor.
+- Histórico de alterações.
+- Registro de operações administrativas.
+- Proteção contra acesso direto não autorizado.
+- Política de sessão e autenticação.
+- Procedimentos de recuperação e backup.
+
+Não exibir informações sensíveis em áreas públicas.
+
+Não permitir que um usuário visualize dados de outro profissional apenas alterando parâmetros de uma URL ou requisição.
+
+---
+
+10. TESTES E VALIDAÇÃO ANTES DA FINALIZAÇÃO
+
+Antes de considerar o projeto concluído, testar individualmente os módulos e suas integrações.
+
+Testes visuais
+
+- Computador.
+- Tablet.
+- Celular.
+- Navegação.
+- Responsividade.
+- Legibilidade.
+- Identidade visual.
+
+Testes funcionais
+
+- Cadastro de pacientes.
+- Edição.
+- Anamnese.
+- Avaliação.
+- Intervenção.
+- ABA.
+- Missões.
+- Criação do bichinho.
+- Inventário.
+- Alimentação.
+- Rastreamento.
+- Relatórios.
+- Agenda.
+- Financeiro.
+
+Testes de persistência
+
+- Salvar um registro.
+- Sair do aplicativo.
+- Entrar novamente.
+- Confirmar que os dados permanecem.
+- Editar informações.
+- Confirmar que o registro foi atualizado sem duplicação.
+- Acessar por outro dispositivo autorizado.
+
+Testes de segurança
+
+- Usuário não autenticado.
+- Conta pendente.
+- Conta recusada.
+- Conta suspensa.
+- Profissional A.
+- Profissional B.
+- Administrador principal.
+
+Verificar todas as restrições de acesso no backend e no banco de dados.
+
+Testes do Saluve Play
+
+- Criar o bichinho na primeira experiência.
+- Definir nome e aparência.
+- Iniciar uma missão.
+- Concluir a missão.
+- Receber alimento.
+- Salvar o alimento no inventário.
+- Alimentar o bichinho.
+- Sair e entrar novamente.
+- Confirmar que o mesmo bichinho e o histórico permanecem.
+- Confirmar que os registros aparecem no prontuário correto.
+
+Não considerar uma funcionalidade concluída apenas porque sua tela foi criada. Ela deve executar suas operações e persistir os dados corretamente.
+
+---
+
+11. ORDEM RECOMENDADA DE IMPLEMENTAÇÃO
+
+Executar o projeto em etapas, sem tentar modificar toda a aplicação simultaneamente.
+
+FASE 1. Diagnóstico e proteção
+
+- Analisar o aplicativo atual.
+- Mapear tabelas e relacionamentos.
+- Identificar funcionalidades existentes.
+- Proteger os dados.
+- Planejar a migração.
+
+FASE 2. Segurança
+
+- Implementar aprovação manual de contas.
+- Implementar perfis de acesso.
+- Implementar isolamento por profissional.
+- Testar as permissões antes de liberar o restante das alterações.
+
+FASE 3. Estrutura e experiência visual
+
+- Redesenhar dashboard.
+- Organizar navegação.
+- Aplicar a identidade visual.
+- Melhorar a experiência em dispositivos móveis.
+
+FASE 4. Anamnese
+
+- Reconstruir o formulário.
+- Implementar etapas.
+- Implementar salvamento.
+- Integrar ao prontuário.
+- Preservar os registros antigos.
+
+FASE 5. Saluve Play
+
+- Criar a ilha.
+- Implementar a apresentação inicial.
+- Criar o bichinho virtual.
+- Implementar personalização.
+- Adaptar as atividades para missões.
+- Criar recompensas e inventário.
+- Implementar alimentação.
+- Integrar histórico e prontuário.
+
+FASE 6. Rastreamento
+
+- Organizar os domínios.
+- Implementar os formulários.
+- Integrar resultados ao prontuário.
+- Configurar referências e informações dos instrumentos.
+
+FASE 7. Integração e validação
+
+- Testar todos os módulos.
+- Verificar persistência.
+- Verificar permissões.
+- Corrigir erros.
+- Validar a experiência em diferentes dispositivos.
+
+---
+
+12. DIRETRIZ FINAL
+
+O Saluve deve funcionar como um ecossistema digital integrado de educação, desenvolvimento e inclusão.
+
+Não queremos apenas um sistema para armazenar informações de pacientes.
+
+Queremos um ambiente que auxilie o profissional a compreender o desenvolvimento, organizar avaliações, planejar intervenções, acompanhar resultados e produzir documentos técnicos, ao mesmo tempo em que oferece à criança uma experiência interativa, acolhedora e estimulante por meio do Saluve Play.
+
+A experiência profissional deve ser organizada, segura e tecnicamente consistente.
+
+A experiência infantil deve ser lúdica, exploratória, acessível e motivadora.
+
+A identidade da Saluve deve permanecer reconhecível em todos os módulos.
+
+REGRA ABSOLUTA: preservar os dados existentes, não inventar informações, não remover funcionalidades úteis, não comprometer a segurança e não entregar recursos meramente ilustrativos. Cada funcionalidade deverá ser implementada e testada antes de ser considerada concluída.

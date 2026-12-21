@@ -1,0 +1,345 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Account profile and manual approval status for Saluve professionals and admin.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "specialty": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin", "professional"] },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected", "suspended"] },
+        "requestedAt": { "type": "string", "format": "date-time" },
+        "approvedAt": { "type": "string", "format": "date-time" },
+        "lastAccessAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "notes": { "type": "string", "maxLength": 500 }
+      },
+      "required": ["uid", "email", "displayName", "role", "status", "requestedAt", "lastAccessAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable record of administrative account decisions and global accesses.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "action": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "targetType": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "action", "targetType", "targetId", "createdAt"]
+    },
+    "Patient": {
+      "title": "Patient",
+      "description": "Central patient record isolated strictly by ownerId.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "birthDate": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "guardianName": { "type": "string", "maxLength": 140 },
+        "guardianPhone": { "type": "string", "maxLength": 40 },
+        "guardianEmail": { "type": "string", "maxLength": 160 },
+        "secondaryContact": { "type": "string", "maxLength": 180 },
+        "address": { "type": "string", "maxLength": 240 },
+        "school": { "type": "string", "maxLength": 140 },
+        "schoolStage": { "type": "string", "maxLength": 80 },
+        "teacherName": { "type": "string", "maxLength": 120 },
+        "shift": { "type": "string", "maxLength": 40 },
+        "medicalTeam": { "type": "string", "maxLength": 240 },
+        "allergiesCare": { "type": "string", "maxLength": 400 },
+        "status": { "type": "string", "enum": ["active", "paused", "discharged"] },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "birthDate", "status", "createdAt", "updatedAt"]
+    },
+    "Anamnesis": {
+      "title": "Anamnesis",
+      "description": "16-stage structured psychopedagogical anamnesis linked to a patient.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "version": { "type": "string", "enum": ["structured-v2", "legacy"] },
+        "status": { "type": "string", "enum": ["draft", "completed"] },
+        "currentStage": { "type": "number" },
+        "completedStagesCount": { "type": "number" },
+        "stages": { "type": "object" },
+        "informantType": { "type": "string", "maxLength": 80 },
+        "summary": { "type": "string", "maxLength": 4000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "patientId", "version", "status", "currentStage", "completedStagesCount", "stages", "createdAt", "updatedAt"]
+    },
+    "Evaluation": {
+      "title": "Evaluation",
+      "description": "Psychopedagogical evaluation record linked to a patient.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "area": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "instrument": { "type": "string", "maxLength": 160 },
+        "performanceLevel": { "type": "string", "maxLength": 80 },
+        "hypotheses": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["in_progress", "completed"] },
+        "date": { "type": "string", "maxLength": 20 },
+        "summary": { "type": "string", "maxLength": 3000 },
+        "observations": { "type": "string", "maxLength": 3000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "patientId", "title", "area", "status", "date", "createdAt", "updatedAt"]
+    },
+    "Intervention": {
+      "title": "Intervention",
+      "description": "Individualized intervention plan with target skills and linked Saluve Play missions.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "domain": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "objective": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "strategies": { "type": "string", "maxLength": 2000 },
+        "targetDate": { "type": "string", "maxLength": 20 },
+        "weeklyFrequency": { "type": "string", "maxLength": 60 },
+        "reviewCriteria": { "type": "string", "maxLength": 400 },
+        "progress": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "paused", "achieved"] },
+        "linkedMissionIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "patientId", "title", "domain", "objective", "progress", "status", "linkedMissionIds", "createdAt", "updatedAt"]
+    },
+    "AbaProgram": {
+      "title": "AbaProgram",
+      "description": "ABA skill acquisition program with trial counters.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "programName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "domain": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "targetBehavior": { "type": "string", "maxLength": 1500 },
+        "promptLevel": { "type": "string", "maxLength": 60 },
+        "criterionPercent": { "type": "number" },
+        "trialsCount": { "type": "number" },
+        "independentCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "mastered", "maintenance"] },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "patientId", "programName", "domain", "promptLevel", "criterionPercent", "trialsCount", "independentCount", "status", "createdAt", "updatedAt"]
+    },
+    "AbaSession": {
+      "title": "AbaSession",
+      "description": "Detailed ABA session log recording trials, prompts, response types, frequency, duration, and ABC notes.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "programId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "programName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "date": { "type": "string", "maxLength": 20 },
+        "durationSec": { "type": "number" },
+        "frequencyCount": { "type": "number" },
+        "trialsTotal": { "type": "number" },
+        "independentCount": { "type": "number" },
+        "promptedCount": { "type": "number" },
+        "errorCount": { "type": "number" },
+        "noResponseCount": { "type": "number" },
+        "dominantPromptLevel": { "type": "string", "maxLength": 60 },
+        "abcAntecedent": { "type": "string", "maxLength": 400 },
+        "abcBehavior": { "type": "string", "maxLength": 400 },
+        "abcConsequence": { "type": "string", "maxLength": 400 },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "patientId", "programId", "programName", "date", "durationSec", "frequencyCount", "trialsTotal", "independentCount", "promptedCount", "errorCount", "noResponseCount", "dominantPromptLevel", "createdAt"]
+    },
+    "SaluvePet": {
+      "title": "SaluvePet",
+      "description": "Persistent virtual companion, food inventory, and evolution in Saluve Play.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "species": { "type": "string", "enum": ["fox", "turtle", "bird"] },
+        "accessory": { "type": "string", "maxLength": 40 },
+        "decoration": { "type": "string", "maxLength": 40 },
+        "stage": { "type": "number" },
+        "xp": { "type": "number" },
+        "feedsCount": { "type": "number" },
+        "missionsCompleted": { "type": "number" },
+        "inventory": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "patientId", "name", "species", "accessory", "decoration", "stage", "xp", "feedsCount", "missionsCompleted", "inventory", "createdAt", "updatedAt"]
+    },
+    "PetFeedLog": {
+      "title": "PetFeedLog",
+      "description": "Persistent feeding history log for the virtual companion.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "foodKey": { "type": "string", "maxLength": 40 },
+        "foodLabel": { "type": "string", "maxLength": 80 },
+        "xpGained": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "patientId", "foodKey", "foodLabel", "xpGained", "createdAt"]
+    },
+    "MissionLog": {
+      "title": "MissionLog",
+      "description": "Individual Saluve Play mission performance record linked to the patient.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "missionId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "missionTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "domain": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "difficulty": { "type": "string", "enum": ["leve", "moderado", "desafio"] },
+        "attempts": { "type": "number" },
+        "correctCount": { "type": "number" },
+        "errorCount": { "type": "number" },
+        "durationSec": { "type": "number" },
+        "promptLevel": { "type": "string", "maxLength": 60 },
+        "rewardFood": { "type": "string", "maxLength": 40 },
+        "rewardQty": { "type": "number" },
+        "status": { "type": "string", "enum": ["completed", "partial"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "patientId", "missionId", "missionTitle", "domain", "difficulty", "attempts", "correctCount", "errorCount", "durationSec", "promptLevel", "rewardFood", "rewardQty", "status", "createdAt"]
+    },
+    "Screening": {
+      "title": "Screening",
+      "description": "DSM-5-TR referenced screening record without automated diagnosis.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "domain": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "instrumentName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "instrumentVersion": { "type": "string", "maxLength": 60 },
+        "ageRange": { "type": "string", "maxLength": 60 },
+        "referencePopulation": { "type": "string", "maxLength": 120 },
+        "purpose": { "type": "string", "maxLength": 300 },
+        "technicalReference": { "type": "string", "maxLength": 300 },
+        "licensingNotes": { "type": "string", "maxLength": 300 },
+        "respondentType": { "type": "string", "enum": ["professional", "guardian", "teacher"] },
+        "classificationLevel": { "type": "string", "enum": ["rastreamento", "avaliacao_psicopedagogica", "avaliacao_clinica", "diagnostico"] },
+        "appliedDate": { "type": "string", "maxLength": 20 },
+        "attentionPoints": { "type": "string", "maxLength": 2000 },
+        "observations": { "type": "string", "maxLength": 3000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "patientId", "domain", "instrumentName", "respondentType", "classificationLevel", "appliedDate", "createdAt", "updatedAt"]
+    },
+    "Evolution": {
+      "title": "Evolution",
+      "description": "Session evolutions and generated technical psychopedagogical reports.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["evolution", "report"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "date": { "type": "string", "maxLength": 20 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 16000 },
+        "status": { "type": "string", "enum": ["draft", "pending_review", "finalized"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "patientId", "type", "title", "date", "content", "status", "createdAt", "updatedAt"]
+    },
+    "Appointment": {
+      "title": "Appointment",
+      "description": "Scheduled clinical sessions tied to a patient.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "date": { "type": "string", "maxLength": 20 },
+        "time": { "type": "string", "maxLength": 10 },
+        "durationMin": { "type": "number" },
+        "sessionType": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["scheduled", "confirmed", "completed", "cancelled"] },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "patientId", "patientName", "date", "time", "durationMin", "sessionType", "status", "createdAt", "updatedAt"]
+    },
+    "FinancialEntry": {
+      "title": "FinancialEntry",
+      "description": "Financial transaction isolated by professional ownerId.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientId": { "type": "string", "maxLength": 128 },
+        "patientName": { "type": "string", "maxLength": 140 },
+        "type": { "type": "string", "enum": ["income", "expense"] },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "amount": { "type": "number" },
+        "date": { "type": "string", "maxLength": 20 },
+        "status": { "type": "string", "enum": ["paid", "pending", "overdue"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "type", "category", "description", "amount", "date", "status", "createdAt", "updatedAt"]
+    },
+    "LibraryItem": {
+      "title": "LibraryItem",
+      "description": "Technical bibliography and clinical reference item.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "author": { "type": "string", "maxLength": 140 },
+        "referenceUrl": { "type": "string", "maxLength": 300 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "category", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Account approval profiles" },
+    "/audit_logs/{logId}": { "schema": { "$ref": "#/entities/AuditLog" }, "description": "Immutable admin audit log" },
+    "/patients/{patientId}": { "schema": { "$ref": "#/entities/Patient" }, "description": "Central patient records" },
+    "/anamneses/{anamnesisId}": { "schema": { "$ref": "#/entities/Anamnesis" }, "description": "16-stage psychopedagogical anamneses" },
+    "/evaluations/{evaluationId}": { "schema": { "$ref": "#/entities/Evaluation" }, "description": "Psychopedagogical evaluations" },
+    "/interventions/{interventionId}": { "schema": { "$ref": "#/entities/Intervention" }, "description": "Intervention plans" },
+    "/aba_programs/{programId}": { "schema": { "$ref": "#/entities/AbaProgram" }, "description": "ABA skill acquisition programs" },
+    "/aba_sessions/{sessionId}": { "schema": { "$ref": "#/entities/AbaSession" }, "description": "Detailed ABA session records" },
+    "/pets/{patientId}": { "schema": { "$ref": "#/entities/SaluvePet" }, "description": "Persistent virtual companion per patient" },
+    "/pet_feeds/{feedId}": { "schema": { "$ref": "#/entities/PetFeedLog" }, "description": "Pet feeding history log" },
+    "/mission_logs/{logId}": { "schema": { "$ref": "#/entities/MissionLog" }, "description": "Saluve Play mission history" },
+    "/screenings/{screeningId}": { "schema": { "$ref": "#/entities/Screening" }, "description": "DSM-5-TR screening records" },
+    "/evolutions/{evolutionId}": { "schema": { "$ref": "#/entities/Evolution" }, "description": "Evolutions and technical reports" },
+    "/appointments/{appointmentId}": { "schema": { "$ref": "#/entities/Appointment" }, "description": "Schedule entries" },
+    "/financial_entries/{entryId}": { "schema": { "$ref": "#/entities/FinancialEntry" }, "description": "Financial entries" },
+    "/library_items/{itemId}": { "schema": { "$ref": "#/entities/LibraryItem" }, "description": "Technical library references" }
+  }
+}

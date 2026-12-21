@@ -1,0 +1,177 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fredoka", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-heading: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-saluve-canvas: #F3F8FC;
+  --color-saluve-surface: #FFFFFF;
+  --color-saluve-ink: #152836;
+  --color-saluve-muted: #506575;
+  --color-saluve-border: #D9E6EF;
+
+  --color-saluve-blue: #0B74B8;
+  --color-saluve-sky: #259BE0;
+  --color-saluve-green: #1F8A5B;
+  --color-saluve-lime: #37B46E;
+  --color-saluve-yellow: #E5A500;
+  --color-saluve-sun: #FFC938;
+  --color-saluve-orange: #DC6819;
+  --color-saluve-peach: #FF8C3B;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-saluve-ink);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-heading {
+    font-family: var(--font-heading);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Sunlit sky-meadow atmospheric background inspired by the official Saluve logo & island */
+.saluve-bg {
+  background-color: #F2F7FB;
+  background-image:
+    radial-gradient(at 8% 4%, rgba(255, 209, 82, 0.20) 0px, transparent 42%),
+    radial-gradient(at 92% 6%, rgba(56, 178, 118, 0.16) 0px, transparent 40%),
+    radial-gradient(at 85% 92%, rgba(37, 155, 224, 0.16) 0px, transparent 46%),
+    radial-gradient(at 12% 88%, rgba(255, 140, 59, 0.14) 0px, transparent 42%);
+  background-attachment: fixed;
+}
+
+/* Tactile joyful card surfaces (soft colored lip instead of flat corporate wireframe) */
+.saluve-card {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1.5px solid #DCE8F2;
+  box-shadow: 0 3px 0 rgba(21, 40, 54, 0.04), 0 10px 26px -14px rgba(11, 116, 184, 0.18);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.saluve-card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: #B4D4EA;
+  box-shadow: 0 5px 0 rgba(11, 116, 184, 0.08), 0 16px 32px -16px rgba(11, 116, 184, 0.24);
+}
+
+.saluve-input {
+  background-color: #FFFFFF;
+  border: 1.5px solid #D6E4EF;
+  border-radius: 0.95rem;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.saluve-input:focus {
+  outline: none;
+  border-color: #0B74B8;
+  box-shadow: 0 0 0 3px rgba(11, 116, 184, 0.15);
+}
+
+.saluve-btn-tactile {
+  box-shadow: 0 3px 0 rgba(21, 40, 54, 0.14);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+}
+
+.saluve-btn-tactile:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.03);
+}
+
+.saluve-btn-tactile:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 rgba(21, 40, 54, 0.14);
+}
+
+/* Soft polka dot texture for themed module banners */
+.saluve-dots {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.28) 1.5px, transparent 1.5px);
+  background-size: 16px 16px;
+}
+
+/* Smooth reduced motion compliance */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes gentle-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes happy-bounce {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(-14px) scale(1.06);
+  }
+  65% {
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+@keyframes soft-pop {
+  0% {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-gentle-float {
+  animation: gentle-float 3.6s ease-in-out infinite;
+}
+
+.animate-happy-bounce {
+  animation: happy-bounce 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-soft-pop {
+  animation: soft-pop 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Safe-area support for mobile bottom bar */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body, .saluve-bg {
+    background: #ffffff !important;
+    background-image: none !important;
+  }
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .saluve-card {
+    box-shadow: none !important;
+    border: 1px solid #d1d5db !important;
+  }
+}

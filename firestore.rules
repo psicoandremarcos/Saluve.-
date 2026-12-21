@@ -1,0 +1,649 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Global Security Primitives ----------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isBootstrappedAdmin() {
+      return isVerified() &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'andremarcos.am11@gmail.com';
+    }
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerified() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+    function isApproved() {
+      return isAdmin() || (
+        isVerified() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'approved'
+      );
+    }
+    function isOwner(ownerId) {
+      return isVerified() && request.auth.uid == ownerId;
+    }
+    function ownsPatient(patientId) {
+      return isAdmin() || (
+        isApproved() &&
+        isValidId(patientId) &&
+        exists(/databases/$(database)/documents/patients/$(patientId)) &&
+        get(/databases/$(database)/documents/patients/$(patientId)).data.ownerId == request.auth.uid
+      );
+    }
+    function optStr(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    // ---------- Validation Blueprints ----------
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'status', 'requestedAt', 'lastAccessAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'specialty', 'role', 'status', 'requestedAt', 'approvedAt', 'lastAccessAt', 'updatedAt', 'notes']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        optStr(data, 'specialty', 120) &&
+        data.role in ['admin', 'professional'] &&
+        data.status in ['pending', 'approved', 'rejected', 'suspended'] &&
+        data.requestedAt is timestamp &&
+        (!( 'approvedAt' in data ) || data.approvedAt == null || data.approvedAt is timestamp) &&
+        data.lastAccessAt is timestamp &&
+        data.updatedAt is timestamp &&
+        optStr(data, 'notes', 500);
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['actorUid', 'actorEmail', 'action', 'targetType', 'targetId', 'createdAt']) &&
+        data.keys().hasOnly(['actorUid', 'actorEmail', 'action', 'targetType', 'targetId', 'details', 'createdAt']) &&
+        isValidId(data.actorUid) &&
+        data.actorUid == request.auth.uid &&
+        data.actorEmail is string && data.actorEmail.size() >= 3 && data.actorEmail.size() <= 160 &&
+        data.action is string && data.action.size() >= 2 && data.action.size() <= 80 &&
+        data.targetType is string && data.targetType.size() >= 2 && data.targetType.size() <= 60 &&
+        data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
+        optStr(data, 'details', 500) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPatient(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'birthDate', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'name', 'birthDate', 'guardianName', 'guardianPhone', 'guardianEmail', 'secondaryContact', 'address', 'school', 'schoolStage', 'teacherName', 'shift', 'medicalTeam', 'allergiesCare', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 140 &&
+        data.birthDate is string && data.birthDate.size() >= 4 && data.birthDate.size() <= 20 &&
+        optStr(data, 'guardianName', 140) &&
+        optStr(data, 'guardianPhone', 40) &&
+        optStr(data, 'guardianEmail', 160) &&
+        optStr(data, 'secondaryContact', 180) &&
+        optStr(data, 'address', 240) &&
+        optStr(data, 'school', 140) &&
+        optStr(data, 'schoolStage', 80) &&
+        optStr(data, 'teacherName', 120) &&
+        optStr(data, 'shift', 40) &&
+        optStr(data, 'medicalTeam', 240) &&
+        optStr(data, 'allergiesCare', 400) &&
+        data.status in ['active', 'paused', 'discharged'] &&
+        optStr(data, 'notes', 2000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAnamnesis(data) {
+      return data.keys().hasAll(['ownerId', 'patientId', 'version', 'status', 'currentStage', 'completedStagesCount', 'stages', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'patientId', 'version', 'status', 'currentStage', 'completedStagesCount', 'stages', 'informantType', 'summary', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.patientId) &&
+        data.version in ['structured-v2', 'legacy'] &&
+        data.status in ['draft', 'completed'] &&
+        data.currentStage is number && data.currentStage >= 1 && data.currentStage <= 16 &&
+        data.completedStagesCount is number && data.completedStagesCount >= 0 && data.completedStagesCount <= 16 &&
+        data.stages is map && data.stages.size() <= 20 &&
+        optStr(data, 'informantType', 80) &&
+        optStr(data, 'summary', 4000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEvaluation(data) {
+      return data.keys().hasAll(['ownerId', 'patientId', 'title', 'area', 'status', 'date', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'patientId', 'title', 'area', 'instrument', 'performanceLevel', 'hypotheses', 'status', 'date', 'summary', 'observations', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.patientId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.area is string && data.area.size() >= 1 && data.area.size() <= 100 &&
+        optStr(data, 'instrument', 160) &&
+        optStr(data, 'performanceLevel', 80) &&
+        optStr(data, 'hypotheses', 2000) &&
+        data.status in ['in_progress', 'completed'] &&
+        data.date is string && data.date.size() <= 20 &&
+        optStr(data, 'summary', 3000) &&
+        optStr(data, 'observations', 3000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidIntervention(data) {
+      return data.keys().hasAll(['ownerId', 'patientId', 'title', 'domain', 'objective', 'progress', 'status', 'linkedMissionIds', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'patientId', 'title', 'domain', 'objective', 'strategies', 'targetDate', 'weeklyFrequency', 'reviewCriteria', 'progress', 'status', 'linkedMissionIds', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.patientId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.domain is string && data.domain.size() >= 1 && data.domain.size() <= 100 &&
+        data.objective is string && data.objective.size() >= 1 && data.objective.size() <= 2000 &&
+        optStr(data, 'strategies', 2000) &&
+        optStr(data, 'targetDate', 20) &&
+        optStr(data, 'weeklyFrequency', 60) &&
+        optStr(data, 'reviewCriteria', 400) &&
+        data.progress is number && data.progress >= 0 && data.progress <= 100 &&
+        data.status in ['active', 'paused', 'achieved'] &&
+        data.linkedMissionIds is list && data.linkedMissionIds.size() <= 20 &&
+        (data.linkedMissionIds.size() == 0 || data.linkedMissionIds[0] is string) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAbaProgram(data) {
+      return data.keys().hasAll(['ownerId', 'patientId', 'programName', 'domain', 'promptLevel', 'criterionPercent', 'trialsCount', 'independentCount', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'patientId', 'programName', 'domain', 'targetBehavior', 'promptLevel', 'criterionPercent', 'trialsCount', 'independentCount', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.patientId) &&
+        data.programName is string && data.programName.size() >= 1 && data.programName.size() <= 160 &&
+        data.domain is string && data.domain.size() >= 1 && data.domain.size() <= 100 &&
+        optStr(data, 'targetBehavior', 1500) &&
+        data.promptLevel is string && data.promptLevel.size() <= 60 &&
+        data.criterionPercent is number && data.criterionPercent >= 0 && data.criterionPercent <= 100 &&
+        data.trialsCount is number && data.trialsCount >= 0 && data.trialsCount <= 100000 &&
+        data.independentCount is number && data.independentCount >= 0 && data.independentCount <= data.trialsCount &&
+        data.status in ['active', 'mastered', 'maintenance'] &&
+        optStr(data, 'notes', 2000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAbaSession(data) {
+      return data.keys().hasAll(['ownerId', 'patientId', 'programId', 'programName', 'date', 'durationSec', 'frequencyCount', 'trialsTotal', 'independentCount', 'promptedCount', 'errorCount', 'noResponseCount', 'dominantPromptLevel', 'createdAt']) &&
+        data.keys().hasOnly(['ownerId', 'patientId', 'programId', 'programName', 'date', 'durationSec', 'frequencyCount', 'trialsTotal', 'independentCount', 'promptedCount', 'errorCount', 'noResponseCount', 'dominantPromptLevel', 'abcAntecedent', 'abcBehavior', 'abcConsequence', 'notes', 'createdAt']) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.patientId) &&
+        isValidId(data.programId) &&
+        data.programName is string && data.programName.size() >= 1 && data.programName.size() <= 160 &&
+        data.date is string && data.date.size() <= 20 &&
+        data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 28800 &&
+        data.frequencyCount is number && data.frequencyCount >= 0 && data.frequencyCount <= 10000 &&
+        data.trialsTotal is number && data.trialsTotal >= 0 && data.trialsTotal <= 5000 &&
+        data.independentCount is number && data.independentCount >= 0 && data.independentCount <= data.trialsTotal &&
+        data.promptedCount is number && data.promptedCount >= 0 && data.promptedCount <= data.trialsTotal &&
+        data.errorCount is number && data.errorCount >= 0 && data.errorCount <= data.trialsTotal &&
+        data.noResponseCount is number && data.noResponseCount >= 0 && data.noResponseCount <= data.trialsTotal &&
+        data.dominantPromptLevel is string && data.dominantPromptLevel.size() <= 60 &&
+        optStr(data, 'abcAntecedent', 400) &&
+        optStr(data, 'abcBehavior', 400) &&
+        optStr(data, 'abcConsequence', 400) &&
+        optStr(data, 'notes', 1500) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPet(data) {
+      return data.keys().hasAll(['ownerId', 'patientId', 'name', 'species', 'accessory', 'decoration', 'stage', 'xp', 'feedsCount', 'missionsCompleted', 'inventory', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'patientId', 'name', 'species', 'accessory', 'decoration', 'stage', 'xp', 'feedsCount', 'missionsCompleted', 'inventory', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.patientId) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+        data.species in ['fox', 'turtle', 'bird'] &&
+        data.accessory is string && data.accessory.size() <= 40 &&
+        data.decoration is string && data.decoration.size() <= 40 &&
+        data.stage is number && data.stage >= 1 && data.stage <= 5 &&
+        data.xp is number && data.xp >= 0 && data.xp <= 1000000 &&
+        data.feedsCount is number && data.feedsCount >= 0 && data.feedsCount <= 100000 &&
+        data.missionsCompleted is number && data.missionsCompleted >= 0 && data.missionsCompleted <= 100000 &&
+        data.inventory is map && data.inventory.size() <= 12 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPetFeedLog(data) {
+      return data.keys().hasAll(['ownerId', 'patientId', 'foodKey', 'foodLabel', 'xpGained', 'createdAt']) &&
+        data.keys().hasOnly(['ownerId', 'patientId', 'foodKey', 'foodLabel', 'xpGained', 'createdAt']) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.patientId) &&
+        data.foodKey is string && data.foodKey.size() <= 40 &&
+        data.foodLabel is string && data.foodLabel.size() <= 80 &&
+        data.xpGained is number && data.xpGained >= 0 && data.xpGained <= 200 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidMissionLog(data) {
+      return data.keys().hasAll(['ownerId', 'patientId', 'missionId', 'missionTitle', 'domain', 'difficulty', 'attempts', 'correctCount', 'errorCount', 'durationSec', 'promptLevel', 'rewardFood', 'rewardQty', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['ownerId', 'patientId', 'missionId', 'missionTitle', 'domain', 'difficulty', 'attempts', 'correctCount', 'errorCount', 'durationSec', 'promptLevel', 'rewardFood', 'rewardQty', 'status', 'createdAt']) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.patientId) &&
+        data.missionId is string && data.missionId.size() >= 1 && data.missionId.size() <= 80 &&
+        data.missionTitle is string && data.missionTitle.size() >= 1 && data.missionTitle.size() <= 120 &&
+        data.domain is string && data.domain.size() >= 1 && data.domain.size() <= 80 &&
+        data.difficulty in ['leve', 'moderado', 'desafio'] &&
+        data.attempts is number && data.attempts >= 0 && data.attempts <= 500 &&
+        data.correctCount is number && data.correctCount >= 0 && data.correctCount <= 500 &&
+        data.errorCount is number && data.errorCount >= 0 && data.errorCount <= 500 &&
+        data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 7200 &&
+        data.promptLevel is string && data.promptLevel.size() <= 60 &&
+        data.rewardFood is string && data.rewardFood.size() <= 40 &&
+        data.rewardQty is number && data.rewardQty >= 0 && data.rewardQty <= 20 &&
+        data.status in ['completed', 'partial'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidScreening(data) {
+      return data.keys().hasAll(['ownerId', 'patientId', 'domain', 'instrumentName', 'respondentType', 'classificationLevel', 'appliedDate', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'patientId', 'domain', 'instrumentName', 'instrumentVersion', 'ageRange', 'referencePopulation', 'purpose', 'technicalReference', 'licensingNotes', 'respondentType', 'classificationLevel', 'appliedDate', 'attentionPoints', 'observations', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.patientId) &&
+        data.domain is string && data.domain.size() >= 1 && data.domain.size() <= 120 &&
+        data.instrumentName is string && data.instrumentName.size() >= 1 && data.instrumentName.size() <= 160 &&
+        optStr(data, 'instrumentVersion', 60) &&
+        optStr(data, 'ageRange', 60) &&
+        optStr(data, 'referencePopulation', 120) &&
+        optStr(data, 'purpose', 300) &&
+        optStr(data, 'technicalReference', 300) &&
+        optStr(data, 'licensingNotes', 300) &&
+        data.respondentType in ['professional', 'guardian', 'teacher'] &&
+        data.classificationLevel in ['rastreamento', 'avaliacao_psicopedagogica', 'avaliacao_clinica', 'diagnostico'] &&
+        data.appliedDate is string && data.appliedDate.size() <= 20 &&
+        optStr(data, 'attentionPoints', 2000) &&
+        optStr(data, 'observations', 3000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEvolution(data) {
+      return data.keys().hasAll(['ownerId', 'patientId', 'type', 'title', 'date', 'content', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'patientId', 'type', 'title', 'date', 'content', 'status', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.patientId) &&
+        data.type in ['evolution', 'report'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 180 &&
+        data.date is string && data.date.size() <= 20 &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 16000 &&
+        data.status in ['draft', 'pending_review', 'finalized'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAppointment(data) {
+      return data.keys().hasAll(['ownerId', 'patientId', 'patientName', 'date', 'time', 'durationMin', 'sessionType', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'patientId', 'patientName', 'date', 'time', 'durationMin', 'sessionType', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.patientId) &&
+        data.patientName is string && data.patientName.size() >= 1 && data.patientName.size() <= 140 &&
+        data.date is string && data.date.size() <= 20 &&
+        data.time is string && data.time.size() <= 10 &&
+        data.durationMin is number && data.durationMin >= 10 && data.durationMin <= 480 &&
+        data.sessionType is string && data.sessionType.size() <= 80 &&
+        data.status in ['scheduled', 'confirmed', 'completed', 'cancelled'] &&
+        optStr(data, 'notes', 1000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFinancialEntry(data) {
+      return data.keys().hasAll(['ownerId', 'type', 'category', 'description', 'amount', 'date', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'patientId', 'patientName', 'type', 'category', 'description', 'amount', 'date', 'status', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        optStr(data, 'patientId', 128) &&
+        optStr(data, 'patientName', 140) &&
+        data.type in ['income', 'expense'] &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 200 &&
+        data.amount is number && data.amount >= 0 && data.amount <= 10000000 &&
+        data.date is string && data.date.size() <= 20 &&
+        data.status in ['paid', 'pending', 'overdue'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLibraryItem(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'category', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'title', 'category', 'author', 'referenceUrl', 'notes', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 180 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+        optStr(data, 'author', 140) &&
+        optStr(data, 'referenceUrl', 300) &&
+        optStr(data, 'notes', 2000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // ---------- Admin Registry ----------
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isBootstrappedAdmin() || (isVerified() && request.auth.uid == adminUid));
+      allow list: if isBootstrappedAdmin();
+      allow create, update, delete: if isValidId(adminUid) && isBootstrappedAdmin();
+    }
+
+    // ---------- Users & Manual Approval Gate ----------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isAdmin() || (isVerified() && request.auth.uid == userId));
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) && isVerified() &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().requestedAt == request.time &&
+        incoming().lastAccessAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          (isBootstrappedAdmin() && incoming().role == 'admin' && incoming().status == 'approved') ||
+          (!isBootstrappedAdmin() && incoming().role == 'professional' && incoming().status == 'pending' && (!('approvedAt' in incoming()) || incoming().approvedAt == null))
+        );
+
+      allow update: if isValidId(userId) && isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().requestedAt == existing().requestedAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'specialty', 'status', 'approvedAt', 'notes', 'lastAccessAt', 'updatedAt']) &&
+            (existing().email.lower() != 'andremarcos.am11@gmail.com' || incoming().status == 'approved')
+          ) ||
+          (isOwner(userId) &&
+            incoming().role == existing().role &&
+            incoming().status == existing().status &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'specialty', 'lastAccessAt', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // ---------- Audit Logs (Immutable) ----------
+    match /audit_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) && isAdmin() &&
+        isValidAuditLog(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // ---------- Patients ----------
+    match /patients/{patientId} {
+      allow get: if isValidId(patientId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+
+      allow create: if isValidId(patientId) && isApproved() &&
+        isValidPatient(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(patientId) && isValidPatient(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'birthDate', 'guardianName', 'guardianPhone', 'guardianEmail', 'secondaryContact', 'address', 'school', 'schoolStage', 'teacherName', 'shift', 'medicalTeam', 'allergiesCare', 'status', 'notes', 'updatedAt']) &&
+        (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+
+      allow delete: if isValidId(patientId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+    }
+
+    // ---------- Anamneses ----------
+    match /anamneses/{anamnesisId} {
+      allow get: if isValidId(anamnesisId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+      allow create: if isValidId(anamnesisId) && isApproved() &&
+        isValidAnamnesis(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        ownsPatient(incoming().patientId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(anamnesisId) && isValidAnamnesis(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().patientId == existing().patientId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'currentStage', 'completedStagesCount', 'stages', 'informantType', 'summary', 'updatedAt']) &&
+        (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow delete: if isValidId(anamnesisId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+    }
+
+    // ---------- Evaluations ----------
+    match /evaluations/{evaluationId} {
+      allow get: if isValidId(evaluationId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+      allow create: if isValidId(evaluationId) && isApproved() &&
+        isValidEvaluation(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        ownsPatient(incoming().patientId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(evaluationId) && isValidEvaluation(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().patientId == existing().patientId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'area', 'instrument', 'performanceLevel', 'hypotheses', 'status', 'date', 'summary', 'observations', 'updatedAt']) &&
+        (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow delete: if isValidId(evaluationId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+    }
+
+    // ---------- Interventions ----------
+    match /interventions/{interventionId} {
+      allow get: if isValidId(interventionId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+      allow create: if isValidId(interventionId) && isApproved() &&
+        isValidIntervention(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        ownsPatient(incoming().patientId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(interventionId) && isValidIntervention(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().patientId == existing().patientId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'domain', 'objective', 'strategies', 'targetDate', 'weeklyFrequency', 'reviewCriteria', 'progress', 'status', 'linkedMissionIds', 'updatedAt']) &&
+        (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow delete: if isValidId(interventionId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+    }
+
+    // ---------- ABA Programs ----------
+    match /aba_programs/{programId} {
+      allow get: if isValidId(programId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+      allow create: if isValidId(programId) && isApproved() &&
+        isValidAbaProgram(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        ownsPatient(incoming().patientId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(programId) && isValidAbaProgram(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().patientId == existing().patientId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['programName', 'domain', 'targetBehavior', 'promptLevel', 'criterionPercent', 'trialsCount', 'independentCount', 'status', 'notes', 'updatedAt']) &&
+        (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow delete: if isValidId(programId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+    }
+
+    // ---------- ABA Sessions (Detailed Trials, Frequency, Duration, ABC) ----------
+    match /aba_sessions/{sessionId} {
+      allow get: if isValidId(sessionId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+      allow create: if isValidId(sessionId) && isApproved() &&
+        isValidAbaSession(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        ownsPatient(incoming().patientId) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(sessionId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+    }
+
+    // ---------- Saluve Play Pets ----------
+    match /pets/{patientId} {
+      allow get: if isValidId(patientId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+      allow create: if isValidId(patientId) && isApproved() &&
+        isValidPet(incoming()) &&
+        incoming().patientId == patientId &&
+        incoming().ownerId == request.auth.uid &&
+        ownsPatient(patientId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(patientId) && isValidPet(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().patientId == existing().patientId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'species', 'accessory', 'decoration', 'stage', 'xp', 'feedsCount', 'missionsCompleted', 'inventory', 'updatedAt']) &&
+        (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow delete: if isValidId(patientId) && isAdmin();
+    }
+
+    // ---------- Saluve Play Feeding History ----------
+    match /pet_feeds/{feedId} {
+      allow get: if isValidId(feedId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+      allow create: if isValidId(feedId) && isApproved() &&
+        isValidPetFeedLog(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        ownsPatient(incoming().patientId) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(feedId) && isAdmin();
+    }
+
+    // ---------- Saluve Play Mission Logs ----------
+    match /mission_logs/{logId} {
+      allow get: if isValidId(logId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+      allow create: if isValidId(logId) && isApproved() &&
+        isValidMissionLog(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        ownsPatient(incoming().patientId) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(logId) && isAdmin();
+    }
+
+    // ---------- DSM-5-TR Screenings ----------
+    match /screenings/{screeningId} {
+      allow get: if isValidId(screeningId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+      allow create: if isValidId(screeningId) && isApproved() &&
+        isValidScreening(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        ownsPatient(incoming().patientId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(screeningId) && isValidScreening(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().patientId == existing().patientId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['domain', 'instrumentName', 'instrumentVersion', 'ageRange', 'referencePopulation', 'purpose', 'technicalReference', 'licensingNotes', 'respondentType', 'classificationLevel', 'appliedDate', 'attentionPoints', 'observations', 'updatedAt']) &&
+        (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow delete: if isValidId(screeningId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+    }
+
+    // ---------- Evolutions & Technical Reports ----------
+    match /evolutions/{evolutionId} {
+      allow get: if isValidId(evolutionId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+      allow create: if isValidId(evolutionId) && isApproved() &&
+        isValidEvolution(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        ownsPatient(incoming().patientId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(evolutionId) && isValidEvolution(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().patientId == existing().patientId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['type', 'title', 'date', 'content', 'status', 'updatedAt']) &&
+        (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow delete: if isValidId(evolutionId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+    }
+
+    // ---------- Appointments ----------
+    match /appointments/{appointmentId} {
+      allow get: if isValidId(appointmentId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+      allow create: if isValidId(appointmentId) && isApproved() &&
+        isValidAppointment(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        ownsPatient(incoming().patientId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(appointmentId) && isValidAppointment(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().patientId == existing().patientId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['patientName', 'date', 'time', 'durationMin', 'sessionType', 'status', 'notes', 'updatedAt']) &&
+        (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow delete: if isValidId(appointmentId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+    }
+
+    // ---------- Financial Entries ----------
+    match /financial_entries/{entryId} {
+      allow get: if isValidId(entryId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+      allow create: if isValidId(entryId) && isApproved() &&
+        isValidFinancialEntry(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(entryId) && isValidFinancialEntry(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['patientId', 'patientName', 'type', 'category', 'description', 'amount', 'date', 'status', 'updatedAt']) &&
+        (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow delete: if isValidId(entryId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+    }
+
+    // ---------- Technical Library ----------
+    match /library_items/{itemId} {
+      allow get: if isValidId(itemId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+      allow create: if isValidId(itemId) && isApproved() &&
+        isValidLibraryItem(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(itemId) && isValidLibraryItem(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'author', 'referenceUrl', 'notes', 'updatedAt']) &&
+        (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow delete: if isValidId(itemId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+    }
+  }
+}

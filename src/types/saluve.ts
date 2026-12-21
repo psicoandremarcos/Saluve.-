@@ -1,0 +1,290 @@
+import type { Timestamp } from 'firebase/firestore';
+
+export type AccountRole = 'admin' | 'professional';
+export type AccountStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
+
+export interface UserProfile {
+  uid: string;
+  email: string;
+  displayName: string;
+  specialty?: string;
+  role: AccountRole;
+  status: AccountStatus;
+  requestedAt: Timestamp | null;
+  approvedAt?: Timestamp | null;
+  lastAccessAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+  notes?: string;
+}
+
+export interface AuditLog {
+  id: string;
+  actorUid: string;
+  actorEmail: string;
+  action: string;
+  targetType: string;
+  targetId: string;
+  details?: string;
+  createdAt: Timestamp | null;
+}
+
+export type NavModule =
+  | 'dashboard'
+  | 'patients'
+  | 'anamnesis'
+  | 'evaluations'
+  | 'interventions'
+  | 'aba'
+  | 'saluve_play'
+  | 'screenings'
+  | 'evolutions'
+  | 'reports_generator'
+  | 'schedule'
+  | 'finance'
+  | 'library'
+  | 'admin';
+
+export interface Patient {
+  id: string;
+  ownerId: string;
+  name: string;
+  birthDate: string;
+  guardianName?: string;
+  guardianPhone?: string;
+  guardianEmail?: string;
+  secondaryContact?: string;
+  address?: string;
+  school?: string;
+  schoolStage?: string;
+  teacherName?: string;
+  shift?: string;
+  medicalTeam?: string;
+  allergiesCare?: string;
+  status: 'active' | 'paused' | 'discharged';
+  notes?: string;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
+export interface AnamnesisStageData {
+  source?: 'familia' | 'documento' | 'observacao_profissional';
+  answers: Record<string, string | string[]>;
+  notes: string;
+}
+
+export interface Anamnesis {
+  id: string;
+  ownerId: string;
+  patientId: string;
+  version: 'structured-v2' | 'legacy';
+  status: 'draft' | 'completed';
+  currentStage: number;
+  completedStagesCount: number;
+  stages: Record<string, AnamnesisStageData>;
+  informantType?: string;
+  summary?: string;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
+export interface Evaluation {
+  id: string;
+  ownerId: string;
+  patientId: string;
+  title: string;
+  area: string;
+  instrument?: string;
+  performanceLevel?: string;
+  hypotheses?: string;
+  status: 'in_progress' | 'completed';
+  date: string;
+  summary?: string;
+  observations?: string;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
+export interface Intervention {
+  id: string;
+  ownerId: string;
+  patientId: string;
+  title: string;
+  domain: string;
+  objective: string;
+  strategies?: string;
+  targetDate?: string;
+  weeklyFrequency?: string;
+  reviewCriteria?: string;
+  progress: number;
+  status: 'active' | 'paused' | 'achieved';
+  linkedMissionIds: string[];
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
+export interface AbaProgram {
+  id: string;
+  ownerId: string;
+  patientId: string;
+  programName: string;
+  domain: string;
+  targetBehavior?: string;
+  promptLevel: string;
+  criterionPercent: number;
+  trialsCount: number;
+  independentCount: number;
+  status: 'active' | 'mastered' | 'maintenance';
+  notes?: string;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
+export interface AbaSession {
+  id: string;
+  ownerId: string;
+  patientId: string;
+  programId: string;
+  programName: string;
+  date: string;
+  durationSec: number;
+  frequencyCount: number;
+  trialsTotal: number;
+  independentCount: number;
+  promptedCount: number;
+  errorCount: number;
+  noResponseCount: number;
+  dominantPromptLevel: string;
+  abcAntecedent?: string;
+  abcBehavior?: string;
+  abcConsequence?: string;
+  notes?: string;
+  createdAt: Timestamp | null;
+}
+
+export type PetSpecies = 'fox' | 'turtle' | 'bird';
+export type FoodKey = 'apple' | 'banana' | 'strawberry' | 'carrot' | 'melon' | 'seed';
+
+export interface SaluvePet {
+  patientId: string;
+  ownerId: string;
+  name: string;
+  species: PetSpecies;
+  accessory: string;
+  decoration: string;
+  stage: number;
+  xp: number;
+  feedsCount: number;
+  missionsCompleted: number;
+  inventory: Record<FoodKey, number>;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
+export interface PetFeedLog {
+  id: string;
+  ownerId: string;
+  patientId: string;
+  foodKey: FoodKey;
+  foodLabel: string;
+  xpGained: number;
+  createdAt: Timestamp | null;
+}
+
+export interface MissionLog {
+  id: string;
+  ownerId: string;
+  patientId: string;
+  missionId: string;
+  missionTitle: string;
+  domain: string;
+  difficulty: 'leve' | 'moderado' | 'desafio';
+  attempts: number;
+  correctCount: number;
+  errorCount: number;
+  durationSec: number;
+  promptLevel: string;
+  rewardFood: FoodKey;
+  rewardQty: number;
+  status: 'completed' | 'partial';
+  createdAt: Timestamp | null;
+}
+
+export interface Screening {
+  id: string;
+  ownerId: string;
+  patientId: string;
+  domain: string;
+  instrumentName: string;
+  instrumentVersion?: string;
+  ageRange?: string;
+  referencePopulation?: string;
+  purpose?: string;
+  technicalReference?: string;
+  licensingNotes?: string;
+  respondentType: 'professional' | 'guardian' | 'teacher';
+  classificationLevel:
+    | 'rastreamento'
+    | 'avaliacao_psicopedagogica'
+    | 'avaliacao_clinica'
+    | 'diagnostico';
+  appliedDate: string;
+  attentionPoints?: string;
+  observations?: string;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
+export interface Evolution {
+  id: string;
+  ownerId: string;
+  patientId: string;
+  type: 'evolution' | 'report';
+  title: string;
+  date: string;
+  content: string;
+  status: 'draft' | 'pending_review' | 'finalized';
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
+export interface Appointment {
+  id: string;
+  ownerId: string;
+  patientId: string;
+  patientName: string;
+  date: string;
+  time: string;
+  durationMin: number;
+  sessionType: string;
+  status: 'scheduled' | 'confirmed' | 'completed' | 'cancelled';
+  notes?: string;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
+export interface FinancialEntry {
+  id: string;
+  ownerId: string;
+  patientId?: string;
+  patientName?: string;
+  type: 'income' | 'expense';
+  category: string;
+  description: string;
+  amount: number;
+  date: string;
+  status: 'paid' | 'pending' | 'overdue';
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
+export interface LibraryItem {
+  id: string;
+  ownerId: string;
+  title: string;
+  category: string;
+  author?: string;
+  referenceUrl?: string;
+  notes?: string;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
