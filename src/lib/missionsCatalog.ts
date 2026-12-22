@@ -28,7 +28,6 @@ export interface PetSpeciesDef {
   image: string;
   accent: string;
 }
-
 export const PET_SPECIES_LIST: PetSpeciesDef[] = [
   {
     id: 'fox',
@@ -51,8 +50,28 @@ export const PET_SPECIES_LIST: PetSpeciesDef[] = [
     image: '/src/assets/images/saluve_pet_bird_1797863944439.jpg',
     accent: '#0B74B8',
   },
+  {
+    id: 'capybara',
+    label: 'Capivara Acolhedora',
+    description: 'Amiga, tranquila e acolhedora; aprende sobre convivência e cuidado.',
+    image: '/src/assets/images/saluve_pet_capybara.svg',
+    accent: '#A96835',
+  },
+  {
+    id: 'hedgehog',
+    label: 'Ouriço Atento',
+    description: 'Observador e curioso; acompanha desafios de atenção e percepção.',
+    image: '/src/assets/images/saluve_pet_hedgehog.svg',
+    accent: '#9A6B43',
+  },
+  {
+    id: 'rabbit',
+    label: 'Coelho Saltitante',
+    description: 'Ágil e brincalhão; convida a explorar movimento e coordenação.',
+    image: '/src/assets/images/saluve_pet_rabbit.svg',
+    accent: '#3B9BCE',
+  },
 ];
-
 export const PET_ACCESSORIES: { id: string; label: string; iconName: AccessoryIconName; color: string }[] = [
   { id: 'none', label: 'Visual natural', iconName: 'none', color: '#506575' },
   { id: 'scarf_leaf', label: 'Lenço folha verde', iconName: 'leaf', color: '#1F8A5B' },
