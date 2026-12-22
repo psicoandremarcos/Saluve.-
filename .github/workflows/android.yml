@@ -38,6 +38,28 @@ jobs:
       - name: Adicionar plataforma Android
         run: npx cap add android
 
+      - name: Preparar imagem do ícone
+        run: |
+          python3 -m pip install Pillow
+          mkdir -p assets
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+
+          source = Path("public/assets/aistudio/file_00000000d9a8820ea1e55162e789f268.png")
+          image = Image.open(source).convert("RGBA")
+          canvas = Image.new("RGBA", (1312, 1312), (0, 0, 0, 0))
+          canvas.alpha_composite(image, ((1312-image.width)//2, (1312-image.height)//2))
+          canvas.save("assets/icon-only.png")
+          canvas.save("assets/icon-foreground.png")
+          Image.new("RGBA", (1312, 1312), (255, 255, 255, 255)).save("assets/icon-background.png")
+          PY
+
+      - name: Gerar ícones Android
+        run: |
+          npm install --no-save @capacitor/assets
+          npx capacitor-assets generate --android
+
       - name: Sincronizar Capacitor
         run: npx cap sync android
 
