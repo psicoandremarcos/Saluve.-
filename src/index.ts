@@ -12,8 +12,25 @@ export default {
       return Response.json({
         status: "online",
         service: "Saluve API",
-        database: "connected",
       });
+    }
+
+    if (url.pathname === "/api/plans" && request.method === "GET") {
+      try {
+        const result = await env.DB.prepare(
+          "SELECT code, name, price_cents, duration_months, max_users, max_professionals, max_patients FROM plans WHERE active = 1"
+        ).all();
+
+        return Response.json({
+          success: true,
+          plans: result.results,
+        });
+      } catch {
+        return Response.json(
+          { success: false, error: "Erro ao consultar planos." },
+          { status: 500 }
+        );
+      }
     }
 
     return env.ASSETS.fetch(request);
