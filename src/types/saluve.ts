@@ -161,7 +161,7 @@ export interface AbaSession {
   createdAt: Timestamp | null;
 }
 
-export type PetSpecies = 'fox' | 'turtle' | 'bird';
+export type PetSpecies = 'fox' | 'turtle' | 'bird' | 'capybara' | 'hedgehog' | 'rabbit';
 export type FoodKey = 'apple' | 'banana' | 'strawberry' | 'carrot' | 'melon' | 'seed';
 
 export interface SaluvePet {
