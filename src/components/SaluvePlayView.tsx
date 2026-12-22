@@ -1,265 +1,169 @@
-import { useEffect, useState } from 'react';
-import {
-  Apple,
-  Award,
-  Carrot,
-  Check,
-  Cherry,
-  Citrus,
-  Compass,
-  Crown,
-  Gift,
-  Heart,
-  Leaf,
-  MapPin,
-  Ribbon,
-  Sprout,
-  Star,
-  Sun,
-} from 'lucide-react';
-import {
-  computePetStage,
-  FOOD_CATALOG,
-  getStageLabel,
-  ISLAND_MISSIONS,
-  PET_ACCESSORIES,
-  PET_DECORATIONS,
-  PET_SPECIES_LIST,
-  type AccessoryIconName,
-  type FoodIconName,
-  type IslandMission,
-} from '../lib/missionsCatalog';
-import {
-  createOrUpdatePet,
-  logMissionCompletion,
-  logPetFeed,
-  updatePetState,
-} from '../lib/firestoreService';
-import { MissionRunner, type MissionResult } from './MissionRunner';
-import { ModuleHeader } from './ModuleHeader';
-import type {
-  FoodKey,
-  Intervention,
-  MissionLog,
-  Patient,
-  PetFeedLog,
-  PetSpecies,
-  SaluvePet,
-} from '../types/saluve';
-
-function FoodIcon({ name, className = 'w-6 h-6' }: { name: FoodIconName; className?: string }) {
-  switch (name) {
-    case 'apple':
-      return <Apple className={className} />;
-    case 'cherry':
-      return <Cherry className={className} />;
-    case 'carrot':
-      return <Carrot className={className} />;
-    case 'citrus':
-      return <Citrus className={className} />;
-    case 'sprout':
-      return <Sprout className={className} />;
-    case 'sun':
-    default:
-      return <Sun className={className} />;
-  }
-}
-
-function AccessoryIcon({
-  name,
-  className = 'w-6 h-6',
-}: {
-  name: AccessoryIconName;
-  className?: string;
-}) {
-  switch (name) {
-    case 'leaf':
-      return <Leaf className={className} />;
-    case 'crown':
-      return <Crown className={className} />;
-    case 'ribbon':
-      return <Ribbon className={className} />;
-    case 'star':
-      return <Star className={className} />;
-    default:
-      return null;
-  }
-}
-
-interface SaluvePlayViewProps {
-  ownerUid: string;
-  patients: Patient[];
-  interventions: Intervention[];
-  pets: SaluvePet[];
-  missionLogs: MissionLog[];
-  petFeeds: PetFeedLog[];
-  initialPatientId: string | null;
-  onRefresh: () => Promise<void>;
-}
-
-export function SaluvePlayView({
-  ownerUid,
-  patients,
-  interventions,
-  pets,
-  missionLogs,
-  petFeeds,
-  initialPatientId,
-  onRefresh,
-}: SaluvePlayViewProps) {
-  const [selectedPatientId, setSelectedPatientId] = useState<string>(
-    initialPatientId || patients[0]?.id || ''
-  );
-  const [activeMission, setActiveMission] = useState<IslandMission | null>(null);
-  const [feedingAnim, setFeedingAnim] = useState(false);
-  const [petMessage, setPetMessage] = useState<string | null>(null);
-  const [subTab, setSubTab] = useState<'island' | 'sanctuary' | 'history'>('island');
-
-  // Onboarding wizard state
-  const [draftSpecies, setDraftSpecies] = useState<PetSpecies>('fox');
-  const [draftName, setDraftName] = useState('');
-  const [draftAccessory, setDraftAccessory] = useState('scarf_leaf');
-  const [creatingPet, setCreatingPet] = useState(false);
-
-  useEffect(() => {
-    if (initialPatientId) setSelectedPatientId(initialPatientId);
-  }, [initialPatientId]);
-
-  const activePatient = patients.find((p) => p.id === selectedPatientId) || null;
-  const pet = pets.find((pt) => pt.patientId === selectedPatientId) || null;
-  const patientLogs = missionLogs
-    .filter((m) => m.patientId === selectedPatientId)
-    .sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
-  const patientFeeds = petFeeds
-    .filter((f) => f.patientId === selectedPatientId)
-    .sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
-
-  const patientGoals = interventions.filter(
-    (i) => i.patientId === selectedPatientId && i.status === 'active'
-  );
-  const recommendedDomains = new Set(patientGoals.map((g) => g.domain.toLowerCase()));
-
-  if (patients.length === 0) {
-    return (
-      <div className="space-y-6 animate-soft-pop">
-        <ModuleHeader
-          theme="orange"
-          icon={Compass}
-          eyebrow="Ilha de descobertas"
-          title="Saluve Play"
-          description="Cada paciente possui seu próprio companheiro virtual persistente, mochila de alimentos e missões ligadas ao prontuário."
-        />
-        <div className="saluve-card rounded-3xl p-12 text-center">
-          <div className="w-16 h-16 rounded-2xl bg-[#FFF3E8] text-[#DC6819] flex items-center justify-center mx-auto mb-3">
-            <Compass className="w-8 h-8" />
-          </div>
-          <h2 className="font-display text-lg font-bold text-[#152836]">
-            Cadastre uma criança para explorar a Ilha Saluve
-          </h2>
-          <p className="text-sm text-[#506575] mt-1">
-            O bichinho virtual, as recompensas alimentares e o histórico ficam salvos com segurança
-            no prontuário individual.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   const handleCreatePet = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedPatientId || !draftName.trim()) return;
+
+    if (!selectedPatientId || !draftName.trim() || petActionLock.current) return;
+
+    petActionLock.current = true;
     setCreatingPet(true);
+    setPetMessage(null);
+
     try {
-      await createOrUpdatePet(
-        ownerUid,
-        selectedPatientId,
-        draftSpecies,
-        draftName.trim(),
-        draftAccessory,
-        'meadow'
-      );
-      await onRefresh();
+      const newPet: SaluvePet = {
+        patientId: selectedPatientId,
+        ownerId: ownerUid,
+        name: draftName.trim(),
+        species: draftSpecies,
+        accessory: draftAccessory,
+        decoration: 'meadow',
+        stage: 1,
+        xp: 0,
+        feedsCount: 0,
+        missionsCompleted: 0,
+        inventory: {
+          apple: 0,
+          banana: 0,
+          strawberry: 0,
+          carrot: 0,
+          melon: 0,
+          seed: 0,
+        },
+        createdAt: null,
+        updatedAt: null,
+      };
+
+      await createOrUpdatePet(newPet);
+
       setPetMessage(
-        `Que alegria! ${draftName.trim()} chegou à Ilha Saluve para explorar com você!`
+        `Que alegria! ${newPet.name} chegou à Ilha Saluve para explorar com você!`
       );
+
+      try {
+        await onRefresh();
+      } catch {
+        setPetMessage('Companheiro cadastrado! Atualize os dados para visualizar a ilha.');
+      }
+    } catch (error) {
+      console.error('Erro ao criar companheiro:', error);
+      setPetMessage('Não foi possível criar o companheiro. Verifique sua conexão e tente novamente.');
     } finally {
+      petActionLock.current = false;
       setCreatingPet(false);
     }
   };
-
   const handleMissionComplete = async (result: MissionResult) => {
-    if (!activeMission || !pet || !selectedPatientId) return;
-    const foodKey = activeMission.rewardFood;
-    const nextInventory = {
-      ...pet.inventory,
-      [foodKey]: (pet.inventory?.[foodKey] || 0) + activeMission.rewardQty,
-    };
-    const nextXp = (pet.xp || 0) + 25;
-    const nextStage = computePetStage(nextXp);
+    if (!activeMission || !pet || !selectedPatientId || petActionLock.current) return;
 
-    await logMissionCompletion(ownerUid, {
-      patientId: selectedPatientId,
-      missionId: activeMission.id,
-      missionTitle: activeMission.title,
-      domain: activeMission.domain,
-      difficulty: result.difficulty,
-      attempts: result.attempts,
-      correctCount: result.correctCount,
-      errorCount: result.errorCount,
-      durationSec: result.durationSec,
-      promptLevel: result.promptLevel,
-      rewardFood: foodKey,
-      rewardQty: activeMission.rewardQty,
-      status: 'completed',
-    });
+    petActionLock.current = true;
+    setPetBusy(true);
+    setPetMessage(null);
 
-    await updatePetState(selectedPatientId, {
-      inventory: nextInventory,
-      xp: nextXp,
-      stage: nextStage,
-      missionsCompleted: (pet.missionsCompleted || 0) + 1,
-    });
+    const mission = activeMission;
+    const foodKey = mission.rewardFood;
 
-    setPetMessage(
-      `${pet.name} adorou a aventura! +${activeMission.rewardQty} ${FOOD_CATALOG[foodKey].label} guardado(s) na mochila.`
-    );
-    setActiveMission(null);
-    await onRefresh();
+    try {
+      await completePetMission(ownerUid, {
+        patientId: selectedPatientId,
+        missionId: mission.id,
+        missionTitle: mission.title,
+        domain: mission.domain,
+        difficulty: result.difficulty,
+        attempts: result.attempts,
+        correctCount: result.correctCount,
+        errorCount: result.errorCount,
+        durationSec: result.durationSec,
+        promptLevel: result.promptLevel,
+        rewardFood: foodKey,
+        rewardQty: mission.rewardQty,
+        status: 'completed',
+      });
+
+      setPetMessage(
+        `${pet.name} adorou a aventura! +${mission.rewardQty} ${FOOD_CATALOG[foodKey].label} guardado(s) na mochila.`
+      );
+      setActiveMission(null);
+
+      try {
+        await onRefresh();
+      } catch {
+        setPetMessage('Missão registrada! Atualize os dados para visualizar as recompensas.');
+      }
+    } catch (error) {
+      console.error('Erro ao concluir missão:', error);
+      setPetMessage('Não foi possível registrar a missão. Verifique sua conexão e tente novamente.');
+    } finally {
+      petActionLock.current = false;
+      setPetBusy(false);
+    }
   };
 
   const handleFeedPet = async (foodKey: FoodKey) => {
-    if (!pet) return;
+    if (!pet || petActionLock.current) return;
+
     const qty = pet.inventory?.[foodKey] || 0;
     if (qty <= 0) return;
+
     const food = FOOD_CATALOG[foodKey];
-    const nextInventory = { ...pet.inventory, [foodKey]: qty - 1 };
-    const nextXp = (pet.xp || 0) + food.xpBonus;
-    const nextStage = computePetStage(nextXp);
 
-    setFeedingAnim(true);
-    setPetMessage(`Nham nham! ${pet.name} ficou muito feliz com ${food.label}!`);
-    window.setTimeout(() => setFeedingAnim(false), 700);
+    petActionLock.current = true;
+    setPetBusy(true);
+    setPetMessage(null);
 
-    await updatePetState(pet.patientId, {
-      inventory: nextInventory,
-      xp: nextXp,
-      stage: nextStage,
-      feedsCount: (pet.feedsCount || 0) + 1,
-    });
-    await logPetFeed(ownerUid, pet.patientId, foodKey, food.label, food.xpBonus);
-    await onRefresh();
+    try {
+      await feedPetAtomically(
+        ownerUid,
+        pet.patientId,
+        foodKey,
+        food.label,
+        food.xpBonus
+      );
+
+      setFeedingAnim(true);
+      setPetMessage(`Nham nham! ${pet.name} ficou muito feliz com ${food.label}!`);
+
+      window.setTimeout(() => setFeedingAnim(false), 700);
+
+      try {
+        await onRefresh();
+      } catch {
+        setPetMessage('Alimentação registrada! Atualize os dados para visualizar a mochila.');
+      }
+    } catch (error) {
+      console.error('Erro ao alimentar companheiro:', error);
+      setPetMessage('Não foi possível registrar a alimentação. Tente novamente.');
+    } finally {
+      petActionLock.current = false;
+      setPetBusy(false);
+    }
   };
 
   const handleCustomize = async (accessory: string, decoration: string) => {
-    if (!pet) return;
-    await updatePetState(pet.patientId, { accessory, decoration });
-    setPetMessage(`Visual e cantinho de ${pet.name} atualizados!`);
-    await onRefresh();
-  };
+    if (!pet || petActionLock.current) return;
 
+    petActionLock.current = true;
+    setPetBusy(true);
+    setPetMessage(null);
+
+    try {
+      await updatePetState(pet.patientId, { accessory, decoration });
+      setPetMessage(`Visual e cantinho de ${pet.name} atualizados!`);
+
+      try {
+        await onRefresh();
+      } catch {
+        setPetMessage('Personalização salva! Atualize os dados para visualizar as alterações.');
+      }
+    } catch (error) {
+      console.error('Erro ao personalizar companheiro:', error);
+      setPetMessage('Não foi possível salvar a personalização. Tente novamente.');
+    } finally {
+      petActionLock.current = false;
+      setPetBusy(false);
+    }
+  };
   // FIRST-TIME ONBOARDING: Create Persistent Virtual Companion
   if (!pet) {
     const selectedDef = PET_SPECIES_LIST.find((s) => s.id === draftSpecies) || PET_SPECIES_LIST[0];
+
     return (
       <div className="space-y-6 animate-soft-pop">
         <ModuleHeader
@@ -394,7 +298,9 @@ export function SaluvePlayView({
       <MissionRunner
         mission={activeMission}
         petName={pet.name}
-        onCancel={() => setActiveMission(null)}
+        onCancel={() => {
+          if (!petBusy) setActiveMission(null);
+        }}
         onFinish={handleMissionComplete}
       />
     );
@@ -403,6 +309,7 @@ export function SaluvePlayView({
   const petDef = PET_SPECIES_LIST.find((s) => s.id === pet.species) || PET_SPECIES_LIST[0];
   const accDef = PET_ACCESSORIES.find((a) => a.id === pet.accessory) || PET_ACCESSORIES[0];
   const decDef = PET_DECORATIONS.find((d) => d.id === pet.decoration) || PET_DECORATIONS[0];
+
   const totalFoods = Object.values(pet.inventory || {}).reduce(
     (acc, n) => acc + (Number(n) || 0),
     0
@@ -447,6 +354,7 @@ export function SaluvePlayView({
                 </option>
               ))}
             </select>
+
             <div className="inline-flex p-1 bg-black/15 rounded-2xl backdrop-blur-sm">
               {[
                 { id: 'island' as const, label: 'Mapa da ilha' },
@@ -482,7 +390,7 @@ export function SaluvePlayView({
         </div>
       )}
 
-      {/* EXPLORABLE ISLAND MAP (PRESERVED INTACT) */}
+      {/* EXPLORABLE ISLAND MAP */}
       {subTab === 'island' && (
         <div className="space-y-6">
           <div className="relative rounded-[2rem] overflow-hidden border-2 border-white shadow-[0_8px_0_rgba(11,116,184,0.12),0_20px_40px_-20px_rgba(11,116,184,0.35)] bg-[#2D8BC9]">
@@ -492,25 +400,37 @@ export function SaluvePlayView({
               referrerPolicy="no-referrer"
               className="w-full h-[380px] sm:h-[480px] object-cover select-none"
             />
+
             {ISLAND_MISSIONS.map((m) => {
               const doneCount = patientLogs.filter((l) => l.missionId === m.id).length;
               const isSuggested = recommendedDomains.has(m.domain.toLowerCase());
+
               return (
                 <button
                   key={m.id}
-                  onClick={() => setActiveMission(m)}
+                  onClick={() => {
+                    if (!petBusy) setActiveMission(m);
+                  }}
+                  disabled={petBusy}
                   style={{ left: `${m.mapX}%`, top: `${m.mapY}%` }}
-                  className="absolute -translate-x-1/2 -translate-y-1/2 group flex flex-col items-center focus:outline-none"
+                  className="absolute -translate-x-1/2 -translate-y-1/2 group flex flex-col items-center focus:outline-none disabled:opacity-50"
                 >
                   <span
                     className="w-11 h-11 rounded-2xl text-white shadow-lg flex items-center justify-center border-2 border-white transition-transform group-hover:scale-110"
                     style={{ backgroundColor: m.accentColor }}
                   >
-                    {doneCount > 0 ? <Check className="w-5 h-5" /> : <MapPin className="w-5 h-5" />}
+                    {doneCount > 0 ? (
+                      <Check className="w-5 h-5" />
+                    ) : (
+                      <MapPin className="w-5 h-5" />
+                    )}
                   </span>
+
                   <span className="mt-1 px-2.5 py-0.5 rounded-lg bg-[#152836]/88 text-white text-[11px] font-semibold whitespace-nowrap shadow inline-flex items-center gap-1">
                     {m.title}
-                    {isSuggested && <Star className="w-3 h-3 text-[#FFC938] fill-[#FFC938]" />}
+                    {isSuggested && (
+                      <Star className="w-3 h-3 text-[#FFC938] fill-[#FFC938]" />
+                    )}
                   </span>
                 </button>
               );
@@ -522,6 +442,7 @@ export function SaluvePlayView({
               const doneCount = patientLogs.filter((l) => l.missionId === m.id).length;
               const food = FOOD_CATALOG[m.rewardFood];
               const isSuggested = recommendedDomains.has(m.domain.toLowerCase());
+
               return (
                 <div
                   key={m.id}
@@ -540,11 +461,16 @@ export function SaluvePlayView({
                             : m.zoneLabel}
                       </span>
                     </div>
+
                     <h3 className="font-display font-bold text-base text-[#152836] mt-1">
                       {m.title}
                     </h3>
-                    <p className="text-xs text-[#506575] mt-1 leading-relaxed">{m.objective}</p>
+
+                    <p className="text-xs text-[#506575] mt-1 leading-relaxed">
+                      {m.objective}
+                    </p>
                   </div>
+
                   <div className="flex items-center justify-between pt-3 border-t border-[#E9F1F7] gap-2">
                     <span className="inline-flex items-center gap-2 text-xs font-medium text-[#506575] min-w-0">
                       <span
@@ -553,13 +479,16 @@ export function SaluvePlayView({
                       >
                         <FoodIcon name={food.iconName} className="w-4 h-4" />
                       </span>
+
                       <span className="truncate">
                         +{m.rewardQty} {food.label}
                       </span>
                     </span>
+
                     <button
                       onClick={() => setActiveMission(m)}
-                      className="saluve-btn-tactile px-4 py-2 rounded-xl text-white text-xs font-bold shrink-0"
+                      disabled={petBusy}
+                      className="saluve-btn-tactile px-4 py-2 rounded-xl text-white text-xs font-bold shrink-0 disabled:opacity-50"
                       style={{ backgroundColor: m.accentColor }}
                     >
                       Explorar
@@ -571,7 +500,6 @@ export function SaluvePlayView({
           </div>
         </div>
       )}
-
       {/* SANCTUARY: Feeding, Inventory & Customization */}
       {subTab === 'sanctuary' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -618,7 +546,7 @@ export function SaluvePlayView({
           </div>
 
           <div className="lg:col-span-7 space-y-6">
-            {/* Food Inventory (Lucide Icon Medallions — Zero Emojis) */}
+            {/* Food Inventory */}
             <div className="saluve-card rounded-3xl p-6 sm:p-7">
               <h3 className="font-display text-xl font-bold text-[#152836] flex items-center gap-2">
                 <Gift className="w-5 h-5 text-[#DC6819]" />
@@ -634,7 +562,7 @@ export function SaluvePlayView({
                   return (
                     <button
                       key={key}
-                      disabled={qty <= 0}
+                      disabled={qty <= 0 || petBusy}
                       onClick={() => handleFeedPet(key)}
                       className="saluve-btn-tactile p-4 rounded-2xl border-2 text-left transition-all disabled:opacity-45 disabled:shadow-none"
                       style={{
@@ -672,6 +600,7 @@ export function SaluvePlayView({
                   {PET_ACCESSORIES.map((acc) => (
                     <button
                       key={acc.id}
+                      disabled={petBusy}
                       onClick={() => handleCustomize(acc.id, pet.decoration)}
                       className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all ${
                         pet.accessory === acc.id
@@ -691,6 +620,7 @@ export function SaluvePlayView({
                   {PET_DECORATIONS.map((dec) => (
                     <button
                       key={dec.id}
+                      disabled={petBusy}
                       onClick={() => handleCustomize(pet.accessory, dec.id)}
                       className={`px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all ${
                         pet.decoration === dec.id
