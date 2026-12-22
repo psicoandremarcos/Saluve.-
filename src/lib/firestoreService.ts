@@ -1,7 +1,9 @@
+
 import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   limit,
   query,
@@ -327,10 +329,10 @@ export async function saveAbaSession(
   const promptedCount = Math.max(0, Math.round(Number(session.promptedCount) || 0));
   const errorCount = Math.max(0, Math.round(Number(session.errorCount) || 0));
   const noResponseCount = Math.max(0, Math.round(Number(session.noResponseCount) || 0));
-  const trialsTotal = Math.max(
+  const trialsTotal = Math.min(5000, Math.max(
     independentCount + promptedCount + errorCount + noResponseCount,
     Math.round(Number(session.trialsTotal) || 0)
-  );
+  ));
   try {
     await setDoc(doc(db, 'aba_sessions', id), {
       ownerId: ownerUid,
@@ -379,11 +381,26 @@ export async function createOrUpdatePet(
   decoration = 'meadow'
 ): Promise<void> {
   const ref = doc(db, 'pets', patientId);
+
   try {
+    const existingPet = await getDoc(ref);
+    const petName = name.trim().slice(0, 60) || 'Amigo Saluve';
+
+    if (existingPet.exists()) {
+      await updateDoc(ref, {
+        name: petName,
+        species,
+        accessory,
+        decoration,
+        updatedAt: serverTimestamp(),
+      });
+      return;
+    }
+
     await setDoc(ref, {
       ownerId: ownerUid,
       patientId,
-      name: name.trim().slice(0, 60) || 'Amigo Saluve',
+      name: petName,
       species,
       accessory,
       decoration,
