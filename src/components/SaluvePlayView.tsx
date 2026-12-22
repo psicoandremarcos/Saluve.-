@@ -1,3 +1,171 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  Apple,
+  Award,
+  Carrot,
+  Check,
+  Cherry,
+  Citrus,
+  Compass,
+  Crown,
+  Gift,
+  Heart,
+  Leaf,
+  MapPin,
+  Ribbon,
+  Sprout,
+  Star,
+  Sun,
+} from 'lucide-react';
+import {
+  FOOD_CATALOG,
+  getStageLabel,
+  ISLAND_MISSIONS,
+  PET_ACCESSORIES,
+  PET_DECORATIONS,
+  PET_SPECIES_LIST,
+  type AccessoryIconName,
+  type FoodIconName,
+  type IslandMission,
+} from '../lib/missionsCatalog';
+import {
+  completePetMission,
+  createOrUpdatePet,
+  feedPetAtomically,
+  updatePetState,
+} from '../lib/firestoreService';
+import { MissionRunner, type MissionResult } from './MissionRunner';
+import { ModuleHeader } from './ModuleHeader';
+import type {
+  FoodKey,
+  Intervention,
+  MissionLog,
+  Patient,
+  PetFeedLog,
+  PetSpecies,
+  SaluvePet,
+} from '../types/saluve';
+
+function FoodIcon({ name, className = 'w-6 h-6' }: { name: FoodIconName; className?: string }) {
+  switch (name) {
+    case 'apple':
+      return <Apple className={className} />;
+    case 'cherry':
+      return <Cherry className={className} />;
+    case 'carrot':
+      return <Carrot className={className} />;
+    case 'citrus':
+      return <Citrus className={className} />;
+    case 'sprout':
+      return <Sprout className={className} />;
+    case 'sun':
+    default:
+      return <Sun className={className} />;
+  }
+}
+
+function AccessoryIcon({
+  name,
+  className = 'w-6 h-6',
+}: {
+  name: AccessoryIconName;
+  className?: string;
+}) {
+  switch (name) {
+    case 'leaf':
+      return <Leaf className={className} />;
+    case 'crown':
+      return <Crown className={className} />;
+    case 'ribbon':
+      return <Ribbon className={className} />;
+    case 'star':
+      return <Star className={className} />;
+    default:
+      return null;
+  }
+}
+
+interface SaluvePlayViewProps {
+  ownerUid: string;
+  patients: Patient[];
+  interventions: Intervention[];
+  pets: SaluvePet[];
+  missionLogs: MissionLog[];
+  petFeeds: PetFeedLog[];
+  initialPatientId: string | null;
+  onRefresh: () => Promise<void>;
+}
+
+export function SaluvePlayView({
+  ownerUid,
+  patients,
+  interventions,
+  pets,
+  missionLogs,
+  petFeeds,
+  initialPatientId,
+  onRefresh,
+}: SaluvePlayViewProps) {
+  const [selectedPatientId, setSelectedPatientId] = useState<string>(
+    initialPatientId || patients[0]?.id || ''
+  );
+  const [activeMission, setActiveMission] = useState<IslandMission | null>(null);
+  const [feedingAnim, setFeedingAnim] = useState(false);
+  const [petMessage, setPetMessage] = useState<string | null>(null);
+  const [subTab, setSubTab] = useState<'island' | 'sanctuary' | 'history'>('island');
+
+  // Onboarding wizard state
+  const [draftSpecies, setDraftSpecies] = useState<PetSpecies>('fox');
+  const [draftName, setDraftName] = useState('');
+  const [draftAccessory, setDraftAccessory] = useState('scarf_leaf');
+  const [creatingPet, setCreatingPet] = useState(false);
+  const petActionLock = useRef(false);
+  const [petBusy, setPetBusy] = useState(false);
+
+  useEffect(() => {
+    if (initialPatientId) setSelectedPatientId(initialPatientId);
+  }, [initialPatientId]);
+
+  const activePatient = patients.find((p) => p.id === selectedPatientId) || null;
+  const pet = pets.find((pt) => pt.patientId === selectedPatientId) || null;
+  const patientLogs = missionLogs
+    .filter((m) => m.patientId === selectedPatientId)
+    .sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
+  const patientFeeds = petFeeds
+    .filter((f) => f.patientId === selectedPatientId)
+    .sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
+
+  const patientGoals = interventions.filter(
+    (i) => i.patientId === selectedPatientId && i.status === 'active'
+  );
+  const recommendedDomains = new Set(patientGoals.map((g) => g.domain.toLowerCase()));
+
+  if (patients.length === 0) {
+    return (
+      <div className="space-y-6 animate-soft-pop">
+        <ModuleHeader
+          theme="orange"
+          icon={Compass}
+          eyebrow="Ilha de descobertas"
+          title="Saluve Play"
+          description="Cada paciente possui seu próprio companheiro virtual persistente, mochila de alimentos e missões ligadas ao prontuário."
+        />
+        <div className="saluve-card rounded-3xl p-12 text-center">
+          <div className="w-16 h-16 rounded-2xl bg-[#FFF3E8] text-[#DC6819] flex items-center justify-center mx-auto mb-3">
+            <Compass className="w-8 h-8" />
+          </div>
+          <h2 className="font-display text-lg font-bold text-[#152836]">
+            Cadastre uma criança para explorar a Ilha Saluve
+          </h2>
+          <p className="text-sm text-[#506575] mt-1">
+            O bichinho virtual, as recompensas alimentares e o histórico ficam salvos com segurança
+            no prontuário individual.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   const handleCreatePet = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -50,6 +218,7 @@
       setCreatingPet(false);
     }
   };
+
   const handleMissionComplete = async (result: MissionResult) => {
     if (!activeMission || !pet || !selectedPatientId || petActionLock.current) return;
 
@@ -160,6 +329,7 @@
       setPetBusy(false);
     }
   };
+
   // FIRST-TIME ONBOARDING: Create Persistent Virtual Companion
   if (!pet) {
     const selectedDef = PET_SPECIES_LIST.find((s) => s.id === draftSpecies) || PET_SPECIES_LIST[0];
@@ -500,6 +670,7 @@
           </div>
         </div>
       )}
+
       {/* SANCTUARY: Feeding, Inventory & Customization */}
       {subTab === 'sanctuary' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
