@@ -1,4 +1,3 @@
-
 import {
   collection,
   deleteDoc,
@@ -172,26 +171,45 @@ export async function updateUserApprovalStatus(
     throw err;
   }
 }
+
 export async function savePatient(
-  patient: Patient,
-  ownerUid: string
-): Promise<void> {
-  const patientId = patient.id || generateSafeId('patient');
+  ownerUid: string,
+  patient: Omit<Patient, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>,
+  existingId?: string
+): Promise<string> {
+  const patientId = existingId || generateSafeId('patient');
+  const patientRef = doc(db, 'patients', patientId);
 
   try {
-    await setDoc(doc(db, 'patients', patientId), {
+    let createdAt;
+
+    if (existingId) {
+      const existingSnapshot = await getDoc(patientRef);
+
+      if (!existingSnapshot.exists()) {
+        throw new Error('Paciente não encontrado para atualização.');
+      }
+
+      createdAt = existingSnapshot.data().createdAt;
+    } else {
+      createdAt = serverTimestamp();
+    }
+
+    await setDoc(patientRef, {
       ...patient,
-      id: patientId,
       ownerId: ownerUid,
+      createdAt,
       updatedAt: serverTimestamp(),
-      ...(patient.id ? {} : { createdAt: serverTimestamp() }),
     });
+
+    return patientId;
   } catch (err) {
     handleFirestoreError(
       err,
       OperationType.WRITE,
       `patients/${patientId}`
     );
+
     throw err;
   }
 }
@@ -307,6 +325,7 @@ export async function saveAbaProgram(
     throw err;
   }
 }
+
 export async function saveAbaSession(
   data: AbaSession,
   ownerUid: string
@@ -464,6 +483,7 @@ export async function feedPetAtomically(
     throw err;
   }
 }
+
 export async function createOrUpdatePet(
   pet: SaluvePet
 ): Promise<void> {
@@ -600,6 +620,7 @@ export async function saveEvolution(
     throw err;
   }
 }
+
 export async function saveAppointment(
   ownerUid: string,
   data: Omit<
