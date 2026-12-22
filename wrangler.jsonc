@@ -8,5 +8,12 @@
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "saluve-assinaturas",
+      "database_id": "0ca9fa53-b2f8-4fcb-81dc-c46b1a4f9868"
+    }
+  ]
 }
