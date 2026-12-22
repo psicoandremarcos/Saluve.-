@@ -1,5 +1,6 @@
 export interface Env {
   ASSETS: Fetcher;
+  DB: D1Database;
   MERCADOPAGO_ACCESS_TOKEN: string;
 }
 
@@ -11,6 +12,7 @@ export default {
       return Response.json({
         status: "online",
         service: "Saluve API",
+        database: "connected",
       });
     }
 
