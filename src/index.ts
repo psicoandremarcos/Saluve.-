@@ -1,3 +1,10 @@
+import type {
+  D1Database,
+  Fetcher,
+  Request as CfRequest,
+  Response as CfResponse,
+} from '@cloudflare/workers-types';
+
 export interface Env {
   ASSETS: Fetcher;
   DB: D1Database;
@@ -5,7 +12,7 @@ export interface Env {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: CfRequest, env: Env): Promise<Response | CfResponse> {
     const url = new URL(request.url);
 
     if (url.pathname === "/api/status") {
