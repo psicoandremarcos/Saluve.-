@@ -211,7 +211,7 @@ service cloud.firestore {
         isValidId(data.ownerId) &&
         isValidId(data.patientId) &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
-        data.species in ['fox', 'turtle', 'bird'] &&
+        data.species in ['fox', 'turtle', 'bird', 'capybara', 'hedgehog', 'rabbit'] &&
         data.accessory is string && data.accessory.size() <= 40 &&
         data.decoration is string && data.decoration.size() <= 40 &&
         data.stage is number && data.stage >= 1 && data.stage <= 5 &&

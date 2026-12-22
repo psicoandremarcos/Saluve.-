@@ -27,51 +27,121 @@ export interface PetSpeciesDef {
   description: string;
   image: string;
   accent: string;
+  transparent?: boolean;
 }
+
 export const PET_SPECIES_LIST: PetSpeciesDef[] = [
   {
     id: 'fox',
     label: 'Raposa Exploradora',
     description: 'Curiosa, atenta aos detalhes e apaixonada por trilhas de descoberta.',
-    image: '/src/assets/images/saluve_pet_fox_1797863942418.jpg',
+    image: '/assets/mascots/raposa_exploradora.png',
     accent: '#DC6819',
+    transparent: true,
   },
   {
     id: 'turtle',
     label: 'Tartaruga Guardiã',
     description: 'Calma, persistente e adora avançar cada desafio no próprio ritmo.',
-    image: '/src/assets/images/saluve_pet_turtle_1797863942997.jpg',
+    image: '/assets/mascots/tartaruga_guardia.png',
     accent: '#1F8A5B',
+    transparent: true,
   },
   {
     id: 'bird',
     label: 'Bem-te-vi da Ilha',
     description: 'Alegre, comunicativo e pronto para cantar a cada nova conquista.',
-    image: '/src/assets/images/saluve_pet_bird_1797863944439.jpg',
+    image: '/assets/mascots/bem_te_vi.png',
     accent: '#0B74B8',
+    transparent: true,
   },
   {
     id: 'capybara',
     label: 'Capivara Acolhedora',
-    description: 'Amiga, tranquila e acolhedora; aprende sobre convivência e cuidado.',
-    image: '/src/assets/images/saluve_pet_capybara.svg',
-    accent: '#A96835',
+    description: 'Simpática, tranquila e muito acolhedora para explorar com calma.',
+    image: '/assets/mascots/capivara_acolhedora.png',
+    accent: '#8C5A3C',
+    transparent: true,
   },
   {
     id: 'hedgehog',
     label: 'Ouriço Atento',
-    description: 'Observador e curioso; acompanha desafios de atenção e percepção.',
-    image: '/src/assets/images/saluve_pet_hedgehog.svg',
-    accent: '#9A6B43',
+    description: 'Curioso, inteligente e observador, pronto para desvendar pistas na ilha.',
+    image: '/assets/mascots/ourico_atento.png',
+    accent: '#A66A2E',
+    transparent: true,
   },
   {
     id: 'rabbit',
     label: 'Coelho Saltitante',
-    description: 'Ágil e brincalhão; convida a explorar movimento e coordenação.',
-    image: '/src/assets/images/saluve_pet_rabbit.svg',
-    accent: '#3B9BCE',
+    description: 'Alegre, brincalhão e cheio de energia para comemorar cada salto.',
+    image: '/assets/mascots/coelho_saltitante.png',
+    accent: '#C98500',
+    transparent: true,
   },
 ];
+
+export const VALID_PET_SPECIES: PetSpecies[] = [
+  'fox',
+  'turtle',
+  'bird',
+  'capybara',
+  'hedgehog',
+  'rabbit',
+];
+
+const LEGACY_MASCOT_MARKER = '|m:';
+
+/**
+ * Remove qualquer sufixo legado `|m:...` ao exibir ou sanitizar o campo `accessory`.
+ * Novos registros gravam SEMPRE apenas o ID do acessório em `accessory`.
+ */
+export function sanitizeAccessoryId(rawAccessory?: string): string {
+  if (!rawAccessory) return 'none';
+  const idx = rawAccessory.indexOf(LEGACY_MASCOT_MARKER);
+  const clean = (idx >= 0 ? rawAccessory.slice(0, idx) : rawAccessory).trim();
+  return (clean || 'none').slice(0, 40);
+}
+
+/**
+ * Apenas para leitura/exibição compatível com registros antigos gravados antes da
+ * liberação dos 6 IDs em `firestore.rules`. Não executa nenhuma gravação automática.
+ */
+export function resolveLegacyPetDisplay(
+  storedSpecies: string,
+  storedAccessory?: string
+): { species: PetSpecies; accessory: string; isLegacyEncoded: boolean } {
+  const cleanAccessory = sanitizeAccessoryId(storedAccessory);
+
+  if (storedAccessory && storedAccessory.includes(LEGACY_MASCOT_MARKER)) {
+    const tag = storedAccessory
+      .slice(storedAccessory.indexOf(LEGACY_MASCOT_MARKER) + LEGACY_MASCOT_MARKER.length)
+      .trim();
+    const mapped: PetSpecies | null =
+      tag === 'bunny'
+        ? 'rabbit'
+        : VALID_PET_SPECIES.includes(tag as PetSpecies)
+          ? (tag as PetSpecies)
+          : null;
+    if (mapped) {
+      return { species: mapped, accessory: cleanAccessory, isLegacyEncoded: true };
+    }
+  }
+
+  const normalizedSpecies: PetSpecies =
+    storedSpecies === 'bunny'
+      ? 'rabbit'
+      : VALID_PET_SPECIES.includes(storedSpecies as PetSpecies)
+        ? (storedSpecies as PetSpecies)
+        : 'fox';
+
+  return {
+    species: normalizedSpecies,
+    accessory: cleanAccessory,
+    isLegacyEncoded: storedSpecies === 'bunny',
+  };
+}
+
 export const PET_ACCESSORIES: { id: string; label: string; iconName: AccessoryIconName; color: string }[] = [
   { id: 'none', label: 'Visual natural', iconName: 'none', color: '#506575' },
   { id: 'scarf_leaf', label: 'Lenço folha verde', iconName: 'leaf', color: '#1F8A5B' },

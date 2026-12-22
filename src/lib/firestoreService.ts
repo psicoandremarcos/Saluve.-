@@ -2,24 +2,20 @@ import {
   collection,
   deleteDoc,
   doc,
-  getDoc,
   getDocs,
   limit,
   query,
-  runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
   where,
 } from 'firebase/firestore';
-
 import {
   db,
   generateSafeId,
   handleFirestoreError,
   OperationType,
 } from './firebase';
-
 import type {
   AbaProgram,
   AbaSession,
@@ -41,23 +37,12 @@ import type {
   UserProfile,
 } from '../types/saluve';
 
-function scopeQuery(
-  colName: string,
-  ownerUid: string,
-  isAdmin: boolean,
-  maxRows = 200
-) {
+function scopeQuery(colName: string, ownerUid: string, isAdmin: boolean, maxRows = 200) {
   const colRef = collection(db, colName);
-
   if (isAdmin) {
     return query(colRef, limit(maxRows));
   }
-
-  return query(
-    colRef,
-    where('ownerId', '==', ownerUid),
-    limit(maxRows)
-  );
+  return query(colRef, where('ownerId', '==', ownerUid), limit(maxRows));
 }
 
 export async function listScopedCollection<T>(
@@ -69,14 +54,9 @@ export async function listScopedCollection<T>(
   try {
     const q = scopeQuery(colName, ownerUid, isAdmin, maxRows);
     const snap = await getDocs(q);
-
-    return snap.docs.map((d) => ({
-      id: d.id,
-      ...(d.data() as T),
-    }));
+    return snap.docs.map((d) => ({ id: d.id, ...(d.data() as T) }));
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, colName);
-    throw err;
   }
 }
 
@@ -88,7 +68,6 @@ export async function logAdminAction(
   details = ''
 ) {
   const id = generateSafeId('audit');
-
   try {
     await setDoc(doc(db, 'audit_logs', id), {
       actorUid: actor.uid,
@@ -106,36 +85,21 @@ export async function logAdminAction(
 
 export async function listAllUsers(): Promise<UserProfile[]> {
   try {
-    const snap = await getDocs(
-      query(collection(db, 'users'), limit(200))
-    );
-
+    const snap = await getDocs(query(collection(db, 'users'), limit(200)));
     return snap.docs.map((d) => d.data() as UserProfile);
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, 'users');
-    throw err;
   }
 }
 
 export async function listAuditLogs(): Promise<AuditLog[]> {
   try {
-    const snap = await getDocs(
-      query(collection(db, 'audit_logs'), limit(150))
-    );
-
+    const snap = await getDocs(query(collection(db, 'audit_logs'), limit(150)));
     return snap.docs
-      .map((d) => ({
-        id: d.id,
-        ...(d.data() as Omit<AuditLog, 'id'>),
-      }))
-      .sort(
-        (a, b) =>
-          (b.createdAt?.toMillis() || 0) -
-          (a.createdAt?.toMillis() || 0)
-      );
+      .map((d) => ({ id: d.id, ...(d.data() as Omit<AuditLog, 'id'>) }))
+      .sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, 'audit_logs');
-    throw err;
   }
 }
 
@@ -148,13 +112,10 @@ export async function updateUserApprovalStatus(
   try {
     await updateDoc(doc(db, 'users', targetUid), {
       status,
-      ...(status === 'approved'
-        ? { approvedAt: serverTimestamp() }
-        : {}),
+      ...(status === 'approved' ? { approvedAt: serverTimestamp() } : {}),
       notes: notes.slice(0, 500),
       updatedAt: serverTimestamp(),
     });
-
     await logAdminAction(
       actor,
       `STATUS_${status.toUpperCase()}`,
@@ -163,602 +124,519 @@ export async function updateUserApprovalStatus(
       notes || `Status atualizado para ${status}`
     );
   } catch (err) {
-    handleFirestoreError(
-      err,
-      OperationType.UPDATE,
-      `users/${targetUid}`
-    );
-    throw err;
+    handleFirestoreError(err, OperationType.UPDATE, `users/${targetUid}`);
   }
 }
 
 export async function savePatient(
   ownerUid: string,
-  patient: Omit<Patient, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>,
+  data: Omit<Patient, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>,
   existingId?: string
 ): Promise<string> {
-  const patientId = existingId || generateSafeId('patient');
-  const patientRef = doc(db, 'patients', patientId);
-
+  const id = existingId || generateSafeId('pat');
+  const payload = {
+    name: data.name.trim().slice(0, 140),
+    birthDate: data.birthDate.trim().slice(0, 20),
+    guardianName: (data.guardianName || '').trim().slice(0, 140),
+    guardianPhone: (data.guardianPhone || '').trim().slice(0, 40),
+    guardianEmail: (data.guardianEmail || '').trim().slice(0, 160),
+    secondaryContact: (data.secondaryContact || '').trim().slice(0, 180),
+    address: (data.address || '').trim().slice(0, 240),
+    school: (data.school || '').trim().slice(0, 140),
+    schoolStage: (data.schoolStage || '').trim().slice(0, 80),
+    teacherName: (data.teacherName || '').trim().slice(0, 120),
+    shift: (data.shift || '').trim().slice(0, 40),
+    medicalTeam: (data.medicalTeam || '').trim().slice(0, 240),
+    allergiesCare: (data.allergiesCare || '').trim().slice(0, 400),
+    status: data.status,
+    notes: (data.notes || '').trim().slice(0, 2000),
+  };
   try {
-    let createdAt;
-
     if (existingId) {
-      const existingSnapshot = await getDoc(patientRef);
-
-      if (!existingSnapshot.exists()) {
-        throw new Error('Paciente não encontrado para atualização.');
-      }
-
-      createdAt = existingSnapshot.data().createdAt;
+      await updateDoc(doc(db, 'patients', id), { ...payload, updatedAt: serverTimestamp() });
     } else {
-      createdAt = serverTimestamp();
+      await setDoc(doc(db, 'patients', id), {
+        ownerId: ownerUid,
+        ...payload,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
     }
-
-    await setDoc(patientRef, {
-      ...patient,
-      ownerId: ownerUid,
-      createdAt,
-      updatedAt: serverTimestamp(),
-    });
-
-    return patientId;
+    return id;
   } catch (err) {
-    handleFirestoreError(
-      err,
-      OperationType.WRITE,
-      `patients/${patientId}`
-    );
-
-    throw err;
+    handleFirestoreError(err, existingId ? OperationType.UPDATE : OperationType.CREATE, `patients/${id}`);
   }
 }
 
-export async function deleteRecord(
-  colName: string,
-  id: string
-): Promise<void> {
+export async function deleteRecord(colName: string, id: string) {
   try {
     await deleteDoc(doc(db, colName, id));
   } catch (err) {
-    handleFirestoreError(
-      err,
-      OperationType.DELETE,
-      `${colName}/${id}`
-    );
-    throw err;
+    handleFirestoreError(err, OperationType.DELETE, `${colName}/${id}`);
   }
 }
 
 export async function saveAnamnesis(
-  data: Anamnesis,
-  ownerUid: string
-): Promise<void> {
-  const id = data.id || generateSafeId('anamnesis');
-
+  ownerUid: string,
+  data: Omit<Anamnesis, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>,
+  existingId?: string
+): Promise<string> {
+  const id = existingId || generateSafeId('anam');
+  const fields = {
+    status: data.status,
+    currentStage: Math.min(Math.max(Number(data.currentStage) || 1, 1), 16),
+    completedStagesCount: Math.min(Math.max(Number(data.completedStagesCount) || 0, 0), 16),
+    stages: data.stages,
+    informantType: (data.informantType || '').slice(0, 80),
+    summary: (data.summary || '').slice(0, 4000),
+  };
   try {
-    await setDoc(doc(db, 'anamneses', id), {
-      ...data,
-      id,
-      ownerId: ownerUid,
-      updatedAt: serverTimestamp(),
-      ...(data.id ? {} : { createdAt: serverTimestamp() }),
-    });
+    if (existingId) {
+      await updateDoc(doc(db, 'anamneses', id), { ...fields, updatedAt: serverTimestamp() });
+    } else {
+      await setDoc(doc(db, 'anamneses', id), {
+        ownerId: ownerUid,
+        patientId: data.patientId,
+        version: data.version || 'structured-v2',
+        ...fields,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return id;
   } catch (err) {
-    handleFirestoreError(
-      err,
-      OperationType.WRITE,
-      `anamneses/${id}`
-    );
-    throw err;
+    handleFirestoreError(err, existingId ? OperationType.UPDATE : OperationType.CREATE, `anamneses/${id}`);
   }
 }
 
 export async function saveEvaluation(
-  data: Evaluation,
-  ownerUid: string
-): Promise<void> {
-  const id = data.id || generateSafeId('evaluation');
-
+  ownerUid: string,
+  data: Omit<Evaluation, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>,
+  existingId?: string
+): Promise<string> {
+  const id = existingId || generateSafeId('eval');
+  const fields = {
+    title: data.title.trim().slice(0, 160),
+    area: data.area.trim().slice(0, 100),
+    instrument: (data.instrument || '').trim().slice(0, 160),
+    performanceLevel: (data.performanceLevel || '').trim().slice(0, 80),
+    hypotheses: (data.hypotheses || '').trim().slice(0, 2000),
+    status: data.status,
+    date: data.date.slice(0, 20),
+    summary: (data.summary || '').slice(0, 3000),
+    observations: (data.observations || '').slice(0, 3000),
+  };
   try {
-    await setDoc(doc(db, 'evaluations', id), {
-      ...data,
-      id,
-      ownerId: ownerUid,
-      updatedAt: serverTimestamp(),
-      ...(data.id ? {} : { createdAt: serverTimestamp() }),
-    });
+    if (existingId) {
+      await updateDoc(doc(db, 'evaluations', id), { ...fields, updatedAt: serverTimestamp() });
+    } else {
+      await setDoc(doc(db, 'evaluations', id), {
+        ownerId: ownerUid,
+        patientId: data.patientId,
+        ...fields,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return id;
   } catch (err) {
-    handleFirestoreError(
-      err,
-      OperationType.WRITE,
-      `evaluations/${id}`
-    );
-    throw err;
+    handleFirestoreError(err, existingId ? OperationType.UPDATE : OperationType.CREATE, `evaluations/${id}`);
   }
 }
 
 export async function saveIntervention(
-  data: Intervention,
-  ownerUid: string
-): Promise<void> {
-  const id = data.id || generateSafeId('intervention');
-
+  ownerUid: string,
+  data: Omit<Intervention, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>,
+  existingId?: string
+): Promise<string> {
+  const id = existingId || generateSafeId('int');
+  const fields = {
+    title: data.title.trim().slice(0, 160),
+    domain: data.domain.trim().slice(0, 100),
+    objective: data.objective.trim().slice(0, 2000),
+    strategies: (data.strategies || '').trim().slice(0, 2000),
+    targetDate: (data.targetDate || '').trim().slice(0, 20),
+    weeklyFrequency: (data.weeklyFrequency || '').trim().slice(0, 60),
+    reviewCriteria: (data.reviewCriteria || '').trim().slice(0, 400),
+    progress: Math.min(Math.max(Number(data.progress) || 0, 0), 100),
+    status: data.status,
+    linkedMissionIds: (data.linkedMissionIds || []).slice(0, 20),
+  };
   try {
-    await setDoc(doc(db, 'interventions', id), {
-      ...data,
-      id,
-      ownerId: ownerUid,
-      updatedAt: serverTimestamp(),
-      ...(data.id ? {} : { createdAt: serverTimestamp() }),
-    });
+    if (existingId) {
+      await updateDoc(doc(db, 'interventions', id), { ...fields, updatedAt: serverTimestamp() });
+    } else {
+      await setDoc(doc(db, 'interventions', id), {
+        ownerId: ownerUid,
+        patientId: data.patientId,
+        ...fields,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return id;
   } catch (err) {
-    handleFirestoreError(
-      err,
-      OperationType.WRITE,
-      `interventions/${id}`
-    );
-    throw err;
+    handleFirestoreError(err, existingId ? OperationType.UPDATE : OperationType.CREATE, `interventions/${id}`);
   }
 }
 
 export async function saveAbaProgram(
-  data: AbaProgram,
-  ownerUid: string
-): Promise<void> {
-  const id = data.id || generateSafeId('aba');
-
+  ownerUid: string,
+  data: Omit<AbaProgram, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>,
+  existingId?: string
+): Promise<string> {
+  const id = existingId || generateSafeId('aba');
+  const trialsCount = Math.max(0, Math.round(Number(data.trialsCount) || 0));
+  const independentCount = Math.min(trialsCount, Math.max(0, Math.round(Number(data.independentCount) || 0)));
+  const fields = {
+    programName: data.programName.trim().slice(0, 160),
+    domain: data.domain.trim().slice(0, 100),
+    targetBehavior: (data.targetBehavior || '').slice(0, 1500),
+    promptLevel: data.promptLevel.slice(0, 60),
+    criterionPercent: Math.min(100, Math.max(0, Number(data.criterionPercent) || 80)),
+    trialsCount,
+    independentCount,
+    status: data.status,
+    notes: (data.notes || '').slice(0, 2000),
+  };
   try {
-    await setDoc(doc(db, 'aba_programs', id), {
-      ...data,
-      id,
-      ownerId: ownerUid,
-      updatedAt: serverTimestamp(),
-      ...(data.id ? {} : { createdAt: serverTimestamp() }),
-    });
+    if (existingId) {
+      await updateDoc(doc(db, 'aba_programs', id), { ...fields, updatedAt: serverTimestamp() });
+    } else {
+      await setDoc(doc(db, 'aba_programs', id), {
+        ownerId: ownerUid,
+        patientId: data.patientId,
+        ...fields,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return id;
   } catch (err) {
-    handleFirestoreError(
-      err,
-      OperationType.WRITE,
-      `aba_programs/${id}`
-    );
-    throw err;
+    handleFirestoreError(err, existingId ? OperationType.UPDATE : OperationType.CREATE, `aba_programs/${id}`);
   }
 }
 
 export async function saveAbaSession(
-  data: AbaSession,
-  ownerUid: string
-): Promise<void> {
-  const id = data.id || generateSafeId('aba_session');
-
+  ownerUid: string,
+  program: AbaProgram,
+  session: Omit<AbaSession, 'id' | 'ownerId' | 'patientId' | 'programId' | 'programName' | 'createdAt'>
+): Promise<string> {
+  const id = generateSafeId('abas');
+  const independentCount = Math.max(0, Math.round(Number(session.independentCount) || 0));
+  const promptedCount = Math.max(0, Math.round(Number(session.promptedCount) || 0));
+  const errorCount = Math.max(0, Math.round(Number(session.errorCount) || 0));
+  const noResponseCount = Math.max(0, Math.round(Number(session.noResponseCount) || 0));
+  const trialsTotal = Math.max(
+    independentCount + promptedCount + errorCount + noResponseCount,
+    Math.round(Number(session.trialsTotal) || 0)
+  );
   try {
     await setDoc(doc(db, 'aba_sessions', id), {
-      ...data,
-      id,
       ownerId: ownerUid,
-      updatedAt: serverTimestamp(),
-      ...(data.id ? {} : { createdAt: serverTimestamp() }),
+      patientId: program.patientId,
+      programId: program.id,
+      programName: program.programName.slice(0, 160),
+      date: session.date.slice(0, 20),
+      durationSec: Math.min(28800, Math.max(0, Math.round(Number(session.durationSec) || 0))),
+      frequencyCount: Math.min(10000, Math.max(0, Math.round(Number(session.frequencyCount) || 0))),
+      trialsTotal,
+      independentCount,
+      promptedCount,
+      errorCount,
+      noResponseCount,
+      dominantPromptLevel: session.dominantPromptLevel.slice(0, 60),
+      abcAntecedent: (session.abcAntecedent || '').slice(0, 400),
+      abcBehavior: (session.abcBehavior || '').slice(0, 400),
+      abcConsequence: (session.abcConsequence || '').slice(0, 400),
+      notes: (session.notes || '').slice(0, 1500),
+      createdAt: serverTimestamp(),
     });
-  } catch (err) {
-    handleFirestoreError(
-      err,
-      OperationType.WRITE,
-      `aba_sessions/${id}`
-    );
-    throw err;
-  }
-}
 
-function getStageFromXp(xp: number): number {
-  if (xp >= 260) return 5;
-  if (xp >= 170) return 4;
-  if (xp >= 95) return 3;
-  if (xp >= 40) return 2;
-  return 1;
-}
-
-export async function completePetMission(
-  ownerUid: string,
-  data: Omit<MissionLog, 'id' | 'ownerId' | 'createdAt'>
-): Promise<string> {
-  const id = generateSafeId('mlog');
-  const petRef = doc(db, 'pets', data.patientId);
-  const logRef = doc(db, 'mission_logs', id);
-
-  try {
-    await runTransaction(db, async (transaction) => {
-      const petSnap = await transaction.get(petRef);
-
-      if (!petSnap.exists()) {
-        throw new Error('Pet não encontrado.');
-      }
-
-      const pet = petSnap.data() as SaluvePet;
-      const foodKey = data.rewardFood as FoodKey;
-      const inventory = { ...(pet.inventory || {}) };
-
-      inventory[foodKey] =
-        (Number(inventory[foodKey]) || 0) +
-        Math.max(0, Math.round(data.rewardQty));
-
-      const nextXp = (Number(pet.xp) || 0) + 25;
-
-      transaction.update(petRef, {
-        inventory,
-        xp: nextXp,
-        stage: getStageFromXp(nextXp),
-        missionsCompleted:
-          (Number(pet.missionsCompleted) || 0) + 1,
-        updatedAt: serverTimestamp(),
-      });
-
-      transaction.set(logRef, {
-        ownerId: ownerUid,
-        patientId: data.patientId,
-        missionId: data.missionId.slice(0, 80),
-        missionTitle: data.missionTitle.slice(0, 120),
-        domain: data.domain.slice(0, 80),
-        difficulty: data.difficulty,
-        attempts: Math.max(0, Math.round(data.attempts)),
-        correctCount: Math.max(0, Math.round(data.correctCount)),
-        errorCount: Math.max(0, Math.round(data.errorCount)),
-        durationSec: Math.max(0, Math.round(data.durationSec)),
-        promptLevel: data.promptLevel.slice(0, 60),
-        rewardFood: foodKey,
-        rewardQty: Math.max(0, Math.round(data.rewardQty)),
-        status: data.status,
-        createdAt: serverTimestamp(),
-      });
+    const newTrials = program.trialsCount + trialsTotal;
+    const newIndep = program.independentCount + independentCount;
+    const pct = newTrials > 0 ? Math.round((newIndep / newTrials) * 100) : 0;
+    await updateDoc(doc(db, 'aba_programs', program.id), {
+      trialsCount: newTrials,
+      independentCount: newIndep,
+      promptLevel: session.dominantPromptLevel.slice(0, 60),
+      status: newTrials >= 10 && pct >= program.criterionPercent ? 'mastered' : program.status,
+      updatedAt: serverTimestamp(),
     });
 
     return id;
   } catch (err) {
-    handleFirestoreError(
-      err,
-      OperationType.CREATE,
-      `mission_logs/${id}`
-    );
-    throw err;
+    handleFirestoreError(err, OperationType.CREATE, `aba_sessions/${id}`);
   }
 }
 
-export async function feedPetAtomically(
+export async function createOrUpdatePet(
+  ownerUid: string,
+  patientId: string,
+  species: PetSpecies,
+  name: string,
+  accessory = 'none',
+  decoration = 'meadow'
+): Promise<void> {
+  const ref = doc(db, 'pets', patientId);
+  const cleanAccessory = accessory.split('|m:')[0].trim().slice(0, 40) || 'none';
+  try {
+    await setDoc(ref, {
+      ownerId: ownerUid,
+      patientId,
+      name: name.trim().slice(0, 60) || 'Amigo Saluve',
+      species,
+      accessory: cleanAccessory,
+      decoration: decoration.trim().slice(0, 40) || 'meadow',
+      stage: 1,
+      xp: 0,
+      feedsCount: 0,
+      missionsCompleted: 0,
+      inventory: {
+        apple: 1,
+        banana: 1,
+        strawberry: 0,
+        carrot: 0,
+        melon: 0,
+        seed: 1,
+      },
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `pets/${patientId}`);
+  }
+}
+
+export async function updatePetState(
+  patientId: string,
+  updates: Partial<Pick<SaluvePet, 'name' | 'species' | 'accessory' | 'decoration' | 'stage' | 'xp' | 'feedsCount' | 'missionsCompleted' | 'inventory'>>
+): Promise<void> {
+  const sanitized = { ...updates };
+  if (typeof sanitized.accessory === 'string') {
+    sanitized.accessory = sanitized.accessory.split('|m:')[0].trim().slice(0, 40) || 'none';
+  }
+  try {
+    await updateDoc(doc(db, 'pets', patientId), { ...sanitized, updatedAt: serverTimestamp() });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `pets/${patientId}`);
+  }
+}
+
+export async function logPetFeed(
   ownerUid: string,
   patientId: string,
   foodKey: FoodKey,
   foodLabel: string,
   xpGained: number
 ): Promise<void> {
-  const petRef = doc(db, 'pets', patientId);
-  const feedId = generateSafeId('feed');
-  const feedRef = doc(db, 'pet_feeds', feedId);
-  const safeXp = Math.min(200, Math.max(0, Math.round(xpGained)));
-
-  try {
-    await runTransaction(db, async (transaction) => {
-      const petSnap = await transaction.get(petRef);
-
-      if (!petSnap.exists()) {
-        throw new Error('Pet não encontrado.');
-      }
-
-      const pet = petSnap.data() as SaluvePet;
-      const inventory = { ...(pet.inventory || {}) };
-      const quantity = Number(inventory[foodKey]) || 0;
-
-      if (quantity <= 0) {
-        throw new Error(
-          'Esse alimento não está disponível na mochila.'
-        );
-      }
-
-      inventory[foodKey] = quantity - 1;
-
-      const nextXp = (Number(pet.xp) || 0) + safeXp;
-
-      transaction.update(petRef, {
-        inventory,
-        xp: nextXp,
-        stage: getStageFromXp(nextXp),
-        feedsCount: (Number(pet.feedsCount) || 0) + 1,
-        updatedAt: serverTimestamp(),
-      });
-
-      transaction.set(feedRef, {
-        ownerId: ownerUid,
-        patientId,
-        foodKey: foodKey.slice(0, 40),
-        foodLabel: foodLabel.slice(0, 80),
-        xpGained: safeXp,
-        createdAt: serverTimestamp(),
-      });
-    });
-  } catch (err) {
-    handleFirestoreError(
-      err,
-      OperationType.UPDATE,
-      `pets/${patientId}`
-    );
-    throw err;
-  }
-}
-
-export async function createOrUpdatePet(
-  pet: SaluvePet
-): Promise<void> {
-  const petRef = doc(db, 'pets', pet.patientId);
-
-  try {
-    const petSnap = await getDoc(petRef);
-
-    if (petSnap.exists()) {
-      await updateDoc(petRef, {
-        ...pet,
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      await setDoc(petRef, {
-        ...pet,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-  } catch (err) {
-    handleFirestoreError(
-      err,
-      OperationType.WRITE,
-      `pets/${pet.patientId}`
-    );
-    throw err;
-  }
-}
-
-export async function updatePetState(
-  patientId: string,
-  updates: Partial<SaluvePet>
-): Promise<void> {
-  try {
-    await updateDoc(doc(db, 'pets', patientId), {
-      ...updates,
-      updatedAt: serverTimestamp(),
-    });
-  } catch (err) {
-    handleFirestoreError(
-      err,
-      OperationType.UPDATE,
-      `pets/${patientId}`
-    );
-    throw err;
-  }
-}
-
-export async function logPetFeed(
-  data: Omit<PetFeedLog, 'id' | 'createdAt'>
-): Promise<void> {
   const id = generateSafeId('feed');
-
   try {
     await setDoc(doc(db, 'pet_feeds', id), {
-      ...data,
+      ownerId: ownerUid,
+      patientId,
+      foodKey: foodKey.slice(0, 40),
+      foodLabel: foodLabel.slice(0, 80),
+      xpGained: Math.min(200, Math.max(0, Math.round(xpGained))),
       createdAt: serverTimestamp(),
     });
   } catch (err) {
-    handleFirestoreError(
-      err,
-      OperationType.CREATE,
-      `pet_feeds/${id}`
-    );
-    throw err;
+    handleFirestoreError(err, OperationType.CREATE, `pet_feeds/${id}`);
   }
 }
 
 export async function logMissionCompletion(
-  data: Omit<MissionLog, 'id' | 'createdAt'>
-): Promise<void> {
+  ownerUid: string,
+  data: Omit<MissionLog, 'id' | 'ownerId' | 'createdAt'>
+): Promise<string> {
   const id = generateSafeId('mlog');
-
   try {
     await setDoc(doc(db, 'mission_logs', id), {
-      ...data,
+      ownerId: ownerUid,
+      patientId: data.patientId,
+      missionId: data.missionId.slice(0, 80),
+      missionTitle: data.missionTitle.slice(0, 120),
+      domain: data.domain.slice(0, 80),
+      difficulty: data.difficulty,
+      attempts: Math.max(0, Math.round(data.attempts)),
+      correctCount: Math.max(0, Math.round(data.correctCount)),
+      errorCount: Math.max(0, Math.round(data.errorCount)),
+      durationSec: Math.max(0, Math.round(data.durationSec)),
+      promptLevel: data.promptLevel.slice(0, 60),
+      rewardFood: data.rewardFood as FoodKey,
+      rewardQty: Math.max(0, Math.round(data.rewardQty)),
+      status: data.status,
       createdAt: serverTimestamp(),
     });
+    return id;
   } catch (err) {
-    handleFirestoreError(
-      err,
-      OperationType.CREATE,
-      `mission_logs/${id}`
-    );
-    throw err;
+    handleFirestoreError(err, OperationType.CREATE, `mission_logs/${id}`);
   }
 }
 
 export async function saveScreening(
-  data: Screening,
-  ownerUid: string
-): Promise<void> {
-  const id = data.id || generateSafeId('screening');
-
+  ownerUid: string,
+  data: Omit<Screening, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>,
+  existingId?: string
+): Promise<string> {
+  const id = existingId || generateSafeId('scr');
+  const fields = {
+    domain: data.domain.slice(0, 120),
+    instrumentName: data.instrumentName.trim().slice(0, 160),
+    instrumentVersion: (data.instrumentVersion || '').slice(0, 60),
+    ageRange: (data.ageRange || '').slice(0, 60),
+    referencePopulation: (data.referencePopulation || '').slice(0, 120),
+    purpose: (data.purpose || '').slice(0, 300),
+    technicalReference: (data.technicalReference || '').slice(0, 300),
+    licensingNotes: (data.licensingNotes || '').slice(0, 300),
+    respondentType: data.respondentType,
+    classificationLevel: data.classificationLevel,
+    appliedDate: data.appliedDate.slice(0, 20),
+    attentionPoints: (data.attentionPoints || '').slice(0, 2000),
+    observations: (data.observations || '').slice(0, 3000),
+  };
   try {
-    await setDoc(doc(db, 'screenings', id), {
-      ...data,
-      id,
-      ownerId: ownerUid,
-      updatedAt: serverTimestamp(),
-      ...(data.id ? {} : { createdAt: serverTimestamp() }),
-    });
+    if (existingId) {
+      await updateDoc(doc(db, 'screenings', id), { ...fields, updatedAt: serverTimestamp() });
+    } else {
+      await setDoc(doc(db, 'screenings', id), {
+        ownerId: ownerUid,
+        patientId: data.patientId,
+        ...fields,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return id;
   } catch (err) {
-    handleFirestoreError(
-      err,
-      OperationType.WRITE,
-      `screenings/${id}`
-    );
-    throw err;
+    handleFirestoreError(err, existingId ? OperationType.UPDATE : OperationType.CREATE, `screenings/${id}`);
   }
 }
 
 export async function saveEvolution(
-  data: Evolution,
-  ownerUid: string
-): Promise<void> {
-  const id = data.id || generateSafeId('evolution');
-
+  ownerUid: string,
+  data: Omit<Evolution, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>,
+  existingId?: string
+): Promise<string> {
+  const id = existingId || generateSafeId('evo');
+  const fields = {
+    type: data.type,
+    title: data.title.trim().slice(0, 180),
+    date: data.date.slice(0, 20),
+    content: data.content.trim().slice(0, 16000),
+    status: data.status,
+  };
   try {
-    await setDoc(doc(db, 'evolutions', id), {
-      ...data,
-      id,
-      ownerId: ownerUid,
-      updatedAt: serverTimestamp(),
-      ...(data.id ? {} : { createdAt: serverTimestamp() }),
-    });
+    if (existingId) {
+      await updateDoc(doc(db, 'evolutions', id), { ...fields, updatedAt: serverTimestamp() });
+    } else {
+      await setDoc(doc(db, 'evolutions', id), {
+        ownerId: ownerUid,
+        patientId: data.patientId,
+        ...fields,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return id;
   } catch (err) {
-    handleFirestoreError(
-      err,
-      OperationType.WRITE,
-      `evolutions/${id}`
-    );
-    throw err;
+    handleFirestoreError(err, existingId ? OperationType.UPDATE : OperationType.CREATE, `evolutions/${id}`);
   }
 }
 
 export async function saveAppointment(
   ownerUid: string,
-  data: Omit<
-    Appointment,
-    'id' | 'ownerId' | 'createdAt' | 'updatedAt'
-  >,
+  data: Omit<Appointment, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>,
   existingId?: string
 ): Promise<string> {
   const id = existingId || generateSafeId('apt');
-
   const fields = {
-    patientId: data.patientId,
-    patientName: (data.patientName || '').trim().slice(0, 140),
+    patientName: data.patientName.trim().slice(0, 140),
     date: data.date.slice(0, 20),
     time: data.time.slice(0, 10),
-    durationMin: Math.min(
-      480,
-      Math.max(10, Math.round(Number(data.durationMin) || 50))
-    ),
+    durationMin: Math.min(480, Math.max(10, Number(data.durationMin) || 50)),
     sessionType: data.sessionType.slice(0, 80),
     status: data.status,
     notes: (data.notes || '').slice(0, 1000),
   };
-
   try {
     if (existingId) {
-      await updateDoc(doc(db, 'appointments', id), {
-        ...fields,
-        updatedAt: serverTimestamp(),
-      });
+      await updateDoc(doc(db, 'appointments', id), { ...fields, updatedAt: serverTimestamp() });
     } else {
       await setDoc(doc(db, 'appointments', id), {
-        ...fields,
         ownerId: ownerUid,
+        patientId: data.patientId,
+        ...fields,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
     }
-
     return id;
   } catch (err) {
-    handleFirestoreError(
-      err,
-      existingId ? OperationType.UPDATE : OperationType.CREATE,
-      `appointments/${id}`
-    );
-    throw err;
+    handleFirestoreError(err, existingId ? OperationType.UPDATE : OperationType.CREATE, `appointments/${id}`);
   }
 }
 
 export async function saveFinancialEntry(
   ownerUid: string,
-  data: Omit<
-    FinancialEntry,
-    'id' | 'ownerId' | 'createdAt' | 'updatedAt'
-  >,
+  data: Omit<FinancialEntry, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>,
   existingId?: string
 ): Promise<string> {
   const id = existingId || generateSafeId('fin');
-
   const fields = {
-    patientId: data.patientId.slice(0, 128),
-    patientName: (data.patientName || '').trim().slice(0, 140),
+    patientId: (data.patientId || '').slice(0, 128),
+    patientName: (data.patientName || '').slice(0, 140),
     type: data.type,
-    category: data.category.slice(0, 80),
-    description: data.description.slice(0, 200),
+    category: data.category.trim().slice(0, 80),
+    description: data.description.trim().slice(0, 200),
     amount: Math.max(0, Number(data.amount) || 0),
     date: data.date.slice(0, 20),
     status: data.status,
   };
-
   try {
     if (existingId) {
-      await updateDoc(doc(db, 'financial_entries', id), {
-        ...fields,
-        updatedAt: serverTimestamp(),
-      });
+      await updateDoc(doc(db, 'financial_entries', id), { ...fields, updatedAt: serverTimestamp() });
     } else {
       await setDoc(doc(db, 'financial_entries', id), {
-        ...fields,
         ownerId: ownerUid,
+        ...fields,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
     }
-
     return id;
   } catch (err) {
-    handleFirestoreError(
-      err,
-      existingId ? OperationType.UPDATE : OperationType.CREATE,
-      `financial_entries/${id}`
-    );
-    throw err;
+    handleFirestoreError(err, existingId ? OperationType.UPDATE : OperationType.CREATE, `financial_entries/${id}`);
   }
 }
 
 export async function saveLibraryItem(
   ownerUid: string,
-  data: Omit<
-    LibraryItem,
-    'id' | 'ownerId' | 'createdAt' | 'updatedAt'
-  >,
+  data: Omit<LibraryItem, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>,
   existingId?: string
 ): Promise<string> {
   const id = existingId || generateSafeId('lib');
-
   const fields = {
     title: data.title.trim().slice(0, 180),
     category: data.category.trim().slice(0, 80),
-    author: (data.author || '').trim().slice(0, 140),
-    referenceUrl: (data.referenceUrl || '').trim().slice(0, 300),
+    author: (data.author || '').slice(0, 140),
+    referenceUrl: (data.referenceUrl || '').slice(0, 300),
     notes: (data.notes || '').slice(0, 2000),
   };
-
   try {
     if (existingId) {
-      await updateDoc(doc(db, 'library_items', id), {
-        ...fields,
-        updatedAt: serverTimestamp(),
-      });
+      await updateDoc(doc(db, 'library_items', id), { ...fields, updatedAt: serverTimestamp() });
     } else {
       await setDoc(doc(db, 'library_items', id), {
-        ...fields,
         ownerId: ownerUid,
+        ...fields,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
     }
-
     return id;
   } catch (err) {
-    handleFirestoreError(
-      err,
-      existingId ? OperationType.UPDATE : OperationType.CREATE,
-      `library_items/${id}`
-    );
-    throw err;
+    handleFirestoreError(err, existingId ? OperationType.UPDATE : OperationType.CREATE, `library_items/${id}`);
   }
 }
 
