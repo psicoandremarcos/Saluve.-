@@ -6,6 +6,7 @@ import type { ArticulatedAction } from '../mascots/rigManifests';
 interface Fox3DPrototypeProps {
   name: string;
   mood: ArticulatedAction;
+  accessory?: string;
   onTap?: () => void;
   className?: string;
 }
