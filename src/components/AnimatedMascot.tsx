@@ -1,8 +1,158 @@
-import { type ReactNode } from 'react';
-import { Heart, Music, Sparkles, Star, Wind } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  Feather,
+  Footprints,
+  Heart,
+  Music,
+  Play,
+  RotateCcw,
+  Search,
+  Shield,
+  Sparkles,
+  Star,
+  Wind,
+  type LucideIcon,
+} from 'lucide-react';
 import type { PetSpecies } from '../types/saluve';
 
-export type MascotMood = 'idle' | 'happy' | 'celebrate' | 'eating' | 'rest' | 'sleep';
+export type MascotAction =
+  | 'idle'
+  | 'walk'
+  | 'sniff'
+  | 'pet'
+  | 'eating'
+  | 'celebrate'
+  | 'rest'
+  | 'sleep'
+  | 'tail_wag'
+  | 'shell_hide'
+  | 'shell_peek'
+  | 'fly'
+  | 'sing'
+  | 'wing_flap'
+  | 'lie'
+  | 'stand'
+  | 'curl'
+  | 'uncurl'
+  | 'jump'
+  | 'ear_play'
+  | 'play';
+
+export type MascotMood =
+  | 'idle'
+  | 'happy'
+  | 'celebrate'
+  | 'eating'
+  | 'rest'
+  | 'sleep'
+  | MascotAction;
+
+export interface SpeciesActionDef {
+  id: MascotAction;
+  label: string;
+  speech: string;
+  durationMs: number;
+  iconName:
+    | 'footprints'
+    | 'search'
+    | 'sparkles'
+    | 'heart'
+    | 'shield'
+    | 'feather'
+    | 'music'
+    | 'arrowDown'
+    | 'arrowUp'
+    | 'rotate'
+    | 'play';
+}
+
+export function SpeciesActionIcon({
+  name,
+  className = 'w-3.5 h-3.5',
+}: {
+  name: SpeciesActionDef['iconName'];
+  className?: string;
+}) {
+  const map: Record<SpeciesActionDef['iconName'], LucideIcon> = {
+    footprints: Footprints,
+    search: Search,
+    sparkles: Sparkles,
+    heart: Heart,
+    shield: Shield,
+    feather: Feather,
+    music: Music,
+    arrowDown: ArrowDownToLine,
+    arrowUp: ArrowUpFromLine,
+    rotate: RotateCcw,
+    play: Play,
+  };
+  const Icon = map[name];
+  return <Icon className={className} />;
+}
+
+/**
+ * Fonte visual oficial única dos seis mascotes do Saluve Play.
+ * Todas as telas (seleção, prévia, barra superior, mapa da ilha e santuário)
+ * renderizam exatamente estas ilustrações 1024x1024 transparentes.
+ */
+export const OFFICIAL_MASCOT_IMAGES: Record<PetSpecies, string> = {
+  fox: '/assets/mascots/raposa_exploradora.png',
+  turtle: '/assets/mascots/tartaruga_guardia.png',
+  bird: '/assets/mascots/bem_te_vi.png',
+  capybara: '/assets/mascots/capivara_acolhedora.png',
+  hedgehog: '/assets/mascots/ourico_atento.png',
+  rabbit: '/assets/mascots/coelho_saltitante.png',
+};
+
+export const SPECIES_ACTIONS: Record<PetSpecies, SpeciesActionDef[]> = {
+  fox: [
+    { id: 'walk', label: 'Caminhar', speech: 'Explorando a trilha com passos leves!', durationMs: 2800, iconName: 'footprints' },
+    { id: 'sniff', label: 'Farejar', speech: 'Hmm… senti cheiro de aventura nova!', durationMs: 2600, iconName: 'search' },
+    { id: 'tail_wag', label: 'Abanar cauda', speech: 'Minha cauda não para de abanar por você!', durationMs: 2400, iconName: 'sparkles' },
+    { id: 'pet', label: 'Carinho', speech: 'Que carinho gostoso nas orelhas!', durationMs: 2400, iconName: 'heart' },
+  ],
+  turtle: [
+    { id: 'walk', label: 'Caminhar', speech: 'Um passo tranquilo de cada vez.', durationMs: 3200, iconName: 'footprints' },
+    { id: 'shell_hide', label: 'Entrar no casco', speech: 'Momento quentinho e seguro aqui dentro.', durationMs: 2800, iconName: 'shield' },
+    { id: 'shell_peek', label: 'Espiar', speech: 'Olha eu aqui de volta! Pronto para continuar!', durationMs: 3000, iconName: 'search' },
+    { id: 'pet', label: 'Carinho', speech: 'Meu casco até brilhou com seu carinho!', durationMs: 2400, iconName: 'heart' },
+  ],
+  bird: [
+    { id: 'fly', label: 'Voo curto', speech: 'Olha que vista linda da Ilha Saluve!', durationMs: 3200, iconName: 'feather' },
+    { id: 'sing', label: 'Cantar', speech: 'Bem-te-vi! Uma canção especial para você!', durationMs: 2800, iconName: 'music' },
+    { id: 'wing_flap', label: 'Bater asas', speech: 'Asas abertas e prontas para decolar!', durationMs: 2200, iconName: 'sparkles' },
+    { id: 'pet', label: 'Carinho', speech: 'Meu topete arrepiou de alegria!', durationMs: 2400, iconName: 'heart' },
+  ],
+  capybara: [
+    { id: 'walk', label: 'Caminhar', speech: 'Passeando bem tranquilo pela clareira.', durationMs: 3000, iconName: 'footprints' },
+    { id: 'lie', label: 'Deitar', speech: 'Que gostoso deitar e respirar fundo…', durationMs: 4200, iconName: 'arrowDown' },
+    { id: 'stand', label: 'Levantar', speech: 'Prontinha para explorar ao seu lado!', durationMs: 2200, iconName: 'arrowUp' },
+    { id: 'pet', label: 'Carinho', speech: 'Um abraço acolhedor bem no coração!', durationMs: 2600, iconName: 'heart' },
+  ],
+  hedgehog: [
+    { id: 'curl', label: 'Enrolar', speech: 'Bolhinha fofa e protegida ativada!', durationMs: 3000, iconName: 'shield' },
+    { id: 'uncurl', label: 'Desenrolar', speech: 'Pronto! Voltei curioso para observar!', durationMs: 2600, iconName: 'rotate' },
+    { id: 'sniff', label: 'Farejar', speech: 'Meu focinho detectou algo muito legal!', durationMs: 2600, iconName: 'search' },
+    { id: 'pet', label: 'Carinho', speech: 'Espinhos macios para receber seu carinho!', durationMs: 2400, iconName: 'heart' },
+  ],
+  rabbit: [
+    { id: 'jump', label: 'Saltar', speech: 'Uhuu! Que salto grandão!', durationMs: 2800, iconName: 'arrowUp' },
+    { id: 'ear_play', label: 'Mexer orelhas', speech: 'Uma orelha para lá, outra para cá!', durationMs: 2600, iconName: 'sparkles' },
+    { id: 'play', label: 'Brincar', speech: 'Vamos dar pulinhos alegres pela ilha!', durationMs: 3000, iconName: 'play' },
+    { id: 'pet', label: 'Carinho', speech: 'Que carinho gostoso! Meu rabinho até mexeu!', durationMs: 2400, iconName: 'heart' },
+  ],
+};
+
+const SPECIES_SPONTANEOUS: Record<PetSpecies, MascotAction[]> = {
+  fox: ['sniff', 'tail_wag', 'walk'],
+  turtle: ['shell_peek', 'walk'],
+  bird: ['sing', 'wing_flap', 'fly'],
+  capybara: ['walk', 'lie'],
+  hedgehog: ['sniff', 'curl'],
+  rabbit: ['ear_play', 'jump', 'play'],
+};
 
 interface EyeSpec {
   cx: number;
@@ -12,56 +162,82 @@ interface EyeSpec {
   rot?: number;
 }
 
-interface MascotRigConfig {
+interface AnchorPoint {
+  x: number;
+  y: number;
+  scale?: number;
+  rot?: number;
+}
+
+interface MascotMeta {
+  shadowWidth: string;
+  shadowBottom: string;
+  accentColor: string;
+  pivotOrigin: string;
+  blinkClass: 'mascot-blink-normal' | 'mascot-blink-slow';
+  idleClass: string;
+  hasPaintedScarf?: boolean;
   eyes: EyeSpec[];
   lidColor: string;
   lashColor: string;
-  blinkClass: 'mascot-blink-normal' | 'mascot-blink-slow';
-  shadowWidth: string;
-  shadowOffsetBottom: string;
-  idleClass: string;
+  nosePoint: { x: number; y: number };
+  mouthPoint: { x: number; y: number };
+  hatPoint: AnchorPoint;
+  ribbonPoint: AnchorPoint;
+  scarfPoint: AnchorPoint;
+  starPoint: AnchorPoint;
+  tapAction: MascotAction;
   tapMessages: string[];
-  accentColor: string;
-  mouthPoint?: { x: number; y: number };
 }
 
-/**
- * Coordenadas calibradas sobre o canvas padronizado 1024x1024 transparente de cada mascote,
- * permitindo piscar natural e olhos suavemente fechados no estado de sono sem deformar o desenho.
- */
-export const MASCOT_RIGS: Record<PetSpecies, MascotRigConfig> = {
+export const MASCOT_RIGS: Record<PetSpecies, MascotMeta> = {
   fox: {
-    eyes: [
-      { cx: 54.0, cy: 38.0, rx: 4.5, ry: 3.6, rot: -4 },
-      { cx: 67.5, cy: 36.8, rx: 4.2, ry: 3.4, rot: 4 },
-    ],
-    lidColor: '#F39E38',
-    lashColor: '#56290E',
-    blinkClass: 'mascot-blink-normal',
-    shadowWidth: '58%',
-    shadowOffsetBottom: '3%',
-    idleClass: 'mascot-anim-fox-idle',
+    shadowWidth: '56%',
+    shadowBottom: '5%',
     accentColor: '#DC6819',
-    mouthPoint: { x: 61, y: 46 },
+    pivotOrigin: '56% 90%',
+    blinkClass: 'mascot-blink-normal',
+    idleClass: 'mascot-anim-fox-idle',
+    hasPaintedScarf: true,
+    eyes: [
+      { cx: 52.2, cy: 39.2, rx: 4.6, ry: 4.1, rot: -5 },
+      { cx: 67.8, cy: 37.6, rx: 4.3, ry: 3.9, rot: 4 },
+    ],
+    lidColor: '#F6B143',
+    lashColor: '#56290E',
+    nosePoint: { x: 61.5, y: 45.2 },
+    mouthPoint: { x: 61.8, y: 49.0 },
+    hatPoint: { x: 56.5, y: 20.5, scale: 0.96, rot: -4 },
+    ribbonPoint: { x: 74.5, y: 18.0, scale: 0.85, rot: 18 },
+    scarfPoint: { x: 61.0, y: 58.0, scale: 0.95 },
+    starPoint: { x: 61.0, y: 71.0, scale: 0.9 },
+    tapAction: 'pet',
     tapMessages: [
       'Orelhas atentas! Que trilha vamos explorar hoje?',
       'A cauda está abanando de alegria por ver você!',
-      'Prontinha para descobrir pistas novas na ilha!',
+      'Prontinha para farejar pistas novas na ilha!',
     ],
   },
   turtle: {
+    shadowWidth: '68%',
+    shadowBottom: '6%',
+    accentColor: '#1F8A5B',
+    pivotOrigin: '50% 88%',
+    blinkClass: 'mascot-blink-slow',
+    idleClass: 'mascot-anim-turtle-idle',
     eyes: [
-      { cx: 65.5, cy: 23.0, rx: 3.7, ry: 3.6, rot: -6 },
-      { cx: 81.5, cy: 22.8, rx: 3.5, ry: 3.5, rot: 6 },
+      { cx: 64.2, cy: 23.0, rx: 3.9, ry: 4.0, rot: -6 },
+      { cx: 81.2, cy: 22.8, rx: 3.6, ry: 3.9, rot: 6 },
     ],
     lidColor: '#A9BE96',
     lashColor: '#485A3F',
-    blinkClass: 'mascot-blink-slow',
-    shadowWidth: '68%',
-    shadowOffsetBottom: '4%',
-    idleClass: 'mascot-anim-turtle-idle',
-    accentColor: '#1F8A5B',
-    mouthPoint: { x: 74, y: 31 },
+    nosePoint: { x: 74.5, y: 26.8 },
+    mouthPoint: { x: 74.2, y: 31.8 },
+    hatPoint: { x: 72.5, y: 10.5, scale: 0.92, rot: 4 },
+    ribbonPoint: { x: 59.0, y: 14.5, scale: 0.82, rot: -20 },
+    scarfPoint: { x: 69.5, y: 46.5, scale: 0.9 },
+    starPoint: { x: 37.5, y: 42.5, scale: 1.05 },
+    tapAction: 'shell_peek',
     tapMessages: [
       'Cada passo tranquilo leva a uma grande conquista.',
       'Que bom explorar sem pressa ao seu lado!',
@@ -69,18 +245,25 @@ export const MASCOT_RIGS: Record<PetSpecies, MascotRigConfig> = {
     ],
   },
   bird: {
-    eyes: [
-      { cx: 53.0, cy: 37.5, rx: 4.5, ry: 4.2, rot: -5 },
-      { cx: 71.0, cy: 38.0, rx: 4.3, ry: 4.0, rot: 8 },
-    ],
-    lidColor: '#49A9D8',
-    lashColor: '#1B4965',
-    blinkClass: 'mascot-blink-normal',
-    shadowWidth: '42%',
-    shadowOffsetBottom: '3%',
-    idleClass: 'mascot-anim-bird-idle',
+    shadowWidth: '44%',
+    shadowBottom: '5%',
     accentColor: '#0B74B8',
-    mouthPoint: { x: 63, y: 43 },
+    pivotOrigin: '55% 91%',
+    blinkClass: 'mascot-blink-normal',
+    idleClass: 'mascot-anim-bird-idle',
+    eyes: [
+      { cx: 52.8, cy: 40.2, rx: 4.9, ry: 4.6, rot: -6 },
+      { cx: 70.6, cy: 39.2, rx: 4.3, ry: 4.3, rot: 8 },
+    ],
+    lidColor: '#5CC2DA',
+    lashColor: '#1B4965',
+    nosePoint: { x: 63.0, y: 44.2 },
+    mouthPoint: { x: 63.2, y: 46.2 },
+    hatPoint: { x: 56.0, y: 15.5, scale: 0.88, rot: -8 },
+    ribbonPoint: { x: 43.0, y: 28.0, scale: 0.8, rot: -18 },
+    scarfPoint: { x: 61.5, y: 60.0, scale: 0.95 },
+    starPoint: { x: 60.5, y: 72.5, scale: 0.92 },
+    tapAction: 'sing',
     tapMessages: [
       'Bem-te-vi! Que alegria cantar para você hoje!',
       'Asas batendo: adoro comemorar cada descoberta!',
@@ -88,15 +271,22 @@ export const MASCOT_RIGS: Record<PetSpecies, MascotRigConfig> = {
     ],
   },
   capybara: {
-    eyes: [{ cx: 52.0, cy: 26.5, rx: 4.3, ry: 4.2, rot: -8 }],
-    lidColor: '#C58650',
-    lashColor: '#4D2D17',
-    blinkClass: 'mascot-blink-slow',
     shadowWidth: '58%',
-    shadowOffsetBottom: '2%',
-    idleClass: 'mascot-anim-capybara-idle',
+    shadowBottom: '5%',
     accentColor: '#8C5A3C',
-    mouthPoint: { x: 68, y: 38 },
+    pivotOrigin: '52% 91%',
+    blinkClass: 'mascot-blink-slow',
+    idleClass: 'mascot-anim-capybara-idle',
+    eyes: [{ cx: 53.2, cy: 24.4, rx: 4.8, ry: 4.2, rot: -8 }],
+    lidColor: '#C88F56',
+    lashColor: '#4D2D17',
+    nosePoint: { x: 74.5, y: 30.0 },
+    mouthPoint: { x: 71.0, y: 40.2 },
+    hatPoint: { x: 51.0, y: 9.0, scale: 0.95, rot: -6 },
+    ribbonPoint: { x: 40.5, y: 14.5, scale: 0.86, rot: -16 },
+    scarfPoint: { x: 60.0, y: 50.5, scale: 1.05, rot: -6 },
+    starPoint: { x: 58.0, y: 67.5, scale: 0.95 },
+    tapAction: 'pet',
     tapMessages: [
       'Um abraço quentinho e tranquilo para começar!',
       'Tudo fica mais leve quando exploramos juntos.',
@@ -104,18 +294,25 @@ export const MASCOT_RIGS: Record<PetSpecies, MascotRigConfig> = {
     ],
   },
   hedgehog: {
-    eyes: [
-      { cx: 58.0, cy: 37.5, rx: 4.4, ry: 4.0, rot: -5 },
-      { cx: 71.5, cy: 34.5, rx: 3.5, ry: 3.6, rot: 4 },
-    ],
-    lidColor: '#F3DFBE',
-    lashColor: '#56361D',
-    blinkClass: 'mascot-blink-normal',
-    shadowWidth: '50%',
-    shadowOffsetBottom: '2%',
-    idleClass: 'mascot-anim-hedgehog-idle',
+    shadowWidth: '52%',
+    shadowBottom: '5%',
     accentColor: '#A66A2E',
-    mouthPoint: { x: 69, y: 44 },
+    pivotOrigin: '52% 91%',
+    blinkClass: 'mascot-blink-normal',
+    idleClass: 'mascot-anim-hedgehog-idle',
+    eyes: [
+      { cx: 60.8, cy: 38.2, rx: 4.5, ry: 4.1, rot: -4 },
+      { cx: 75.2, cy: 36.2, rx: 3.4, ry: 3.9, rot: 4 },
+    ],
+    lidColor: '#F5E2C2',
+    lashColor: '#56361D',
+    nosePoint: { x: 75.8, y: 42.6 },
+    mouthPoint: { x: 70.5, y: 47.0 },
+    hatPoint: { x: 60.0, y: 17.0, scale: 0.92, rot: -4 },
+    ribbonPoint: { x: 45.5, y: 27.5, scale: 0.82, rot: -16 },
+    scarfPoint: { x: 64.5, y: 56.5, scale: 0.92, rot: -4 },
+    starPoint: { x: 61.5, y: 72.5, scale: 0.9 },
+    tapAction: 'sniff',
     tapMessages: [
       'Olha só! Já estou observando cada detalhe!',
       'Curiosidade ligada: qual desafio vem agora?',
@@ -123,18 +320,25 @@ export const MASCOT_RIGS: Record<PetSpecies, MascotRigConfig> = {
     ],
   },
   rabbit: {
-    eyes: [
-      { cx: 51.0, cy: 37.0, rx: 4.4, ry: 4.5, rot: -8 },
-      { cx: 64.2, cy: 34.0, rx: 3.8, ry: 4.0, rot: 4 },
-    ],
-    lidColor: '#F0E4CF',
-    lashColor: '#5C3C24',
-    blinkClass: 'mascot-blink-normal',
     shadowWidth: '48%',
-    shadowOffsetBottom: '2%',
-    idleClass: 'mascot-anim-rabbit-idle',
+    shadowBottom: '5%',
     accentColor: '#C98500',
-    mouthPoint: { x: 59, y: 45 },
+    pivotOrigin: '50% 92%',
+    blinkClass: 'mascot-blink-normal',
+    idleClass: 'mascot-anim-rabbit-idle',
+    eyes: [
+      { cx: 49.4, cy: 39.2, rx: 4.6, ry: 4.5, rot: -8 },
+      { cx: 64.6, cy: 33.8, rx: 3.9, ry: 4.1, rot: 6 },
+    ],
+    lidColor: '#EFE2CC',
+    lashColor: '#5C3C24',
+    nosePoint: { x: 59.8, y: 41.8 },
+    mouthPoint: { x: 59.0, y: 46.2 },
+    hatPoint: { x: 50.5, y: 22.0, scale: 0.88, rot: -8 },
+    ribbonPoint: { x: 41.5, y: 25.5, scale: 0.84, rot: -22 },
+    scarfPoint: { x: 56.5, y: 56.5, scale: 0.9, rot: -6 },
+    starPoint: { x: 56.0, y: 70.0, scale: 0.88 },
+    tapAction: 'jump',
     tapMessages: [
       'Um saltinho de alegria para brincar com você!',
       'Minhas orelhas já estão dançando de entusiasmo!',
@@ -143,15 +347,178 @@ export const MASCOT_RIGS: Record<PetSpecies, MascotRigConfig> = {
   },
 };
 
+function getAnimationClass(species: PetSpecies, action: MascotAction): string {
+  switch (action) {
+    case 'walk':
+      return species === 'turtle' || species === 'capybara' ? 'mascot-anim-walk-slow' : 'mascot-anim-walk';
+    case 'sniff':
+      return 'mascot-anim-sniff';
+    case 'tail_wag':
+      return 'mascot-anim-tail-wag';
+    case 'pet':
+      return 'mascot-anim-pet';
+    case 'shell_hide':
+      return 'mascot-anim-shell-hide';
+    case 'shell_peek':
+      return 'mascot-anim-shell-peek';
+    case 'fly':
+      return 'mascot-anim-fly';
+    case 'sing':
+      return 'mascot-anim-sing';
+    case 'wing_flap':
+      return 'mascot-anim-wing-flap';
+    case 'lie':
+      return 'mascot-anim-lie';
+    case 'stand':
+      return 'mascot-anim-stand';
+    case 'curl':
+      return 'mascot-anim-curl';
+    case 'uncurl':
+      return 'mascot-anim-uncurl';
+    case 'jump':
+      return 'mascot-anim-jump';
+    case 'ear_play':
+      return 'mascot-anim-ear-play';
+    case 'play':
+      return 'mascot-anim-play';
+    case 'celebrate':
+      return 'mascot-anim-celebrate';
+    case 'eating':
+      return 'mascot-anim-eating';
+    case 'rest':
+      return 'mascot-anim-rest';
+    case 'sleep':
+      return 'mascot-anim-sleep';
+    case 'idle':
+    default:
+      return MASCOT_RIGS[species].idleClass;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Wearable Accessories anchored onto the exact moving official PNG           */
+/* -------------------------------------------------------------------------- */
+
+function WearableAccessoryOverlay({
+  mascotId,
+  accessory,
+  action,
+}: {
+  mascotId: PetSpecies;
+  accessory?: string;
+  action: MascotAction;
+}) {
+  if (!accessory || accessory === 'none') return null;
+  const meta = MASCOT_RIGS[mascotId];
+
+  // Raposa já possui seu lenço verde de folhas pintado na ilustração oficial.
+  if (accessory === 'scarf_leaf' && meta.hasPaintedScarf) return null;
+
+  const isActive =
+    action === 'walk' ||
+    action === 'fly' ||
+    action === 'jump' ||
+    action === 'celebrate' ||
+    action === 'play';
+
+  return (
+    <svg
+      viewBox="0 0 100 100"
+      className="pointer-events-none absolute inset-0 w-full h-full overflow-visible"
+      aria-hidden="true"
+    >
+      {accessory === 'scarf_leaf' && (
+        <g
+          transform={`translate(${meta.scarfPoint.x}, ${meta.scarfPoint.y}) rotate(${meta.scarfPoint.rot || 0}) scale(${meta.scarfPoint.scale || 1})`}
+        >
+          <path
+            d="M 4 2 Q 11 6 13 13 Q 8 14 4 10 Q 1 7 1 2 Z"
+            fill="#479C5B"
+            stroke="#1F5931"
+            strokeWidth="1.2"
+            strokeLinejoin="round"
+            className={isActive ? 'mascot-scarf-sway-fast' : 'mascot-scarf-sway'}
+          />
+          <path
+            d="M -12 -1 Q 0 5 12 -1 Q 13 3 10 4.5 Q 0 8.5 -10 4.5 Q -13 3 -12 -1 Z"
+            fill="#348A4B"
+            stroke="#1F5931"
+            strokeWidth="1.2"
+            strokeLinejoin="round"
+          />
+          <path d="M -8 1 Q 0 4.5 8 1" fill="none" stroke="#9EE3B0" strokeWidth="0.9" strokeLinecap="round" opacity="0.85" />
+          <circle cx="0" cy="3" r="2.3" fill="#5DB873" stroke="#1F5931" strokeWidth="1" />
+        </g>
+      )}
+
+      {accessory === 'sun_hat' && (
+        <g
+          transform={`translate(${meta.hatPoint.x}, ${meta.hatPoint.y}) rotate(${meta.hatPoint.rot || 0}) scale(${meta.hatPoint.scale || 1})`}
+        >
+          <ellipse cx="0" cy="2.5" rx="15" ry="3.8" fill="#E8B44C" stroke="#7A4F0C" strokeWidth="1.2" />
+          <path
+            d="M -8.8 2 Q -8.4 -8.8 0 -9.6 Q 8.4 -8.8 8.8 2 Z"
+            fill="#F6CB63"
+            stroke="#7A4F0C"
+            strokeWidth="1.2"
+          />
+          <path d="M -8.8 -0.2 Q 0 2.5 8.8 -0.2 L 8.8 2.4 Q 0 4.8 -8.8 2.4 Z" fill="#1F8A5B" stroke="#145A38" strokeWidth="0.8" />
+          <path d="M -4.2 -6 Q -0.5 -7.8 3.6 -6" fill="none" stroke="#FFF5CC" strokeWidth="1" strokeLinecap="round" opacity="0.85" />
+        </g>
+      )}
+
+      {accessory === 'blue_ribbon' && (
+        <g
+          transform={`translate(${meta.ribbonPoint.x}, ${meta.ribbonPoint.y}) rotate(${meta.ribbonPoint.rot || 0}) scale(${meta.ribbonPoint.scale || 1})`}
+        >
+          <path d="M 0 0 Q -6.5 -5.5 -8 -0.5 Q -8.5 4.2 -2 2 Z" fill="#259BE0" stroke="#134E73" strokeWidth="1.1" strokeLinejoin="round" />
+          <path d="M 0 0 Q 6.5 -5.5 8 -0.5 Q 8.5 4.2 2 2 Z" fill="#38BDF8" stroke="#134E73" strokeWidth="1.1" strokeLinejoin="round" />
+          <path d="M -1.5 2 L -4.5 8 L -0.8 6 L 0 2" fill="#0B74B8" stroke="#134E73" strokeWidth="0.9" strokeLinejoin="round" />
+          <path d="M 1.5 2 L 4.5 8 L 0.8 6 L 0 2" fill="#259BE0" stroke="#134E73" strokeWidth="0.9" strokeLinejoin="round" />
+          <circle cx="0" cy="0.5" r="2.2" fill="#BAE6FD" stroke="#134E73" strokeWidth="1.1" />
+        </g>
+      )}
+
+      {accessory === 'gold_star' && (
+        <g
+          transform={`translate(${meta.starPoint.x}, ${meta.starPoint.y}) scale(${meta.starPoint.scale || 1})`}
+        >
+          <g className="mascot-star-twinkle">
+            <path
+              d="M 0 -6.2 L 1.8 -2.1 L 6.2 -1.7 L 2.9 1.3 L 3.8 5.7 L 0 3.4 L -3.8 5.7 L -2.9 1.3 L -6.2 -1.7 L -1.8 -2.1 Z"
+              fill="#FFD23F"
+              stroke="#9A5B00"
+              strokeWidth="1.1"
+              strokeLinejoin="round"
+            />
+            <circle cx="-1" cy="-1.2" r="1.1" fill="#FFFBEB" opacity="0.9" />
+          </g>
+        </g>
+      )}
+    </svg>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* AnimatedMascot — Preserves Official 3D/Watercolor PNGs Everywhere          */
+/* -------------------------------------------------------------------------- */
+
+function resolveEffectiveAction(mood: MascotMood): MascotAction {
+  if (mood === 'happy') return 'pet';
+  return mood;
+}
+
 export interface AnimatedMascotProps {
   mascotId: PetSpecies;
-  image: string;
+  image?: string;
   name: string;
   mood?: MascotMood;
+  accessory?: string;
   sizeClass?: string;
   interactive?: boolean;
   showShadow?: boolean;
   showAccents?: boolean;
+  allowAutonomous?: boolean;
   incomingFood?: ReactNode;
   onTap?: () => void;
   className?: string;
@@ -162,215 +529,318 @@ export function AnimatedMascot({
   image,
   name,
   mood = 'idle',
+  accessory = 'none',
   sizeClass = 'w-56 h-56',
   interactive = true,
   showShadow = true,
   showAccents = true,
+  allowAutonomous = true,
   incomingFood = null,
   onTap,
   className = '',
 }: AnimatedMascotProps) {
-  const rig = MASCOT_RIGS[mascotId];
+  const meta = MASCOT_RIGS[mascotId];
+  const officialSrc = image || OFFICIAL_MASCOT_IMAGES[mascotId];
+  const explicitAction = resolveEffectiveAction(mood);
+  const [autoAction, setAutoAction] = useState<MascotAction | null>(null);
 
-  const animationClass =
-    mood === 'happy'
-      ? 'mascot-anim-happy'
-      : mood === 'celebrate'
-        ? 'mascot-anim-celebrate'
-        : mood === 'eating'
-          ? 'mascot-anim-eating'
-          : mood === 'rest'
-            ? 'mascot-anim-rest'
-            : mood === 'sleep'
-              ? 'mascot-anim-sleep'
-              : rig.idleClass;
+  useEffect(() => {
+    if (!allowAutonomous || explicitAction !== 'idle') {
+      setAutoAction(null);
+      return;
+    }
 
-  const isHopping =
-    mood === 'happy' ||
-    mood === 'celebrate' ||
-    (mood === 'idle' && (mascotId === 'rabbit' || mascotId === 'bird'));
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
 
-  const isEyesClosed = mood === 'sleep' || mood === 'rest';
-  const showSingingNote =
-    showAccents && mascotId === 'bird' && (mood === 'idle' || mood === 'happy' || mood === 'celebrate');
+    let revertTimer: number | null = null;
+    let cancelled = false;
+    let idx = 0;
+
+    const interval = window.setInterval(() => {
+      if (cancelled) return;
+      const pool = SPECIES_SPONTANEOUS[mascotId];
+      const next = pool[idx % pool.length];
+      idx += 1;
+      setAutoAction(next);
+      revertTimer = window.setTimeout(() => {
+        if (!cancelled) setAutoAction(null);
+      }, next === 'fly' || next === 'lie' || next === 'curl' ? 2800 : 2100);
+    }, 7800);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+      if (revertTimer) window.clearTimeout(revertTimer);
+    };
+  }, [mascotId, explicitAction, allowAutonomous]);
+
+  const activeAction: MascotAction = explicitAction === 'idle' && autoAction ? autoAction : explicitAction;
+  const animClass = getAnimationClass(mascotId, activeAction);
+
+  const isAirborne =
+    activeAction === 'jump' ||
+    activeAction === 'fly' ||
+    activeAction === 'celebrate' ||
+    activeAction === 'play';
+
+  const isLow =
+    activeAction === 'lie' ||
+    activeAction === 'sleep' ||
+    activeAction === 'rest' ||
+    activeAction === 'curl' ||
+    activeAction === 'shell_hide';
+
+  const showClosedLids =
+    showAccents &&
+    (activeAction === 'sleep' || activeAction === 'rest' || activeAction === 'shell_hide' || activeAction === 'lie');
+
+  const shadowClass = isAirborne
+    ? 'mascot-shadow-hop'
+    : isLow
+      ? 'mascot-shadow-low'
+      : 'mascot-shadow-idle';
 
   const content = (
-    <div className={`relative inline-flex items-center justify-center select-none ${sizeClass} ${className}`}>
-      {/* Dynamic grounded shadow */}
+    <div
+      className={`relative inline-flex items-center justify-center select-none ${sizeClass} ${className}`}
+      data-mascot={mascotId}
+      data-action={activeAction}
+    >
+      {/* Grounded Dynamic Shadow synchronized with jumps, flight, and lying down */}
       {showShadow && (
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full bg-[#152836]/25 blur-[6px] ${
-            isHopping ? 'mascot-shadow-hop' : 'mascot-shadow-idle'
-          }`}
+          className={`pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full bg-[#152836]/22 blur-[6px] ${shadowClass}`}
           style={{
-            width: rig.shadowWidth,
-            height: '8%',
-            bottom: rig.shadowOffsetBottom,
+            width: meta.shadowWidth,
+            height: '8.5%',
+            bottom: meta.shadowBottom,
           }}
         />
       )}
 
-      {/* Articulated character stage */}
-      <div className={`relative w-full h-full will-change-transform ${animationClass}`}>
+      {/* Official High-Detail Plush Illustration + Pure CSS Physics + Attached Accessory */}
+      <div
+        className={`relative w-full h-full will-change-transform ${animClass}`}
+        style={{ transformOrigin: meta.pivotOrigin }}
+      >
         <img
-          src={image}
+          src={officialSrc}
           alt={name}
           referrerPolicy="no-referrer"
           draggable={false}
-          className="w-full h-full object-contain drop-shadow-[0_12px_20px_rgba(21,40,54,0.16)]"
+          className="w-full h-full object-contain drop-shadow-[0_10px_18px_rgba(21,40,54,0.16)]"
         />
 
-        {/* Calibrated natural blinking / resting / sleeping eyelids overlay */}
+        {/* Feathered natural blink & serene closed eyelids during sleep/rest/lie */}
         {showAccents && (
           <svg
             viewBox="0 0 100 100"
             className="pointer-events-none absolute inset-0 w-full h-full overflow-visible"
             aria-hidden="true"
           >
-            {rig.eyes.map((eye, idx) => (
-              <g
-                key={idx}
-                transform={`translate(${eye.cx}, ${eye.cy}) rotate(${eye.rot || 0})`}
-              >
-                {isEyesClosed ? (
-                  <g>
-                    <ellipse
-                      cx={0}
-                      cy={0}
-                      rx={eye.rx * 1.1}
-                      ry={eye.ry * 1.05}
-                      fill={rig.lidColor}
-                    />
+            <defs>
+              <radialGradient id={`lidFade-${mascotId}`} cx="50%" cy="50%" r="50%">
+                <stop offset="55%" stopColor={meta.lidColor} stopOpacity="0.98" />
+                <stop offset="100%" stopColor={meta.lidColor} stopOpacity="0" />
+              </radialGradient>
+            </defs>
+            {meta.eyes.map((eye, idx) =>
+              showClosedLids ? (
+                <g
+                  key={idx}
+                  transform={`translate(${eye.cx}, ${eye.cy}) rotate(${eye.rot || 0})`}
+                >
+                  <ellipse cx={0} cy={0} rx={eye.rx * 1.2} ry={eye.ry * 1.15} fill={`url(#lidFade-${mascotId})`} />
+                  <path
+                    d={`M ${-eye.rx * 0.78} ${eye.ry * 0.12} Q 0 ${eye.ry * 0.68} ${eye.rx * 0.78} ${eye.ry * 0.12}`}
+                    fill="none"
+                    stroke={meta.lashColor}
+                    strokeWidth="1.05"
+                    strokeLinecap="round"
+                  />
+                </g>
+              ) : activeAction === 'idle' ? (
+                <g
+                  key={idx}
+                  transform={`translate(${eye.cx}, ${eye.cy}) rotate(${eye.rot || 0})`}
+                >
+                  <g className={meta.blinkClass} style={{ animationDelay: `${idx * 0.03}s` }}>
+                    <ellipse cx={0} cy={0} rx={eye.rx * 1.2} ry={eye.ry * 1.12} fill={`url(#lidFade-${mascotId})`} />
                     <path
-                      d={`M ${-eye.rx * 0.85} ${eye.ry * 0.1} Q 0 ${eye.ry * (mood === 'sleep' ? 0.72 : 0.45)} ${eye.rx * 0.85} ${eye.ry * 0.1}`}
+                      d={`M ${-eye.rx * 0.75} ${eye.ry * 0.22} Q 0 ${eye.ry * 0.6} ${eye.rx * 0.75} ${eye.ry * 0.22}`}
                       fill="none"
-                      stroke={rig.lashColor}
-                      strokeWidth="1.05"
-                      strokeLinecap="round"
-                    />
-                  </g>
-                ) : (
-                  <g
-                    className={rig.blinkClass}
-                    style={{
-                      transformBox: 'fill-box',
-                      transformOrigin: '50% 0%',
-                      animationDelay: `${idx * 0.04}s`,
-                    }}
-                  >
-                    <ellipse
-                      cx={0}
-                      cy={0}
-                      rx={eye.rx * 1.08}
-                      ry={eye.ry * 1.06}
-                      fill={rig.lidColor}
-                    />
-                    <path
-                      d={`M ${-eye.rx * 0.82} ${eye.ry * 0.25} Q 0 ${eye.ry * 0.65} ${eye.rx * 0.82} ${eye.ry * 0.25}`}
-                      fill="none"
-                      stroke={rig.lashColor}
+                      stroke={meta.lashColor}
                       strokeWidth="1"
                       strokeLinecap="round"
                     />
                   </g>
-                )}
+                </g>
+              ) : null
+            )}
+          </svg>
+        )}
+
+        {/* Accessory rendered directly onto the moving official character */}
+        <WearableAccessoryOverlay mascotId={mascotId} accessory={accessory} action={activeAction} />
+
+        {/* Species-anchored localized SVG action cues */}
+        {showAccents && (
+          <svg
+            viewBox="0 0 100 100"
+            className="pointer-events-none absolute inset-0 w-full h-full overflow-visible"
+            aria-hidden="true"
+          >
+            {activeAction === 'sniff' && (
+              <g transform={`translate(${meta.nosePoint.x + 4}, ${meta.nosePoint.y})`}>
+                <path
+                  d="M 0 -2 Q 4 -5 7 -1"
+                  fill="none"
+                  stroke={meta.accentColor}
+                  strokeWidth="1.2"
+                  strokeLinecap="round"
+                  className="mascot-wave-1"
+                />
+                <path
+                  d="M 2 3 Q 6 0 9 4"
+                  fill="none"
+                  stroke={meta.accentColor}
+                  strokeWidth="1.2"
+                  strokeLinecap="round"
+                  className="mascot-wave-2"
+                />
               </g>
-            ))}
+            )}
+
+            {activeAction === 'sing' && (
+              <g transform={`translate(${meta.mouthPoint.x + 7}, ${meta.mouthPoint.y - 2})`}>
+                <path
+                  d="M 0 -4 Q 4 0 0 4"
+                  fill="none"
+                  stroke="#0B74B8"
+                  strokeWidth="1.3"
+                  strokeLinecap="round"
+                  className="mascot-wave-1"
+                />
+                <path
+                  d="M 5 -7 Q 10 0 5 7"
+                  fill="none"
+                  stroke="#0B74B8"
+                  strokeWidth="1.3"
+                  strokeLinecap="round"
+                  className="mascot-wave-2"
+                />
+              </g>
+            )}
+
+            {(activeAction === 'shell_hide' || activeAction === 'curl') && (
+              <circle
+                cx="50"
+                cy="52"
+                r="38"
+                fill="none"
+                stroke={meta.accentColor}
+                strokeWidth="1.4"
+                strokeDasharray="4 4"
+                className="mascot-aura-pulse"
+              />
+            )}
+
+            {(activeAction === 'walk' || activeAction === 'play' || activeAction === 'jump') && (
+              <g>
+                <circle cx={30} cy={90} r="2.4" fill="#DFCBB0" className="mascot-dust-l" />
+                <circle cx={72} cy={90} r="2.4" fill="#DFCBB0" className="mascot-dust-r" />
+              </g>
+            )}
+
+            {activeAction === 'wing_flap' && (
+              <g>
+                <path
+                  d="M 22 52 Q 14 48 16 40"
+                  fill="none"
+                  stroke="#0B74B8"
+                  strokeWidth="1.3"
+                  strokeLinecap="round"
+                  className="mascot-dust-l"
+                />
+                <path
+                  d="M 78 52 Q 86 48 84 40"
+                  fill="none"
+                  stroke="#0B74B8"
+                  strokeWidth="1.3"
+                  strokeLinecap="round"
+                  className="mascot-dust-r"
+                />
+              </g>
+            )}
           </svg>
         )}
       </div>
 
-      {/* Incoming food approach + shrink animation during eating */}
-      {mood === 'eating' && incomingFood && (
+      {/* Curved Food-to-Mouth Trajectory during Feeding */}
+      {activeAction === 'eating' && incomingFood && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute z-20 mascot-food-fly"
           style={{
-            left: `${(rig.mouthPoint?.x || 55) - 6}%`,
-            top: `${(rig.mouthPoint?.y || 45) - 6}%`,
+            left: `${meta.mouthPoint.x - 8}%`,
+            top: `${meta.mouthPoint.y - 8}%`,
           }}
         >
           {incomingFood}
         </div>
       )}
 
-      {/* Living Vector Mood Accents (Zero Emojis) */}
-      {showAccents && mood === 'happy' && (
+      {/* Living Vector Mood Particles (Zero Emojis) */}
+      {showAccents && (
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-          <Heart className="w-5 h-5 text-[#E11D48] fill-[#FB7185] absolute top-[12%] right-[14%] mascot-fx-1" />
-          <Sparkles className="w-4 h-4 text-[#E5A500] absolute top-[20%] left-[12%] mascot-fx-2" />
-        </div>
-      )}
+          {(activeAction === 'pet' || activeAction === 'tail_wag') && (
+            <>
+              <Heart className="w-5 h-5 text-[#E11D48] fill-[#FB7185] absolute top-[10%] right-[12%] mascot-fx-1" />
+              <Sparkles className="w-4 h-4 text-[#E5A500] absolute top-[18%] left-[12%] mascot-fx-2" />
+            </>
+          )}
 
-      {showAccents && mood === 'celebrate' && (
-        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-          <Star className="w-5 h-5 text-[#E5A500] fill-[#FFC938] absolute top-[8%] left-[14%] mascot-fx-1" />
-          <Sparkles className="w-5 h-5 text-[#0B74B8] absolute top-[10%] right-[12%] mascot-fx-2" />
-          <Star className="w-4 h-4 text-[#DC6819] fill-[#FF8C3B] absolute top-[28%] right-[4%] mascot-fx-1" />
-        </div>
-      )}
+          {activeAction === 'celebrate' && (
+            <>
+              <Star className="w-5 h-5 text-[#E5A500] fill-[#FFC938] absolute top-[8%] left-[12%] mascot-fx-1" />
+              <Sparkles className="w-5 h-5 text-[#0B74B8] absolute top-[10%] right-[10%] mascot-fx-2" />
+              <Star className="w-4 h-4 text-[#DC6819] fill-[#FF8C3B] absolute top-[28%] right-[2%] mascot-fx-1" />
+            </>
+          )}
 
-      {showAccents && mood === 'eating' && (
-        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-          <Sparkles className="w-4 h-4 text-[#1F8A5B] absolute top-[14%] right-[16%] mascot-fx-1" />
-          <Heart className="w-4 h-4 text-[#DC6819] fill-[#FDBA74] absolute top-[22%] left-[14%] mascot-fx-2" />
-        </div>
-      )}
+          {activeAction === 'sing' && (
+            <>
+              <Music className="w-5 h-5 text-[#0B74B8] absolute top-[18%] right-[8%] mascot-fx-note" />
+              <Music className="w-4 h-4 text-[#1F8A5B] absolute top-[30%] right-[4%] mascot-fx-2" />
+            </>
+          )}
 
-      {showAccents && mood === 'rest' && (
-        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-          <Wind className="w-5 h-5 text-[#0B74B8]/70 absolute top-[14%] right-[10%] mascot-fx-1" />
-        </div>
-      )}
+          {activeAction === 'eating' && (
+            <>
+              <Sparkles className="w-4 h-4 text-[#1F8A5B] absolute top-[14%] right-[14%] mascot-fx-1" />
+              <Heart className="w-4 h-4 text-[#DC6819] fill-[#FDBA74] absolute top-[22%] left-[12%] mascot-fx-2" />
+            </>
+          )}
 
-      {showAccents && mood === 'sleep' && (
-        <div className="pointer-events-none absolute inset-0 font-display font-bold text-[#0B74B8]" aria-hidden="true">
-          <span className="absolute top-[12%] right-[12%] text-base mascot-fx-1">z</span>
-          <span className="absolute top-[20%] right-[2%] text-xs mascot-fx-2">Z</span>
-        </div>
-      )}
+          {(activeAction === 'rest' || activeAction === 'lie') && (
+            <Wind className="w-5 h-5 text-[#0B74B8]/70 absolute top-[18%] right-[10%] mascot-fx-1" />
+          )}
 
-      {showSingingNote && (
-        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-          <Music className="w-4 h-4 text-[#0B74B8] absolute top-[22%] right-[8%] mascot-fx-note" />
-          <svg
-            viewBox="0 0 100 100"
-            className="absolute inset-0 w-full h-full overflow-visible opacity-60"
-          >
-            <path
-              d="M 14 58 Q 28 48 40 54"
-              fill="none"
-              stroke="#259BE0"
-              strokeWidth="1.2"
-              strokeDasharray="3 4"
-              strokeLinecap="round"
-            />
-          </svg>
-        </div>
-      )}
+          {activeAction === 'sleep' && (
+            <div className="font-display font-bold text-[#0B74B8]">
+              <span className="absolute top-[12%] right-[14%] text-lg mascot-fx-1">z</span>
+              <span className="absolute top-[22%] right-[6%] text-sm mascot-fx-2">Z</span>
+            </div>
+          )}
 
-      {showAccents && mood === 'idle' && mascotId === 'fox' && (
-        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-          <Sparkles className="w-3.5 h-3.5 text-[#DC6819]/75 absolute top-[18%] right-[14%] mascot-fx-2" />
-        </div>
-      )}
-
-      {showAccents && mood === 'idle' && mascotId === 'capybara' && (
-        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-          <Heart className="w-3.5 h-3.5 text-[#C56E52]/70 fill-[#FDBA74]/50 absolute top-[18%] left-[18%] mascot-fx-1" />
-        </div>
-      )}
-
-      {showAccents && mood === 'idle' && mascotId === 'hedgehog' && (
-        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-          <Sparkles className="w-3.5 h-3.5 text-[#A66A2E]/75 absolute top-[24%] right-[12%] mascot-fx-1" />
-        </div>
-      )}
-
-      {showAccents && mood === 'idle' && mascotId === 'rabbit' && (
-        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-          <Star className="w-3.5 h-3.5 text-[#E5A500]/75 fill-[#FFC938]/55 absolute top-[14%] left-[14%] mascot-fx-2" />
+          {(activeAction === 'fly' || activeAction === 'jump' || activeAction === 'ear_play') && (
+            <Sparkles className="w-4 h-4 text-[#E5A500] absolute top-[12%] left-[10%] mascot-fx-1" />
+          )}
         </div>
       )}
     </div>

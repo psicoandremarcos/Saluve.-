@@ -289,6 +289,155 @@
   100% { transform: translate3d(18px, -30px, 0) scale(1.1) rotate(14deg); opacity: 0; }
 }
 
+/* Species-specific interactive actions (pure GPU CSS keyframes — zero WAAPI duration bugs) */
+@keyframes mascot-act-walk {
+  0%, 100% { transform: translate3d(-12px, 0, 0) rotate(-3deg) skewX(-1.8deg); }
+  25% { transform: translate3d(0px, -7px, 0) rotate(0deg) skewX(0deg); }
+  50% { transform: translate3d(12px, 0, 0) rotate(3deg) skewX(1.8deg); }
+  75% { transform: translate3d(0px, -7px, 0) rotate(0deg) skewX(0deg); }
+}
+
+@keyframes mascot-act-walk-slow {
+  0%, 100% { transform: translate3d(-11px, 0, 0) rotate(-2.4deg); }
+  25% { transform: translate3d(0px, -3.5px, 0) rotate(0deg); }
+  50% { transform: translate3d(11px, 0, 0) rotate(2.4deg); }
+  75% { transform: translate3d(0px, -3.5px, 0) rotate(0deg); }
+}
+
+@keyframes mascot-act-sniff {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1, 1); }
+  25% { transform: translate3d(5px, 8px, 0) rotate(7deg) scale(1.02, 0.94); }
+  50% { transform: translate3d(2px, 2px, 0) rotate(3deg) scale(1.01, 0.98); }
+  75% { transform: translate3d(6px, 9px, 0) rotate(8deg) scale(1.03, 0.93); }
+}
+
+@keyframes mascot-act-tail-wag {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-5deg) skewX(-4.5deg) scaleX(1); }
+  50% { transform: translate3d(0, 0, 0) rotate(5deg) skewX(4.5deg) scaleX(1.035); }
+}
+
+@keyframes mascot-act-pet {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1, 1) rotate(0deg); }
+  25% { transform: translate3d(0, 3px, 0) scale(1.06, 0.93) rotate(-3deg); }
+  55% { transform: translate3d(0, -4px, 0) scale(0.97, 1.04) rotate(3deg); }
+  80% { transform: translate3d(0, 1px, 0) scale(1.02, 0.98) rotate(-1.5deg); }
+}
+
+@keyframes mascot-act-shell-hide {
+  0% { transform: translate3d(0, 0, 0) scale(1, 1) rotate(0deg); }
+  60% { transform: translate3d(0, 12px, 0) scale(1.09, 0.84) rotate(-2deg); }
+  100% { transform: translate3d(0, 10px, 0) scale(1.07, 0.86) rotate(-2deg); }
+}
+
+@keyframes mascot-act-shell-peek {
+  0%, 100% { transform: translate3d(0, 7px, 0) scale(1.05, 0.89) rotate(-4deg); }
+  30% { transform: translate3d(0, -6px, 0) scale(0.97, 1.05) rotate(6deg); }
+  55% { transform: translate3d(0, 0px, 0) scale(1.01, 0.97) rotate(-3deg); }
+  78% { transform: translate3d(0, -5px, 0) scale(0.98, 1.04) rotate(5deg); }
+}
+
+@keyframes mascot-act-fly {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1, 1); }
+  25% { transform: translate3d(20px, -24px, 0) rotate(-8deg) scale(1.03, 0.95); }
+  50% { transform: translate3d(0, -34px, 0) rotate(2deg) scale(0.97, 1.05); }
+  75% { transform: translate3d(-20px, -20px, 0) rotate(8deg) scale(1.03, 0.95); }
+}
+
+@keyframes mascot-act-sing {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-5.5deg) scale(1, 1); }
+  25% { transform: translate3d(0, -7px, 0) rotate(0deg) scale(0.96, 1.06); }
+  50% { transform: translate3d(0, 0, 0) rotate(5.5deg) scale(1.02, 0.96); }
+  75% { transform: translate3d(0, -5px, 0) rotate(0deg) scale(0.96, 1.06); }
+}
+
+@keyframes mascot-act-wing-flap {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1.09, 0.92); }
+  50% { transform: translate3d(0, -10px, 0) scale(0.94, 1.08); }
+}
+
+@keyframes mascot-act-lie {
+  0% { transform: translate3d(0, 0, 0) scale(1, 1) rotate(0deg); }
+  65% { transform: translate3d(0, 18px, 0) scale(1.12, 0.78) rotate(-2deg); }
+  100% { transform: translate3d(0, 16px, 0) scale(1.10, 0.80) rotate(-2deg); }
+}
+
+@keyframes mascot-act-stand {
+  0% { transform: translate3d(0, 14px, 0) scale(1.09, 0.82) rotate(-2deg); }
+  55% { transform: translate3d(0, -7px, 0) scale(0.96, 1.07) rotate(0deg); }
+  100% { transform: translate3d(0, 0, 0) scale(1, 1) rotate(0deg); }
+}
+
+@keyframes mascot-act-curl {
+  0% { transform: translate3d(0, 0, 0) scale(1, 1) rotate(0deg); }
+  30% { transform: translate3d(0, 12px, 0) scale(0.85, 0.80) rotate(-14deg); }
+  65% { transform: translate3d(0, 10px, 0) scale(0.87, 0.82) rotate(12deg); }
+  100% { transform: translate3d(0, 10px, 0) scale(0.87, 0.82) rotate(-10deg); }
+}
+
+@keyframes mascot-act-uncurl {
+  0% { transform: translate3d(0, 12px, 0) scale(0.84, 0.82) rotate(-6deg); }
+  55% { transform: translate3d(0, -9px, 0) scale(1.08, 1.08) rotate(4deg); }
+  100% { transform: translate3d(0, 0, 0) scale(1, 1) rotate(0deg); }
+}
+
+@keyframes mascot-act-jump {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1, 1); }
+  16% { transform: translate3d(0, 8px, 0) scale(1.15, 0.82); }
+  44% { transform: translate3d(0, -40px, 0) scale(0.88, 1.16); }
+  56% { transform: translate3d(0, -46px, 0) scale(1.0, 1.02); }
+  82% { transform: translate3d(0, 6px, 0) scale(1.14, 0.84); }
+}
+
+@keyframes mascot-act-ear-play {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-7deg) skewX(-4deg); }
+  50% { transform: translate3d(0, -4px, 0) rotate(7deg) skewX(4deg); }
+}
+
+@keyframes mascot-act-play {
+  0%, 100% { transform: translate3d(-14px, 0, 0) rotate(-5deg); }
+  25% { transform: translate3d(0, -22px, 0) rotate(0deg); }
+  50% { transform: translate3d(14px, 0, 0) rotate(5deg); }
+  75% { transform: translate3d(0, -18px, 0) rotate(0deg); }
+}
+
+@keyframes mascot-scarf-sway {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(6deg); }
+}
+
+@keyframes mascot-scarf-sway-fast {
+  0%, 100% { transform: rotate(-14deg); }
+  50% { transform: rotate(16deg); }
+}
+
+@keyframes mascot-star-twinkle {
+  0%, 100% { transform: rotate(-5deg) scale(1); }
+  50% { transform: rotate(5deg) scale(1.09); }
+}
+
+@keyframes mascot-aura-pulse {
+  0%, 100% { opacity: 0.18; transform: scale(0.94); }
+  50% { opacity: 0.58; transform: scale(1.03); }
+}
+
+@keyframes mascot-wave-out {
+  0% { opacity: 0; transform: translate3d(0, 0, 0); }
+  35% { opacity: 0.92; }
+  100% { opacity: 0; transform: translate3d(7px, -1px, 0); }
+}
+
+@keyframes mascot-dust-puff {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.5); }
+  35% { opacity: 0.72; }
+  100% { opacity: 0; transform: translate3d(5px, -2px, 0) scale(1.9); }
+}
+
+@keyframes mascot-dust-puff-left {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.5); }
+  35% { opacity: 0.72; }
+  100% { opacity: 0; transform: translate3d(-5px, -2px, 0) scale(1.9); }
+}
+
 .animate-gentle-float {
   animation: gentle-float 3.6s ease-in-out infinite;
 }
@@ -301,31 +450,1130 @@
   animation: soft-pop 0.28s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.mascot-anim-fox-idle { animation: mascot-fox-idle 4.2s ease-in-out infinite; transform-origin: 50% 88%; }
-.mascot-anim-turtle-idle { animation: mascot-turtle-idle 5.4s ease-in-out infinite; transform-origin: 52% 85%; }
-.mascot-anim-bird-idle { animation: mascot-bird-idle 3.6s ease-in-out infinite; transform-origin: 55% 90%; }
-.mascot-anim-capybara-idle { animation: mascot-capybara-idle 4.8s ease-in-out infinite; transform-origin: 50% 90%; }
-.mascot-anim-hedgehog-idle { animation: mascot-hedgehog-idle 3.9s ease-in-out infinite; transform-origin: 50% 90%; }
-.mascot-anim-rabbit-idle { animation: mascot-rabbit-idle 3.2s ease-in-out infinite; transform-origin: 48% 92%; }
+.mascot-anim-fox-idle { animation: mascot-fox-idle 4.2s ease-in-out infinite; }
+.mascot-anim-turtle-idle { animation: mascot-turtle-idle 5.4s ease-in-out infinite; }
+.mascot-anim-bird-idle { animation: mascot-bird-idle 3.6s ease-in-out infinite; }
+.mascot-anim-capybara-idle { animation: mascot-capybara-idle 4.8s ease-in-out infinite; }
+.mascot-anim-hedgehog-idle { animation: mascot-hedgehog-idle 3.9s ease-in-out infinite; }
+.mascot-anim-rabbit-idle { animation: mascot-rabbit-idle 3.2s ease-in-out infinite; }
 
-.mascot-anim-happy { animation: mascot-happy-react 0.68s cubic-bezier(0.16, 1, 0.3, 1); transform-origin: 50% 90%; }
-.mascot-anim-celebrate { animation: mascot-celebrate-joy 1.1s ease-in-out infinite; transform-origin: 50% 90%; }
-.mascot-anim-eating { animation: mascot-eating-chew 0.55s ease-in-out infinite; transform-origin: 50% 88%; }
-.mascot-anim-rest { animation: mascot-rest-calm 4.6s ease-in-out infinite; transform-origin: 50% 92%; }
-.mascot-anim-sleep { animation: mascot-sleep-breath 5.2s ease-in-out infinite; transform-origin: 50% 92%; }
+.mascot-anim-happy { animation: mascot-happy-react 0.68s cubic-bezier(0.16, 1, 0.3, 1); }
+.mascot-anim-celebrate { animation: mascot-celebrate-joy 1.05s ease-in-out infinite; }
+.mascot-anim-eating { animation: mascot-eating-chew 0.48s ease-in-out infinite; }
+.mascot-anim-rest { animation: mascot-rest-calm 4.2s ease-in-out infinite; }
+.mascot-anim-sleep { animation: mascot-sleep-breath 4.6s ease-in-out infinite; }
+
+.mascot-anim-walk { animation: mascot-act-walk 1.45s ease-in-out infinite; }
+.mascot-anim-walk-slow { animation: mascot-act-walk-slow 2.25s ease-in-out infinite; }
+.mascot-anim-sniff { animation: mascot-act-sniff 0.95s ease-in-out infinite; }
+.mascot-anim-tail-wag { animation: mascot-act-tail-wag 0.36s ease-in-out infinite; }
+.mascot-anim-pet { animation: mascot-act-pet 0.88s ease-in-out infinite; }
+.mascot-anim-shell-hide { animation: mascot-act-shell-hide 0.65s ease-in-out forwards; }
+.mascot-anim-shell-peek { animation: mascot-act-shell-peek 2.1s ease-in-out infinite; }
+.mascot-anim-fly { animation: mascot-act-fly 2.1s ease-in-out infinite; }
+.mascot-anim-sing { animation: mascot-act-sing 0.85s ease-in-out infinite; }
+.mascot-anim-wing-flap { animation: mascot-act-wing-flap 0.44s ease-in-out infinite; }
+.mascot-anim-lie { animation: mascot-act-lie 0.72s ease-in-out forwards; }
+.mascot-anim-stand { animation: mascot-act-stand 0.68s ease-in-out forwards; }
+.mascot-anim-curl { animation: mascot-act-curl 1.45s ease-in-out infinite alternate; }
+.mascot-anim-uncurl { animation: mascot-act-uncurl 0.65s ease-in-out forwards; }
+.mascot-anim-jump { animation: mascot-act-jump 1.05s ease-in-out infinite; }
+.mascot-anim-ear-play { animation: mascot-act-ear-play 0.55s ease-in-out infinite; }
+.mascot-anim-play { animation: mascot-act-play 1.35s ease-in-out infinite; }
 
 .mascot-shadow-idle { animation: mascot-shadow-breathe 4s ease-in-out infinite; }
-.mascot-shadow-hop { animation: mascot-shadow-hop 1.1s ease-in-out infinite; }
-.mascot-blink-normal { animation: mascot-blink 4.4s ease-in-out infinite; transform-origin: center; }
-.mascot-blink-slow { animation: mascot-blink-slow 6.0s ease-in-out infinite; transform-origin: center; }
+.mascot-shadow-hop { animation: mascot-shadow-hop 1.05s ease-in-out infinite; }
+.mascot-shadow-low { transform: translateX(-50%) scaleX(1.12); opacity: 0.9; transition: transform 0.5s ease, opacity 0.5s ease; }
+.mascot-blink-normal { animation: mascot-blink 4.8s ease-in-out infinite; transform-origin: center; }
+.mascot-blink-slow { animation: mascot-blink-slow 6.2s ease-in-out infinite; transform-origin: center; }
 .mascot-food-fly { animation: mascot-food-approach 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-.mascot-fx-1 { animation: mascot-float-up 2.1s ease-out infinite; }
-.mascot-fx-2 { animation: mascot-float-up-alt 2.3s ease-out infinite 0.55s; }
-.mascot-fx-note { animation: mascot-note-sing 2.2s ease-out infinite; }
+.mascot-fx-1 { animation: mascot-float-up 2.0s ease-out infinite; }
+.mascot-fx-2 { animation: mascot-float-up-alt 2.2s ease-out infinite 0.5s; }
+.mascot-fx-note { animation: mascot-note-sing 2.1s ease-out infinite; }
+.mascot-scarf-sway { animation: mascot-scarf-sway 2.8s ease-in-out infinite; transform-origin: 2px 2px; transform-box: view-box; }
+.mascot-scarf-sway-fast { animation: mascot-scarf-sway-fast 0.55s ease-in-out infinite; transform-origin: 2px 2px; transform-box: view-box; }
+.mascot-star-twinkle { animation: mascot-star-twinkle 2.6s ease-in-out infinite; transform-origin: 0px 0px; transform-box: view-box; }
+.mascot-aura-pulse { animation: mascot-aura-pulse 1.8s ease-in-out infinite; transform-origin: 50px 52px; transform-box: view-box; }
+.mascot-wave-1 { animation: mascot-wave-out 0.92s ease-out infinite; }
+.mascot-wave-2 { animation: mascot-wave-out 0.92s ease-out infinite 0.28s; }
+.mascot-dust-l { animation: mascot-dust-puff-left 0.72s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.mascot-dust-r { animation: mascot-dust-puff 0.72s ease-out infinite 0.36s; transform-box: fill-box; transform-origin: center; }
 
-/* Safe-area support for mobile bottom bar */
+/* ========================================================================== */
+/* Articulated 2D Puppet Engine (Raposa Exploradora — Pure GPU CSS Keyframes) */
+/* ========================================================================== */
+
+.fox-root {
+  transform-origin: 60.8% 92.6%;
+  will-change: transform;
+}
+
+.fox-part {
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Synchronized ground contact shadow (always stays pinned to the floor line) */
+.fox-ground-shadow {
+  transform-origin: 60.8% 92.6%;
+  will-change: transform, opacity;
+}
+@keyframes fox-shadow-idle-anim {
+  0%, 100% { transform: scale(1, 1); opacity: 1; }
+  50% { transform: scale(1.03, 1.02); opacity: 0.94; }
+}
+@keyframes fox-shadow-walk-anim {
+  0%, 100% { transform: translate3d(-4%, 0, 0) scale(1.02, 1); opacity: 1; }
+  25% { transform: translate3d(0%, 0, 0) scale(0.92, 0.92); opacity: 0.84; }
+  50% { transform: translate3d(4%, 0, 0) scale(1.02, 1); opacity: 1; }
+  75% { transform: translate3d(0%, 0, 0) scale(0.92, 0.92); opacity: 0.84; }
+}
+@keyframes fox-shadow-run-anim {
+  0%, 100% { transform: translate3d(-5.5%, 0, 0) scale(1.04, 1); opacity: 1; }
+  25% { transform: translate3d(0%, 0, 0) scale(0.84, 0.84); opacity: 0.72; }
+  50% { transform: translate3d(5.5%, 0, 0) scale(1.04, 1); opacity: 1; }
+  75% { transform: translate3d(0%, 0, 0) scale(0.84, 0.84); opacity: 0.72; }
+}
+@keyframes fox-shadow-jump-anim {
+  0%, 100% { transform: scale(1, 1); opacity: 1; }
+  16% { transform: scale(1.07, 1.08); opacity: 1; }
+  45% { transform: scale(0.68, 0.74); opacity: 0.44; }
+  74% { transform: scale(1.06, 1.06); opacity: 1; }
+}
+@keyframes fox-shadow-call-anim {
+  0%, 100% { transform: scale(1, 1); opacity: 1; }
+  35% { transform: scale(0.82, 0.84); opacity: 0.68; }
+  65% { transform: scale(1.04, 1.04); opacity: 1; }
+}
+@keyframes fox-shadow-wake-anim {
+  0% { transform: scale(1.08, 1.12); opacity: 0.96; }
+  45% { transform: scale(0.9, 0.9); opacity: 0.78; }
+  100% { transform: scale(1, 1); opacity: 1; }
+}
+@keyframes fox-shadow-low-anim {
+  0%, 100% { transform: scale(1.1, 1.16); opacity: 0.95; }
+  50% { transform: scale(1.13, 1.2); opacity: 0.92; }
+}
+.fox-shadow-idle { animation: fox-shadow-idle-anim 3.6s ease-in-out infinite; }
+.fox-shadow-walk { animation: fox-shadow-walk-anim 1.05s ease-in-out infinite; }
+.fox-shadow-run { animation: fox-shadow-run-anim 0.56s ease-in-out infinite; }
+.fox-shadow-jump { animation: fox-shadow-jump-anim 1.05s cubic-bezier(0.32, 0.08, 0.35, 1) infinite; }
+.fox-shadow-play { animation: fox-shadow-jump-anim 1.2s ease-in-out infinite; }
+.fox-shadow-celebrate { animation: fox-shadow-jump-anim 0.86s cubic-bezier(0.32, 0.08, 0.35, 1) infinite; }
+.fox-shadow-splash { animation: fox-shadow-jump-anim 0.92s ease-in-out infinite; }
+.fox-shadow-call { animation: fox-shadow-call-anim 0.85s ease-in-out infinite; }
+.fox-shadow-wake { animation: fox-shadow-wake-anim 1.4s ease-in-out infinite; }
+.fox-shadow-low { animation: fox-shadow-low-anim 4s ease-in-out infinite; }
+
+/* Base continuous blink across ALL active states (not just idle) */
+@keyframes fox-eye-blink {
+  0%, 88%, 100% { transform: scaleY(0); opacity: 0; }
+  92%, 95% { transform: scaleY(1); opacity: 1; }
+}
+.fox-blink {
+  animation: fox-eye-blink 4.3s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes fox-mouth-chew {
+  0%, 100% { transform: scaleY(0.18); }
+  50% { transform: scaleY(1.05); }
+}
+.fox-chew-mouth {
+  animation: fox-mouth-chew 0.36s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center top;
+}
+
+/* Bath / care overlay micro-animations */
+@keyframes fox-bubble-float {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-50%, -56%) scale(1.06); }
+}
+.fox-bubble-float { animation: fox-bubble-float 2.2s ease-in-out infinite; }
+
+@keyframes fox-water-drop-anim {
+  0% { transform: translate(-50%, -55%) scale(0.7); opacity: 0.95; }
+  100% { transform: translate(-50%, 60%) scale(1.05); opacity: 0; }
+}
+.fox-water-drop { animation: fox-water-drop-anim 0.44s ease-in forwards; }
+
+@keyframes fox-clean-sparkle-anim {
+  0%, 100% { transform: scale(0.9) rotate(-8deg); opacity: 0.85; }
+  50% { transform: scale(1.22) rotate(12deg); opacity: 1; }
+}
+.fox-clean-sparkle { animation: fox-clean-sparkle-anim 1.3s ease-in-out infinite; }
+
+/* Joint keyframes per state */
+@keyframes fox-idle-torso {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1, 1); }
+  50% { transform: translate3d(0, -1.2%, 0) scale(1.018, 0.99); }
+}
+@keyframes fox-idle-head {
+  0%, 100% { transform: rotate(0deg) translate3d(0, 0, 0); }
+  40% { transform: rotate(-2.2deg) translate3d(-0.6%, 0.4%, 0); }
+  75% { transform: rotate(1.8deg) translate3d(0.4%, -0.3%, 0); }
+}
+@keyframes fox-idle-ear-l {
+  0%, 65%, 100% { transform: rotate(0deg); }
+  72% { transform: rotate(-8deg); }
+  79% { transform: rotate(2deg); }
+  85% { transform: rotate(-4deg); }
+}
+@keyframes fox-idle-ear-r {
+  0%, 30%, 100% { transform: rotate(0deg); }
+  37% { transform: rotate(7deg); }
+  44% { transform: rotate(-2deg); }
+}
+@keyframes fox-idle-tail {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-8.5deg); }
+}
+@keyframes fox-idle-scarf {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(2.6deg); }
+}
+
+.fox-act-idle .fox-torso { animation: fox-idle-torso 3.6s ease-in-out infinite; }
+.fox-act-idle .fox-head { animation: fox-idle-head 5.2s ease-in-out infinite; }
+.fox-act-idle .fox-ear-l { animation: fox-idle-ear-l 4.4s ease-in-out infinite; }
+.fox-act-idle .fox-ear-r { animation: fox-idle-ear-r 5.0s ease-in-out infinite; }
+.fox-act-idle .fox-tail { animation: fox-idle-tail 2.9s ease-in-out infinite; }
+.fox-act-idle .fox-scarf-tails { animation: fox-idle-scarf 2.9s ease-in-out infinite 0.3s; }
+
+/* WALK & RUN: true alternating legs + tail sweep + scarf follow-through + root travel */
+@keyframes fox-walk-root {
+  0%, 100% { transform: translate3d(-4%, 0, 0); }
+  25% { transform: translate3d(0%, -2.4%, 0); }
+  50% { transform: translate3d(4%, 0, 0); }
+  75% { transform: translate3d(0%, -2.4%, 0); }
+}
+@keyframes fox-run-root {
+  0%, 100% { transform: translate3d(-5.5%, 0, 0) rotate(-2.5deg); }
+  25% { transform: translate3d(0%, -4.8%, 0) rotate(0deg); }
+  50% { transform: translate3d(5.5%, 0, 0) rotate(2.5deg); }
+  75% { transform: translate3d(0%, -4.2%, 0) rotate(0deg); }
+}
+@keyframes fox-leg-step-a {
+  0%, 100% { transform: rotate(-10deg) translate3d(0, -1.2%, 0); }
+  50% { transform: rotate(9deg) translate3d(0, 0.8%, 0); }
+}
+@keyframes fox-leg-step-b {
+  0%, 100% { transform: rotate(9deg) translate3d(0, 0.8%, 0); }
+  50% { transform: rotate(-10deg) translate3d(0, -1.2%, 0); }
+}
+@keyframes fox-tail-walk {
+  0%, 100% { transform: rotate(-11deg); }
+  50% { transform: rotate(10deg); }
+}
+@keyframes fox-head-walk {
+  0%, 100% { transform: rotate(-3.5deg) translate3d(0, 1%, 0); }
+  50% { transform: rotate(3.5deg) translate3d(0, -0.5%, 0); }
+}
+@keyframes fox-ear-bounce {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(5deg); }
+}
+@keyframes fox-scarf-bounce {
+  0%, 100% { transform: rotate(-9deg); }
+  50% { transform: rotate(9deg); }
+}
+
+.fox-act-walk { animation: fox-walk-root 1.05s ease-in-out infinite; }
+.fox-act-walk .fox-leg-fl { animation: fox-leg-step-a 0.525s ease-in-out infinite; }
+.fox-act-walk .fox-leg-fr { animation: fox-leg-step-b 0.525s ease-in-out infinite; }
+.fox-act-walk .fox-leg-bl { animation: fox-leg-step-b 0.525s ease-in-out infinite; }
+.fox-act-walk .fox-leg-br { animation: fox-leg-step-a 0.525s ease-in-out infinite; }
+.fox-act-walk .fox-head { animation: fox-head-walk 1.05s ease-in-out infinite; }
+.fox-act-walk .fox-ear-l { animation: fox-ear-bounce 0.525s ease-in-out infinite 0.08s; }
+.fox-act-walk .fox-ear-r { animation: fox-ear-bounce 0.525s ease-in-out infinite reverse; }
+.fox-act-walk .fox-tail { animation: fox-tail-walk 0.72s ease-in-out infinite; }
+.fox-act-walk .fox-scarf-tails { animation: fox-scarf-bounce 0.525s ease-in-out infinite 0.14s; }
+
+.fox-act-run { animation: fox-run-root 0.56s ease-in-out infinite; }
+.fox-act-run .fox-leg-fl { animation: fox-leg-step-a 0.28s ease-in-out infinite; }
+.fox-act-run .fox-leg-fr { animation: fox-leg-step-b 0.28s ease-in-out infinite; }
+.fox-act-run .fox-leg-bl { animation: fox-leg-step-b 0.28s ease-in-out infinite; }
+.fox-act-run .fox-leg-br { animation: fox-leg-step-a 0.28s ease-in-out infinite; }
+.fox-act-run .fox-head { animation: fox-head-walk 0.28s ease-in-out infinite; }
+.fox-act-run .fox-ear-l { animation: fox-ear-bounce 0.28s ease-in-out infinite; }
+.fox-act-run .fox-ear-r { animation: fox-ear-bounce 0.28s ease-in-out infinite reverse; }
+.fox-act-run .fox-tail { animation: fox-tail-walk 0.34s ease-in-out infinite; }
+.fox-act-run .fox-scarf-tails { animation: fox-scarf-bounce 0.28s ease-in-out infinite 0.08s; }
+
+/* JUMP: crouch anticipation (paws pinned at y=0) -> stretch airborne -> cushion land at y=0 */
+@keyframes fox-jump-root {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1, 1); }
+  16% { transform: translate3d(0, 0, 0) scale(1.06, 0.90); }
+  45% { transform: translate3d(0, -14%, 0) scale(0.95, 1.06); }
+  74% { transform: translate3d(0, 0, 0) scale(1.05, 0.92); }
+}
+@keyframes fox-jump-ear-l {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(8deg); }
+  48% { transform: rotate(-16deg); }
+  78% { transform: rotate(10deg); }
+}
+@keyframes fox-jump-ear-r {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(-8deg); }
+  48% { transform: rotate(16deg); }
+  78% { transform: rotate(-10deg); }
+}
+@keyframes fox-jump-tail {
+  0%, 100% { transform: rotate(0deg); }
+  48% { transform: rotate(-18deg); }
+  78% { transform: rotate(10deg); }
+}
+@keyframes fox-jump-paws {
+  0%, 100% { transform: rotate(0deg) translate3d(0, 0, 0); }
+  45% { transform: rotate(-12deg) translate3d(0, -3%, 0); }
+}
+
+.fox-act-jump { animation: fox-jump-root 1.05s cubic-bezier(0.32, 0.08, 0.35, 1) infinite; }
+.fox-act-jump .fox-ear-l { animation: fox-jump-ear-l 1.05s ease-in-out infinite; }
+.fox-act-jump .fox-ear-r { animation: fox-jump-ear-r 1.05s ease-in-out infinite; }
+.fox-act-jump .fox-tail { animation: fox-jump-tail 1.05s ease-in-out infinite; }
+.fox-act-jump .fox-leg-fl { animation: fox-jump-paws 1.05s ease-in-out infinite; }
+.fox-act-jump .fox-leg-fr { animation: fox-jump-paws 1.05s ease-in-out infinite reverse; }
+.fox-act-jump .fox-scarf-tails { animation: fox-scarf-bounce 0.52s ease-in-out infinite; }
+
+/* SNIFF: head leans forward/down, alert perky ears, curious tail */
+@keyframes fox-sniff-head {
+  0%, 100% { transform: rotate(0deg) translate3d(0, 0, 0); }
+  28% { transform: rotate(7deg) translate3d(2%, 2.8%, 0); }
+  52% { transform: rotate(3.5deg) translate3d(1%, 1.2%, 0); }
+  78% { transform: rotate(8deg) translate3d(2.5%, 3%, 0); }
+}
+@keyframes fox-sniff-ear {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-10deg); }
+}
+.fox-act-sniff .fox-head { animation: fox-sniff-head 1.2s ease-in-out infinite; }
+.fox-act-sniff .fox-ear-l { animation: fox-sniff-ear 0.6s ease-in-out infinite; }
+.fox-act-sniff .fox-ear-r { animation: fox-sniff-ear 0.6s ease-in-out infinite 0.1s reverse; }
+.fox-act-sniff .fox-tail { animation: fox-idle-tail 1.1s ease-in-out infinite; }
+
+/* TAIL WAG: energetic tail sweep + joyful ears */
+@keyframes fox-tail-wag-fast {
+  0%, 100% { transform: rotate(-18deg); }
+  50% { transform: rotate(15deg); }
+}
+.fox-act-tail_wag .fox-tail { animation: fox-tail-wag-fast 0.4s ease-in-out infinite; }
+.fox-act-tail_wag .fox-head { animation: fox-idle-head 1.4s ease-in-out infinite; }
+.fox-act-tail_wag .fox-ear-l { animation: fox-ear-bounce 0.4s ease-in-out infinite; }
+.fox-act-tail_wag .fox-ear-r { animation: fox-ear-bounce 0.4s ease-in-out infinite reverse; }
+.fox-act-tail_wag .fox-torso { animation: fox-idle-torso 0.8s ease-in-out infinite; }
+
+/* PET / CARINHO: relaxed ears, loving head sway, cozy tail */
+@keyframes fox-pet-head {
+  0%, 100% { transform: rotate(-4deg) translate3d(0, 1%, 0); }
+  50% { transform: rotate(5deg) translate3d(0, 1.5%, 0); }
+}
+@keyframes fox-pet-ear-l { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(-6deg); } }
+@keyframes fox-pet-ear-r { 0%, 100% { transform: rotate(12deg); } 50% { transform: rotate(6deg); } }
+
+.fox-act-pet .fox-head { animation: fox-pet-head 1.25s ease-in-out infinite; }
+.fox-act-pet .fox-ear-l { animation: fox-pet-ear-l 1.25s ease-in-out infinite; }
+.fox-act-pet .fox-ear-r { animation: fox-pet-ear-r 1.25s ease-in-out infinite; }
+.fox-act-pet .fox-tail { animation: fox-tail-wag-fast 0.72s ease-in-out infinite; }
+.fox-act-pet .fox-torso { animation: fox-idle-torso 1.6s ease-in-out infinite; }
+
+/* EATING: happy head chew bob + subtle paw anticipation + wag */
+@keyframes fox-eat-head {
+  0%, 100% { transform: rotate(0deg) translate3d(0, 0, 0); }
+  35% { transform: rotate(3.2deg) translate3d(0, 1.6%, 0); }
+  70% { transform: rotate(-2deg) translate3d(0, -0.5%, 0); }
+}
+.fox-act-eating .fox-head { animation: fox-eat-head 0.56s ease-in-out infinite; }
+.fox-act-eating .fox-ear-l { animation: fox-ear-bounce 0.56s ease-in-out infinite; }
+.fox-act-eating .fox-ear-r { animation: fox-ear-bounce 0.56s ease-in-out infinite reverse; }
+.fox-act-eating .fox-tail { animation: fox-tail-walk 0.65s ease-in-out infinite; }
+.fox-act-eating .fox-leg-fl { animation: fox-leg-step-a 0.65s ease-in-out infinite; }
+.fox-act-eating .fox-leg-fr { animation: fox-leg-step-b 0.65s ease-in-out infinite; }
+
+/* BATH: gentle playful wiggle & ear shake */
+@keyframes fox-bath-wiggle {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+.fox-act-bath .fox-torso { animation: fox-bath-wiggle 0.9s ease-in-out infinite; }
+.fox-act-bath .fox-head { animation: fox-pet-head 0.85s ease-in-out infinite; }
+.fox-act-bath .fox-ear-l { animation: fox-ear-bounce 0.45s ease-in-out infinite; }
+.fox-act-bath .fox-ear-r { animation: fox-ear-bounce 0.45s ease-in-out infinite reverse; }
+.fox-act-bath .fox-tail { animation: fox-tail-wag-fast 0.8s ease-in-out infinite; }
+
+/* PLAY: bouncy joyful motion + waving paws */
+.fox-act-play { animation: fox-jump-root 1.2s ease-in-out infinite; }
+.fox-act-play .fox-head { animation: fox-idle-head 0.95s ease-in-out infinite; }
+.fox-act-play .fox-tail { animation: fox-tail-wag-fast 0.44s ease-in-out infinite; }
+.fox-act-play .fox-ear-l { animation: fox-ear-bounce 0.44s ease-in-out infinite; }
+.fox-act-play .fox-ear-r { animation: fox-ear-bounce 0.44s ease-in-out infinite reverse; }
+.fox-act-play .fox-leg-fl { animation: fox-leg-step-a 0.42s ease-in-out infinite; }
+.fox-act-play .fox-leg-fr { animation: fox-leg-step-b 0.42s ease-in-out infinite; }
+.fox-act-play .fox-scarf-tails { animation: fox-scarf-bounce 0.42s ease-in-out infinite; }
+
+/* CELEBRATE: big excited bounce + tail + ears + scarf */
+.fox-act-celebrate { animation: fox-jump-root 0.86s cubic-bezier(0.32, 0.08, 0.35, 1) infinite; }
+.fox-act-celebrate .fox-tail { animation: fox-tail-wag-fast 0.32s ease-in-out infinite; }
+.fox-act-celebrate .fox-ear-l { animation: fox-jump-ear-l 0.86s ease-in-out infinite; }
+.fox-act-celebrate .fox-ear-r { animation: fox-jump-ear-r 0.86s ease-in-out infinite; }
+.fox-act-celebrate .fox-scarf-tails { animation: fox-scarf-bounce 0.38s ease-in-out infinite; }
+.fox-act-celebrate .fox-leg-fl { animation: fox-jump-paws 0.86s ease-in-out infinite; }
+.fox-act-celebrate .fox-leg-fr { animation: fox-jump-paws 0.86s ease-in-out infinite reverse; }
+
+/* SIT / REST / SLEEP: cozy lowered breathing, curled tail, serene ears (anchored at paws y=0) */
+@keyframes fox-sleep-root {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1.04, 0.91); }
+  50% { transform: translate3d(0, 0, 0) scale(1.06, 0.89); }
+}
+.fox-act-sit { transform: translate3d(0, 0, 0) scale(1.015, 0.975); }
+.fox-act-sit .fox-torso { animation: fox-idle-torso 3.8s ease-in-out infinite; }
+.fox-act-sit .fox-tail { animation: fox-idle-tail 4.0s ease-in-out infinite; }
+
+.fox-act-rest { transform: translate3d(0, 0, 0) scale(1.025, 0.95); }
+.fox-act-rest .fox-torso { animation: fox-idle-torso 4.4s ease-in-out infinite; }
+.fox-act-rest .fox-head { transform: rotate(-3deg) translate3d(0, 1.5%, 0); }
+.fox-act-rest .fox-ear-l { transform: rotate(-10deg); }
+.fox-act-rest .fox-ear-r { transform: rotate(10deg); }
+.fox-act-rest .fox-tail { animation: fox-idle-tail 5.2s ease-in-out infinite; }
+
+.fox-act-sleep { animation: fox-sleep-root 3.4s ease-in-out infinite; }
+.fox-act-sleep .fox-head { transform: rotate(-6deg) translate3d(-1%, 3.2%, 0); }
+.fox-act-sleep .fox-ear-l { transform: rotate(-16deg); }
+.fox-act-sleep .fox-ear-r { transform: rotate(14deg); }
+.fox-act-sleep .fox-tail { transform: rotate(12deg) translate3d(3%, -2%, 0); }
+
+/* Independent snout (focinho) micro-articulation */
+@keyframes fox-snout-twitch {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1, 1); }
+  25% { transform: translate3d(0, -1.2%, 0) scale(1.04, 0.96); }
+  55% { transform: translate3d(0.4%, 0.4%, 0) scale(0.98, 1.03); }
+  80% { transform: translate3d(0, -0.8%, 0) scale(1.03, 0.97); }
+}
+@keyframes fox-yawn-mouth-anim {
+  0%, 100% { transform: scaleY(0.2); }
+  35%, 70% { transform: scaleY(1.1); }
+}
+@keyframes fox-wet-drop-anim {
+  0% { transform: translate3d(0, 0, 0); opacity: 0.95; }
+  100% { transform: translate3d(0, 6px, 0); opacity: 0; }
+}
+.fox-act-sniff .fox-snout { animation: fox-snout-twitch 0.45s ease-in-out infinite; }
+.fox-act-eating .fox-snout { animation: fox-snout-twitch 0.36s ease-in-out infinite; }
+.fox-act-curious .fox-snout { animation: fox-snout-twitch 1.6s ease-in-out infinite; }
+.fox-yawn-mouth { animation: fox-yawn-mouth-anim 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.fox-wet-drop { animation: fox-wet-drop-anim 0.9s ease-in infinite; }
+
+/* STRETCH (espreguiçar) */
+@keyframes fox-stretch-torso {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1, 1); }
+  45% { transform: translate3d(0, 4%, 0) scale(1.05, 0.91); }
+  75% { transform: translate3d(0, -3%, 0) scale(0.97, 1.05); }
+}
+@keyframes fox-stretch-head {
+  0%, 100% { transform: rotate(0deg) translate3d(0, 0, 0); }
+  45% { transform: rotate(-7deg) translate3d(-1%, -2%, 0); }
+  75% { transform: rotate(4deg) translate3d(1%, 1%, 0); }
+}
+.fox-act-stretch .fox-torso { animation: fox-stretch-torso 2.6s ease-in-out infinite; }
+.fox-act-stretch .fox-head { animation: fox-stretch-head 2.6s ease-in-out infinite; }
+.fox-act-stretch .fox-ear-l { animation: fox-jump-ear-l 2.6s ease-in-out infinite; }
+.fox-act-stretch .fox-ear-r { animation: fox-jump-ear-r 2.6s ease-in-out infinite; }
+.fox-act-stretch .fox-tail { animation: fox-idle-tail 1.4s ease-in-out infinite; }
+
+/* YAWN (bocejar) */
+@keyframes fox-yawn-head {
+  0%, 100% { transform: rotate(0deg) translate3d(0, 0, 0); }
+  40%, 70% { transform: rotate(-5deg) translate3d(0, -1.8%, 0); }
+}
+.fox-act-yawn .fox-head { animation: fox-yawn-head 2.6s ease-in-out infinite; }
+.fox-act-yawn .fox-ear-l { transform: rotate(-10deg); }
+.fox-act-yawn .fox-ear-r { transform: rotate(10deg); }
+.fox-act-yawn .fox-torso { animation: fox-idle-torso 2.6s ease-in-out infinite; }
+
+/* CURIOUS (observar borboleta / jardim) */
+@keyframes fox-curious-head {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(10deg) translate3d(1%, -0.8%, 0); }
+  70% { transform: rotate(-9deg) translate3d(-1%, -0.8%, 0); }
+}
+.fox-act-curious .fox-head { animation: fox-curious-head 2.2s ease-in-out infinite; }
+.fox-act-curious .fox-ear-l { animation: fox-sniff-ear 0.9s ease-in-out infinite; }
+.fox-act-curious .fox-ear-r { animation: fox-sniff-ear 0.9s ease-in-out infinite 0.15s reverse; }
+.fox-act-curious .fox-tail { animation: fox-idle-tail 1.5s ease-in-out infinite; }
+
+/* WET & SPLASH (banho e riacho) */
+.fox-act-wet .fox-torso { animation: fox-bath-wiggle 0.65s ease-in-out infinite; }
+.fox-act-wet .fox-ear-l { animation: fox-ear-bounce 0.34s ease-in-out infinite; }
+.fox-act-wet .fox-ear-r { animation: fox-ear-bounce 0.34s ease-in-out infinite reverse; }
+.fox-act-wet .fox-tail { animation: fox-tail-wag-fast 0.55s ease-in-out infinite; }
+
+.fox-act-splash { animation: fox-jump-root 0.92s ease-in-out infinite; }
+.fox-act-splash .fox-leg-fl { animation: fox-leg-step-a 0.34s ease-in-out infinite; }
+.fox-act-splash .fox-leg-fr { animation: fox-leg-step-b 0.34s ease-in-out infinite; }
+.fox-act-splash .fox-tail { animation: fox-tail-wag-fast 0.36s ease-in-out infinite; }
+.fox-act-splash .fox-ear-l { animation: fox-jump-ear-l 0.92s ease-in-out infinite; }
+.fox-act-splash .fox-ear-r { animation: fox-jump-ear-r 0.92s ease-in-out infinite; }
+
+/* LIE (deitar na cama / tapete — anchored firmly at base) */
+@keyframes fox-lie-root {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1.07, 0.85); }
+  50% { transform: translate3d(0, 0, 0) scale(1.09, 0.83); }
+}
+.fox-act-lie { animation: fox-lie-root 4.2s ease-in-out infinite; }
+.fox-act-lie .fox-head { transform: rotate(-4deg) translate3d(-0.5%, 2.8%, 0); }
+.fox-act-lie .fox-ear-l { transform: rotate(-12deg); }
+.fox-act-lie .fox-ear-r { transform: rotate(12deg); }
+.fox-act-lie .fox-tail { animation: fox-idle-tail 4.8s ease-in-out infinite; }
+.fox-act-lie .fox-leg-fl { transform: rotate(-10deg) translate3d(0, 2%, 0); }
+.fox-act-lie .fox-leg-fr { transform: rotate(10deg) translate3d(0, 2%, 0); }
+
+/* DRINK (beber água) */
+@keyframes fox-drink-head {
+  0%, 100% { transform: rotate(0deg) translate3d(0, 0, 0); }
+  30%, 70% { transform: rotate(8deg) translate3d(1.5%, 3.2%, 0); }
+}
+.fox-act-drink .fox-head { animation: fox-drink-head 0.95s ease-in-out infinite; }
+.fox-act-drink .fox-snout { animation: fox-snout-twitch 0.42s ease-in-out infinite; }
+.fox-act-drink .fox-ear-l { animation: fox-ear-bounce 0.95s ease-in-out infinite; }
+.fox-act-drink .fox-ear-r { animation: fox-ear-bounce 0.95s ease-in-out infinite reverse; }
+.fox-act-drink .fox-tail { animation: fox-idle-tail 1.3s ease-in-out infinite; }
+
+/* SHAKE (sacudir o corpo após banho / riacho — pivoted at paws y=0) */
+@keyframes fox-shake-root {
+  0%, 100% { transform: rotate(0deg) translate3d(0, 0, 0); }
+  20% { transform: rotate(-4.5deg) translate3d(-1%, 0, 0); }
+  40% { transform: rotate(4.5deg) translate3d(1%, 0, 0); }
+  60% { transform: rotate(-3.5deg) translate3d(-0.8%, 0, 0); }
+  80% { transform: rotate(3.5deg) translate3d(0.8%, 0, 0); }
+}
+@keyframes fox-shake-head {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(10deg); }
+  75% { transform: rotate(-10deg); }
+}
+@keyframes fox-shake-drop {
+  0% { transform: translate3d(0, 0, 0) scale(0.9); opacity: 1; }
+  100% { transform: translate3d(var(--drop-x, 18px), -14px, 0) scale(0.3); opacity: 0; }
+}
+.fox-act-shake { animation: fox-shake-root 0.42s ease-in-out infinite; }
+.fox-act-shake .fox-head { animation: fox-shake-head 0.28s ease-in-out infinite; }
+.fox-act-shake .fox-ear-l { animation: fox-ear-bounce 0.22s ease-in-out infinite; }
+.fox-act-shake .fox-ear-r { animation: fox-ear-bounce 0.22s ease-in-out infinite reverse; }
+.fox-act-shake .fox-tail { animation: fox-tail-wag-fast 0.22s ease-in-out infinite; }
+.fox-act-shake .fox-scarf-tails { animation: fox-scarf-bounce 0.24s ease-in-out infinite; }
+.fox-shake-drop { animation: fox-shake-drop 0.55s ease-out infinite; }
+
+/* CALL (chamar a Raposa — alerta, orelhas em pé, aceno alegre) */
+@keyframes fox-call-hop {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1, 1); }
+  35% { transform: translate3d(0, -6.5%, 0) scale(0.97, 1.04); }
+  65% { transform: translate3d(0, 0, 0) scale(1.03, 0.96); }
+}
+.fox-act-call { animation: fox-call-hop 0.85s ease-in-out infinite; }
+.fox-act-call .fox-head { animation: fox-curious-head 1.1s ease-in-out infinite; }
+.fox-act-call .fox-ear-l { animation: fox-jump-ear-l 0.6s ease-in-out infinite; }
+.fox-act-call .fox-ear-r { animation: fox-jump-ear-r 0.6s ease-in-out infinite; }
+.fox-act-call .fox-tail { animation: fox-tail-wag-fast 0.36s ease-in-out infinite; }
+
+/* WAKE (acordar — espreguiçar suave a partir do chão) */
+@keyframes fox-wake-root {
+  0% { transform: translate3d(0, 0, 0) scale(1.04, 0.91); }
+  45% { transform: translate3d(0, -3.5%, 0) scale(0.97, 1.05); }
+  100% { transform: translate3d(0, 0, 0) scale(1, 1); }
+}
+.fox-act-wake { animation: fox-wake-root 1.4s ease-in-out infinite; }
+.fox-act-wake .fox-head { animation: fox-stretch-head 1.4s ease-in-out infinite; }
+.fox-act-wake .fox-ear-l { animation: fox-jump-ear-l 1.4s ease-in-out infinite; }
+.fox-act-wake .fox-ear-r { animation: fox-jump-ear-r 1.4s ease-in-out infinite; }
+.fox-act-wake .fox-tail { animation: fox-tail-wag-fast 0.7s ease-in-out infinite; }
+
+/* Room transition, lamp glow, shower stream, drag drop target */
+@keyframes fox-room-enter-anim {
+  0% { opacity: 0.45; transform: scale(1.02); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes fox-lamp-halo {
+  0%, 100% { opacity: 0.72; transform: scale(0.97); }
+  50% { opacity: 0.96; transform: scale(1.05); }
+}
+@keyframes fox-shower-fall {
+  0% { transform: translate3d(0, -10px, 0); opacity: 0; }
+  25% { opacity: 0.9; }
+  100% { transform: translate3d(0, 110px, 0); opacity: 0; }
+}
+@keyframes fox-drop-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.75; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+.fox-room-enter { animation: fox-room-enter-anim 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
+.fox-lamp-glow { animation: fox-lamp-halo 3.6s ease-in-out infinite; }
+.fox-shower-drop { animation: fox-shower-fall 0.85s linear infinite; }
+.fox-drop-target { animation: fox-drop-pulse 0.9s ease-in-out infinite; }
+
+/* Habitat ambient environmental animations */
+@keyframes habitat-butterfly-a {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-6deg); }
+  25% { transform: translate3d(38px, -18px, 0) rotate(8deg); }
+  50% { transform: translate3d(74px, -6px, 0) rotate(-4deg); }
+  75% { transform: translate3d(32px, 14px, 0) rotate(10deg); }
+}
+@keyframes habitat-butterfly-b {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(6deg); }
+  33% { transform: translate3d(-44px, -22px, 0) rotate(-10deg); }
+  66% { transform: translate3d(-18px, 12px, 0) rotate(6deg); }
+}
+@keyframes habitat-wing-flutter {
+  0%, 100% { transform: scaleX(1); }
+  50% { transform: scaleX(0.32); }
+}
+@keyframes habitat-water-flow {
+  0% { stroke-dashoffset: 36; opacity: 0.45; }
+  50% { opacity: 0.95; }
+  100% { stroke-dashoffset: 0; opacity: 0.45; }
+}
+@keyframes habitat-sunbeam-drift {
+  0%, 100% { opacity: 0.16; transform: translate3d(0, 0, 0); }
+  50% { opacity: 0.28; transform: translate3d(12px, 0, 0); }
+}
+@keyframes habitat-leaf-drift {
+  0% { transform: translate3d(0, -10px, 0) rotate(0deg); opacity: 0; }
+  15% { opacity: 0.9; }
+  85% { opacity: 0.85; }
+  100% { transform: translate3d(52px, 120px, 0) rotate(140deg); opacity: 0; }
+}
+@keyframes habitat-lantern-glow {
+  0%, 100% { opacity: 0.72; transform: scale(0.96); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+@keyframes habitat-hotspot-float {
+  0%, 100% { transform: translate(-50%, -50%) translateY(0); }
+  50% { transform: translate(-50%, -50%) translateY(-4px); }
+}
+
+.habitat-butterfly-a { animation: habitat-butterfly-a 9.5s ease-in-out infinite; }
+.habitat-butterfly-b { animation: habitat-butterfly-b 11.2s ease-in-out infinite; }
+.habitat-wing { animation: habitat-wing-flutter 0.28s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.habitat-water-flow { stroke-dasharray: 10 8; animation: habitat-water-flow 2.8s linear infinite; }
+.habitat-sunbeam { animation: habitat-sunbeam-drift 7.5s ease-in-out infinite; }
+.habitat-leaf-drift { animation: habitat-leaf-drift 9s linear infinite; }
+.habitat-lantern-glow { animation: habitat-lantern-glow 3.4s ease-in-out infinite; }
+.habitat-hotspot { animation: habitat-hotspot-float 3.8s ease-in-out infinite; }
+
+/* ========================================================================== */
+/* Articulated 2D Puppet Engine (Coelho Saltitante — Pure GPU CSS Keyframes)  */
+/* Distinct anatomical rhythm: independent ears, spring hops, landing squash, */
+/* binky mid-air twist, rapid nose sniff, fast bunny nibble, floppy rest.     */
+/* ========================================================================== */
+
+.rabbit-root {
+  transform-origin: 48% 93.6%;
+  will-change: transform;
+}
+
+.rabbit-part {
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+
+.rabbit-ground-shadow {
+  transform-origin: 48% 93.6%;
+  will-change: transform, opacity;
+}
+
+@keyframes rabbit-shadow-idle-anim {
+  0%, 100% { transform: scale(1, 1); opacity: 1; }
+  50% { transform: scale(1.04, 1.03); opacity: 0.92; }
+}
+@keyframes rabbit-shadow-hop-anim {
+  0%, 100% { transform: scale(1, 1); opacity: 1; }
+  18% { transform: scale(1.12, 1.12); opacity: 1; }
+  46% { transform: scale(0.62, 0.7); opacity: 0.36; }
+  74% { transform: scale(1.14, 1.12); opacity: 1; }
+}
+@keyframes rabbit-shadow-walk-anim {
+  0%, 100% { transform: translate3d(-5%, 0, 0) scale(1.06, 1.04); opacity: 1; }
+  25% { transform: translate3d(-1%, 0, 0) scale(0.78, 0.8); opacity: 0.6; }
+  50% { transform: translate3d(4%, 0, 0) scale(1.08, 1.06); opacity: 1; }
+  75% { transform: translate3d(0%, 0, 0) scale(0.8, 0.82); opacity: 0.64; }
+}
+@keyframes rabbit-shadow-low-anim {
+  0%, 100% { transform: scale(1.14, 1.18); opacity: 0.96; }
+  50% { transform: scale(1.18, 1.24); opacity: 0.9; }
+}
+
+.rabbit-shadow-idle { animation: rabbit-shadow-idle-anim 3.4s ease-in-out infinite; }
+.rabbit-shadow-walk { animation: rabbit-shadow-walk-anim 0.9s ease-in-out infinite; }
+.rabbit-shadow-run { animation: rabbit-shadow-walk-anim 0.52s ease-in-out infinite; }
+.rabbit-shadow-jump { animation: rabbit-shadow-hop-anim 0.95s cubic-bezier(0.28, 0.08, 0.32, 1) infinite; }
+.rabbit-shadow-binky { animation: rabbit-shadow-hop-anim 0.86s cubic-bezier(0.28, 0.08, 0.32, 1) infinite; }
+.rabbit-shadow-play { animation: rabbit-shadow-hop-anim 1.05s ease-in-out infinite; }
+.rabbit-shadow-celebrate { animation: rabbit-shadow-hop-anim 0.84s cubic-bezier(0.28, 0.08, 0.32, 1) infinite; }
+.rabbit-shadow-splash { animation: rabbit-shadow-hop-anim 0.88s ease-in-out infinite; }
+.rabbit-shadow-call { animation: rabbit-shadow-hop-anim 0.8s ease-in-out infinite; }
+.rabbit-shadow-wake { animation: rabbit-shadow-idle-anim 1.5s ease-in-out infinite; }
+.rabbit-shadow-surprise { animation: rabbit-shadow-hop-anim 0.65s ease-out infinite; }
+.rabbit-shadow-low { animation: rabbit-shadow-low-anim 3.8s ease-in-out infinite; }
+.fox-shadow-surprise { animation: rabbit-shadow-hop-anim 0.65s ease-out infinite; }
+
+.rabbit-blink {
+  animation: fox-eye-blink 4.0s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.rabbit-chew-mouth {
+  animation: fox-mouth-chew 0.22s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center top;
+}
+.rabbit-yawn-mouth {
+  animation: fox-yawn-mouth-anim 2.5s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.rabbit-wet-drop { animation: fox-wet-drop-anim 0.9s ease-in infinite; }
+.rabbit-shake-drop { animation: fox-shake-drop 0.55s ease-out infinite; }
+
+/* Independent rabbit ear gestures (LEFT tall upright vs RIGHT floppy bent) */
+@keyframes rabbit-idle-ear-l {
+  0%, 58%, 100% { transform: rotate(0deg); }
+  66% { transform: rotate(-10deg); }
+  72% { transform: rotate(3deg); }
+  79% { transform: rotate(-6deg); }
+}
+@keyframes rabbit-idle-ear-r {
+  0%, 24%, 100% { transform: rotate(0deg); }
+  32% { transform: rotate(10deg); }
+  40% { transform: rotate(-3deg); }
+}
+@keyframes rabbit-ear-radar-l {
+  0%, 100% { transform: rotate(-14deg); }
+  35% { transform: rotate(6deg); }
+  65% { transform: rotate(-10deg); }
+}
+@keyframes rabbit-ear-radar-r {
+  0%, 100% { transform: rotate(4deg); }
+  45% { transform: rotate(-14deg); }
+  75% { transform: rotate(12deg); }
+}
+@keyframes rabbit-ear-flop-l {
+  0%, 100% { transform: rotate(-8deg); }
+  50% { transform: rotate(6deg); }
+}
+@keyframes rabbit-ear-flop-r {
+  0%, 100% { transform: rotate(12deg); }
+  50% { transform: rotate(-8deg); }
+}
+@keyframes rabbit-ear-stream-l {
+  0%, 100% { transform: rotate(4deg); }
+  18% { transform: rotate(12deg); }
+  46% { transform: rotate(-22deg); }
+  74% { transform: rotate(14deg); }
+}
+@keyframes rabbit-ear-stream-r {
+  0%, 100% { transform: rotate(-2deg); }
+  18% { transform: rotate(-10deg); }
+  46% { transform: rotate(22deg); }
+  74% { transform: rotate(-12deg); }
+}
+
+@keyframes rabbit-nose-fast {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1, 1); }
+  25% { transform: translate3d(0.4%, -1.8%, 0) scale(1.05, 0.94); }
+  50% { transform: translate3d(-0.3%, 0.6%, 0) scale(0.97, 1.04); }
+  75% { transform: translate3d(0.3%, -1.5%, 0) scale(1.04, 0.95); }
+}
+@keyframes rabbit-cotton-tail {
+  0%, 100% { transform: rotate(-10deg) translate3d(0, 0, 0); }
+  50% { transform: rotate(12deg) translate3d(0.6%, -0.8%, 0); }
+}
+@keyframes rabbit-wave-paw {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-14deg); }
+}
+@keyframes rabbit-hind-kick-l {
+  0%, 100% { transform: rotate(0deg) translate3d(0, 0, 0); }
+  18% { transform: rotate(6deg) translate3d(0, 1%, 0); }
+  48% { transform: rotate(-14deg) translate3d(-2%, 2%, 0); }
+  74% { transform: rotate(8deg) translate3d(0, 0, 0); }
+}
+@keyframes rabbit-hind-kick-r {
+  0%, 100% { transform: rotate(0deg) translate3d(0, 0, 0); }
+  18% { transform: rotate(-4deg) translate3d(0, 1%, 0); }
+  48% { transform: rotate(16deg) translate3d(2%, 1%, 0); }
+  74% { transform: rotate(-6deg) translate3d(0, 0, 0); }
+}
+@keyframes rabbit-idle-torso {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1, 1); }
+  50% { transform: translate3d(0, -1.6%, 0) scale(1.022, 0.985); }
+}
+@keyframes rabbit-idle-head {
+  0%, 100% { transform: rotate(0deg) translate3d(0, 0, 0); }
+  38% { transform: rotate(-2.8deg) translate3d(-0.5%, 0.4%, 0); }
+  74% { transform: rotate(2.6deg) translate3d(0.5%, -0.4%, 0); }
+}
+
+/* IDLE: gentle lively breath, independent ear twitches, subtle paw wave & nose wiggle */
+.rabbit-act-idle .rabbit-torso { animation: rabbit-idle-torso 3.4s ease-in-out infinite; }
+.rabbit-act-idle .rabbit-head { animation: rabbit-idle-head 4.8s ease-in-out infinite; }
+.rabbit-act-idle .rabbit-ear-l { animation: rabbit-idle-ear-l 3.9s ease-in-out infinite; }
+.rabbit-act-idle .rabbit-ear-r { animation: rabbit-idle-ear-r 4.6s ease-in-out infinite; }
+.rabbit-act-idle .rabbit-snout { animation: rabbit-nose-fast 3.2s ease-in-out infinite; }
+.rabbit-act-idle .rabbit-tail { animation: rabbit-cotton-tail 2.8s ease-in-out infinite; }
+.rabbit-act-idle .rabbit-leg-fr { animation: rabbit-wave-paw 3.6s ease-in-out infinite; }
+
+/* WALK (saltitar leve — bunny hop-step, distinct from fox trot!) */
+@keyframes rabbit-hop-walk-root {
+  0%, 100% { transform: translate3d(-5%, 0, 0) scale(1.05, 0.93); }
+  22% { transform: translate3d(-1%, -9%, 0) scale(0.96, 1.05) rotate(2deg); }
+  50% { transform: translate3d(4%, 0, 0) scale(1.06, 0.92) rotate(-1deg); }
+  75% { transform: translate3d(0%, -8.5%, 0) scale(0.96, 1.05) rotate(-2deg); }
+}
+.rabbit-act-walk { animation: rabbit-hop-walk-root 0.9s ease-in-out infinite; }
+.rabbit-act-walk .rabbit-ear-l { animation: rabbit-ear-flop-l 0.45s ease-in-out infinite; }
+.rabbit-act-walk .rabbit-ear-r { animation: rabbit-ear-flop-r 0.45s ease-in-out infinite 0.08s; }
+.rabbit-act-walk .rabbit-leg-bl { animation: rabbit-hind-kick-l 0.45s ease-in-out infinite; }
+.rabbit-act-walk .rabbit-leg-br { animation: rabbit-hind-kick-r 0.45s ease-in-out infinite; }
+.rabbit-act-walk .rabbit-leg-fr { animation: rabbit-wave-paw 0.45s ease-in-out infinite; }
+.rabbit-act-walk .rabbit-tail { animation: rabbit-cotton-tail 0.45s ease-in-out infinite; }
+
+/* RUN (corrida saltitante energética) */
+@keyframes rabbit-hop-run-root {
+  0%, 100% { transform: translate3d(-6%, 0, 0) scale(1.08, 0.90) rotate(-3deg); }
+  24% { transform: translate3d(-1%, -13%, 0) scale(0.93, 1.08) rotate(3deg); }
+  50% { transform: translate3d(6%, 0, 0) scale(1.08, 0.90) rotate(2deg); }
+  74% { transform: translate3d(0%, -12%, 0) scale(0.94, 1.07) rotate(-3deg); }
+}
+.rabbit-act-run { animation: rabbit-hop-run-root 0.52s ease-in-out infinite; }
+.rabbit-act-run .rabbit-ear-l { animation: rabbit-ear-stream-l 0.52s ease-in-out infinite; }
+.rabbit-act-run .rabbit-ear-r { animation: rabbit-ear-stream-r 0.52s ease-in-out infinite; }
+.rabbit-act-run .rabbit-leg-bl { animation: rabbit-hind-kick-l 0.52s ease-in-out infinite; }
+.rabbit-act-run .rabbit-leg-br { animation: rabbit-hind-kick-r 0.52s ease-in-out infinite; }
+.rabbit-act-run .rabbit-leg-fr { animation: rabbit-wave-paw 0.26s ease-in-out infinite; }
+.rabbit-act-run .rabbit-tail { animation: rabbit-cotton-tail 0.28s ease-in-out infinite; }
+
+/* JUMP & LAND (salto alto parabólico + aterrissagem fofinha no piso y=0) */
+@keyframes rabbit-jump-root {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1, 1); }
+  18% { transform: translate3d(0, 0, 0) scale(1.11, 0.85); }
+  46% { transform: translate3d(0, -19%, 0) scale(0.92, 1.11); }
+  74% { transform: translate3d(0, 0, 0) scale(1.10, 0.86); }
+}
+.rabbit-act-jump { animation: rabbit-jump-root 0.95s cubic-bezier(0.28, 0.08, 0.32, 1) infinite; }
+.rabbit-act-jump .rabbit-ear-l { animation: rabbit-ear-stream-l 0.95s ease-in-out infinite; }
+.rabbit-act-jump .rabbit-ear-r { animation: rabbit-ear-stream-r 0.95s ease-in-out infinite; }
+.rabbit-act-jump .rabbit-leg-bl { animation: rabbit-hind-kick-l 0.95s ease-in-out infinite; }
+.rabbit-act-jump .rabbit-leg-br { animation: rabbit-hind-kick-r 0.95s ease-in-out infinite; }
+.rabbit-act-jump .rabbit-leg-fr { animation: rabbit-wave-paw 0.48s ease-in-out infinite; }
+.rabbit-act-jump .rabbit-tail { animation: rabbit-cotton-tail 0.48s ease-in-out infinite; }
+
+/* BINKY (salto girando característico de coelho feliz!) */
+@keyframes rabbit-binky-root {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1, 1) rotate(0deg); }
+  16% { transform: translate3d(0, 0, 0) scale(1.10, 0.86) rotate(-3deg); }
+  44% { transform: translate3d(2%, -20%, 0) scale(0.94, 1.10) rotate(8deg); }
+  58% { transform: translate3d(-2%, -15%, 0) scale(0.96, 1.07) rotate(-7deg); }
+  76% { transform: translate3d(0, 0, 0) scale(1.09, 0.88) rotate(2deg); }
+}
+.rabbit-act-binky { animation: rabbit-binky-root 0.86s cubic-bezier(0.28, 0.08, 0.32, 1) infinite; }
+.rabbit-act-binky .rabbit-ear-l { animation: rabbit-ear-stream-l 0.86s ease-in-out infinite; }
+.rabbit-act-binky .rabbit-ear-r { animation: rabbit-ear-stream-r 0.86s ease-in-out infinite; }
+.rabbit-act-binky .rabbit-leg-bl { animation: rabbit-hind-kick-l 0.86s ease-in-out infinite; }
+.rabbit-act-binky .rabbit-leg-br { animation: rabbit-hind-kick-r 0.86s ease-in-out infinite; }
+.rabbit-act-binky .rabbit-leg-fr { animation: rabbit-wave-paw 0.3s ease-in-out infinite; }
+.rabbit-act-binky .rabbit-tail { animation: rabbit-cotton-tail 0.25s ease-in-out infinite; }
+
+/* EAR TWITCH (orelha esquerda e direita se movem em tempos independentes!) */
+.rabbit-act-ear_twitch .rabbit-ear-l { animation: rabbit-ear-radar-l 0.9s ease-in-out infinite; }
+.rabbit-act-ear_twitch .rabbit-ear-r { animation: rabbit-ear-radar-r 1.15s ease-in-out infinite 0.14s; }
+.rabbit-act-ear_twitch .rabbit-head { animation: rabbit-idle-head 1.8s ease-in-out infinite; }
+.rabbit-act-ear_twitch .rabbit-snout { animation: rabbit-nose-fast 0.45s ease-in-out infinite; }
+.rabbit-act-ear_twitch .rabbit-torso { animation: rabbit-idle-torso 2.2s ease-in-out infinite; }
+
+/* SNIFF (farejar rápido com focinho mexendo + cabeça baixa) */
+@keyframes rabbit-sniff-head {
+  0%, 100% { transform: rotate(0deg) translate3d(0, 0, 0); }
+  30% { transform: rotate(8deg) translate3d(2%, 2.8%, 0); }
+  55% { transform: rotate(3.5deg) translate3d(1%, 1.4%, 0); }
+  80% { transform: rotate(9deg) translate3d(2.4%, 3.2%, 0); }
+}
+.rabbit-act-sniff .rabbit-head { animation: rabbit-sniff-head 1.05s ease-in-out infinite; }
+.rabbit-act-sniff .rabbit-snout { animation: rabbit-nose-fast 0.22s ease-in-out infinite; }
+.rabbit-act-sniff .rabbit-ear-l { animation: rabbit-ear-radar-l 1.0s ease-in-out infinite; }
+.rabbit-act-sniff .rabbit-ear-r { animation: rabbit-ear-radar-r 0.8s ease-in-out infinite reverse; }
+.rabbit-act-sniff .rabbit-tail { animation: rabbit-cotton-tail 1.0s ease-in-out infinite; }
+
+/* TAIL WAG (rabinho de algodão feliz) */
+.rabbit-act-tail_wag .rabbit-tail { animation: rabbit-cotton-tail 0.26s ease-in-out infinite; }
+.rabbit-act-tail_wag .rabbit-ear-l { animation: rabbit-ear-flop-l 0.46s ease-in-out infinite; }
+.rabbit-act-tail_wag .rabbit-ear-r { animation: rabbit-ear-flop-r 0.46s ease-in-out infinite reverse; }
+.rabbit-act-tail_wag .rabbit-torso { animation: rabbit-idle-torso 0.8s ease-in-out infinite; }
+
+/* PET / CARINHO */
+@keyframes rabbit-pet-head {
+  0%, 100% { transform: rotate(-4deg) translate3d(0, 1.2%, 0); }
+  50% { transform: rotate(5deg) translate3d(0, 1.6%, 0); }
+}
+.rabbit-act-pet .rabbit-head { animation: rabbit-pet-head 1.2s ease-in-out infinite; }
+.rabbit-act-pet .rabbit-ear-l { transform: rotate(-14deg); transition: transform 0.3s ease; }
+.rabbit-act-pet .rabbit-ear-r { transform: rotate(14deg); transition: transform 0.3s ease; }
+.rabbit-act-pet .rabbit-tail { animation: rabbit-cotton-tail 0.55s ease-in-out infinite; }
+.rabbit-act-pet .rabbit-snout { animation: rabbit-nose-fast 0.36s ease-in-out infinite; }
+
+/* EATING (mastigar cenoura rapidinho!) */
+@keyframes rabbit-eat-head {
+  0%, 100% { transform: rotate(0deg) translate3d(0, 0, 0); }
+  35% { transform: rotate(3.6deg) translate3d(0, 1.5%, 0); }
+  70% { transform: rotate(-2deg) translate3d(0, -0.5%, 0); }
+}
+.rabbit-act-eating .rabbit-head { animation: rabbit-eat-head 0.38s ease-in-out infinite; }
+.rabbit-act-eating .rabbit-snout { animation: rabbit-nose-fast 0.22s ease-in-out infinite; }
+.rabbit-act-eating .rabbit-ear-l { animation: rabbit-ear-flop-l 0.48s ease-in-out infinite; }
+.rabbit-act-eating .rabbit-ear-r { animation: rabbit-ear-flop-r 0.48s ease-in-out infinite reverse; }
+.rabbit-act-eating .rabbit-leg-fl { animation: rabbit-wave-paw 0.38s ease-in-out infinite; }
+.rabbit-act-eating .rabbit-tail { animation: rabbit-cotton-tail 0.44s ease-in-out infinite; }
+
+/* PLAY, CELEBRATE, CALL, WAKE, SPLASH */
+.rabbit-act-play { animation: rabbit-jump-root 1.05s ease-in-out infinite; }
+.rabbit-act-play .rabbit-ear-l { animation: rabbit-ear-flop-l 0.4s ease-in-out infinite; }
+.rabbit-act-play .rabbit-ear-r { animation: rabbit-ear-flop-r 0.4s ease-in-out infinite reverse; }
+.rabbit-act-play .rabbit-leg-fr { animation: rabbit-wave-paw 0.36s ease-in-out infinite; }
+.rabbit-act-play .rabbit-tail { animation: rabbit-cotton-tail 0.32s ease-in-out infinite; }
+
+.rabbit-act-celebrate { animation: rabbit-binky-root 0.84s cubic-bezier(0.28, 0.08, 0.32, 1) infinite; }
+.rabbit-act-celebrate .rabbit-ear-l { animation: rabbit-ear-stream-l 0.84s ease-in-out infinite; }
+.rabbit-act-celebrate .rabbit-ear-r { animation: rabbit-ear-stream-r 0.84s ease-in-out infinite; }
+.rabbit-act-celebrate .rabbit-leg-fr { animation: rabbit-wave-paw 0.32s ease-in-out infinite; }
+.rabbit-act-celebrate .rabbit-tail { animation: rabbit-cotton-tail 0.25s ease-in-out infinite; }
+
+.rabbit-act-call { animation: rabbit-jump-root 0.8s ease-in-out infinite; }
+.rabbit-act-call .rabbit-ear-l { animation: rabbit-ear-radar-l 0.6s ease-in-out infinite; }
+.rabbit-act-call .rabbit-ear-r { animation: rabbit-ear-radar-r 0.6s ease-in-out infinite; }
+.rabbit-act-call .rabbit-leg-fr { animation: rabbit-wave-paw 0.28s ease-in-out infinite; }
+
+.rabbit-act-wake .rabbit-head { animation: fox-stretch-head 1.4s ease-in-out infinite; }
+.rabbit-act-wake .rabbit-ear-l { animation: rabbit-ear-stream-l 1.4s ease-in-out infinite; }
+.rabbit-act-wake .rabbit-ear-r { animation: rabbit-ear-stream-r 1.4s ease-in-out infinite; }
+
+.rabbit-act-wet .rabbit-torso { animation: fox-bath-wiggle 0.62s ease-in-out infinite; }
+.rabbit-act-wet .rabbit-ear-l { animation: rabbit-ear-flop-l 0.32s ease-in-out infinite; }
+.rabbit-act-wet .rabbit-ear-r { animation: rabbit-ear-flop-r 0.32s ease-in-out infinite reverse; }
+
+.rabbit-act-bath .rabbit-torso { animation: fox-bath-wiggle 0.85s ease-in-out infinite; }
+.rabbit-act-bath .rabbit-head { animation: rabbit-pet-head 0.82s ease-in-out infinite; }
+.rabbit-act-bath .rabbit-ear-l { animation: rabbit-ear-flop-l 0.42s ease-in-out infinite; }
+.rabbit-act-bath .rabbit-ear-r { animation: rabbit-ear-flop-r 0.42s ease-in-out infinite reverse; }
+
+.rabbit-act-splash { animation: rabbit-jump-root 0.88s ease-in-out infinite; }
+.rabbit-act-splash .rabbit-ear-l { animation: rabbit-ear-stream-l 0.88s ease-in-out infinite; }
+.rabbit-act-splash .rabbit-ear-r { animation: rabbit-ear-stream-r 0.88s ease-in-out infinite; }
+.rabbit-act-splash .rabbit-leg-fr { animation: rabbit-wave-paw 0.34s ease-in-out infinite; }
+
+.rabbit-act-shake { animation: fox-shake-root 0.4s ease-in-out infinite; }
+.rabbit-act-shake .rabbit-head { animation: fox-shake-head 0.24s ease-in-out infinite; }
+.rabbit-act-shake .rabbit-ear-l { animation: rabbit-ear-flop-l 0.2s ease-in-out infinite; }
+.rabbit-act-shake .rabbit-ear-r { animation: rabbit-ear-flop-r 0.2s ease-in-out infinite reverse; }
+.rabbit-act-shake .rabbit-tail { animation: rabbit-cotton-tail 0.2s ease-in-out infinite; }
+
+/* SIT / REST / LIE / SLEEP (paws pinned at floor y=0!) */
+.rabbit-act-sit { transform: translate3d(0, 0, 0) scale(1.03, 0.94); }
+.rabbit-act-sit .rabbit-torso { animation: rabbit-idle-torso 3.6s ease-in-out infinite; }
+.rabbit-act-sit .rabbit-ear-l { animation: rabbit-idle-ear-l 3.5s ease-in-out infinite; }
+.rabbit-act-sit .rabbit-ear-r { animation: rabbit-idle-ear-r 4.2s ease-in-out infinite; }
+.rabbit-act-sit .rabbit-snout { animation: rabbit-nose-fast 2.4s ease-in-out infinite; }
+
+.rabbit-act-rest { transform: translate3d(0, 0, 0) scale(1.05, 0.91); }
+.rabbit-act-rest .rabbit-torso { animation: rabbit-idle-torso 4.2s ease-in-out infinite; }
+.rabbit-act-rest .rabbit-ear-l { transform: rotate(-16deg); }
+.rabbit-act-rest .rabbit-ear-r { transform: rotate(16deg); }
+
+@keyframes rabbit-lie-root {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1.10, 0.82); }
+  50% { transform: translate3d(0, 0, 0) scale(1.12, 0.80); }
+}
+.rabbit-act-lie { animation: rabbit-lie-root 4.0s ease-in-out infinite; }
+.rabbit-act-lie .rabbit-head { transform: rotate(-5deg) translate3d(-1%, 2.5%, 0); }
+.rabbit-act-lie .rabbit-ear-l { transform: rotate(-22deg); }
+.rabbit-act-lie .rabbit-ear-r { transform: rotate(18deg); }
+
+@keyframes rabbit-sleep-root {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1.08, 0.85); }
+  50% { transform: translate3d(0, 0, 0) scale(1.10, 0.83); }
+}
+.rabbit-act-sleep { animation: rabbit-sleep-root 3.4s ease-in-out infinite; }
+.rabbit-act-sleep .rabbit-head { transform: rotate(-7deg) translate3d(-1%, 3.2%, 0); }
+.rabbit-act-sleep .rabbit-ear-l { transform: rotate(-28deg); }
+.rabbit-act-sleep .rabbit-ear-r { transform: rotate(22deg); }
+
+.rabbit-act-stretch .rabbit-torso { animation: fox-stretch-torso 2.5s ease-in-out infinite; }
+.rabbit-act-stretch .rabbit-head { animation: fox-stretch-head 2.5s ease-in-out infinite; }
+.rabbit-act-stretch .rabbit-ear-l { animation: rabbit-ear-stream-l 2.5s ease-in-out infinite; }
+.rabbit-act-stretch .rabbit-ear-r { animation: rabbit-ear-stream-r 2.5s ease-in-out infinite; }
+
+.rabbit-act-yawn .rabbit-head { animation: fox-yawn-head 2.5s ease-in-out infinite; }
+.rabbit-act-yawn .rabbit-ear-l { transform: rotate(-18deg); }
+.rabbit-act-yawn .rabbit-ear-r { transform: rotate(16deg); }
+
+.rabbit-act-curious .rabbit-head { animation: fox-curious-head 2.0s ease-in-out infinite; }
+.rabbit-act-curious .rabbit-ear-l { animation: rabbit-ear-radar-l 1.3s ease-in-out infinite; }
+.rabbit-act-curious .rabbit-ear-r { animation: rabbit-ear-radar-r 1.1s ease-in-out infinite reverse; }
+.rabbit-act-curious .rabbit-snout { animation: rabbit-nose-fast 0.9s ease-in-out infinite; }
+
+.rabbit-act-drink .rabbit-head { animation: fox-drink-head 0.9s ease-in-out infinite; }
+.rabbit-act-drink .rabbit-snout { animation: rabbit-nose-fast 0.35s ease-in-out infinite; }
+.rabbit-act-drink .rabbit-ear-l { animation: rabbit-ear-flop-l 0.9s ease-in-out infinite; }
+.rabbit-act-drink .rabbit-ear-r { animation: rabbit-ear-flop-r 0.9s ease-in-out infinite reverse; }
+
+/* SURPRISE (ambas as orelhas erguem rapidamente + pulinho leve de espanto curioso) */
+@keyframes rabbit-surprise-root {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1, 1); }
+  18% { transform: translate3d(0, -10%, 0) scale(0.95, 1.07); }
+  42% { transform: translate3d(0, 0, 0) scale(1.04, 0.96); }
+  68% { transform: translate3d(0, -2%, 0) scale(0.99, 1.02); }
+}
+@keyframes rabbit-ear-surprise-l {
+  0%, 100% { transform: rotate(8deg); }
+  25% { transform: rotate(15deg); }
+  60% { transform: rotate(10deg); }
+}
+@keyframes rabbit-ear-surprise-r {
+  0%, 100% { transform: rotate(-16deg); }
+  25% { transform: rotate(-24deg); }
+  60% { transform: rotate(-18deg); }
+}
+.rabbit-act-surprise { animation: rabbit-surprise-root 1.2s ease-out infinite; }
+.rabbit-act-surprise .rabbit-ear-l { animation: rabbit-ear-surprise-l 0.6s ease-out infinite; }
+.rabbit-act-surprise .rabbit-ear-r { animation: rabbit-ear-surprise-r 0.6s ease-out infinite; }
+.rabbit-act-surprise .rabbit-head { transform: translate3d(0, -2%, 0); }
+.rabbit-act-surprise .rabbit-snout { animation: rabbit-nose-fast 0.28s ease-in-out infinite; }
+.rabbit-act-surprise .rabbit-leg-fr { transform: rotate(-12deg); }
+
+/* SHY / MEDO LEVE (orelhas suavemente recolhidas para trás + postura baixa e protegida) */
+@keyframes rabbit-shy-root {
+  0%, 100% { transform: translate3d(-1.5%, 0, 0) scale(1.05, 0.92); }
+  50% { transform: translate3d(-2.5%, 0, 0) scale(1.06, 0.90); }
+}
+@keyframes rabbit-ear-shy-l {
+  0%, 100% { transform: rotate(-24deg); }
+  50% { transform: rotate(-30deg); }
+}
+@keyframes rabbit-ear-shy-r {
+  0%, 100% { transform: rotate(18deg); }
+  50% { transform: rotate(24deg); }
+}
+.rabbit-act-shy { animation: rabbit-shy-root 2.6s ease-in-out infinite; }
+.rabbit-act-shy .rabbit-ear-l { animation: rabbit-ear-shy-l 2.2s ease-in-out infinite; }
+.rabbit-act-shy .rabbit-ear-r { animation: rabbit-ear-shy-r 2.6s ease-in-out infinite; }
+.rabbit-act-shy .rabbit-head { transform: rotate(-5deg) translate3d(-1.5%, 2.4%, 0); }
+.rabbit-act-shy .rabbit-snout { animation: rabbit-nose-fast 0.55s ease-in-out infinite; }
+.rabbit-act-shy .rabbit-tail { transform: rotate(-12deg); }
+
+.fox-act-surprise { animation: rabbit-surprise-root 1.2s ease-out infinite; }
+.fox-act-surprise .fox-ear-l { transform: rotate(8deg); }
+.fox-act-surprise .fox-ear-r { transform: rotate(-8deg); }
+.fox-act-shy { animation: rabbit-shy-root 2.6s ease-in-out infinite; }
+.fox-act-shy .fox-ear-l { transform: rotate(-14deg); }
+.fox-act-shy .fox-ear-r { transform: rotate(14deg); }
+
+/* Calm mode & prefers-reduced-motion support (TEA/sensory comfort) */
+.mascot-calm-mode .fox-part,
+.mascot-calm-mode.fox-root,
+.mascot-calm-mode .fox-root,
+.mascot-calm-mode .rabbit-part,
+.mascot-calm-mode.rabbit-root,
+.mascot-calm-mode .rabbit-root {
+  animation-duration: 7s !important;
+}
+.mascot-calm-mode .fox-act-walk,
+.mascot-calm-mode .fox-act-run,
+.mascot-calm-mode .fox-act-jump,
+.mascot-calm-mode .fox-act-play,
+.mascot-calm-mode .fox-act-splash,
+.mascot-calm-mode .fox-act-shake,
+.mascot-calm-mode .fox-act-call,
+.mascot-calm-mode .fox-act-celebrate,
+.mascot-calm-mode .fox-ground-shadow,
+.mascot-calm-mode .rabbit-act-walk,
+.mascot-calm-mode .rabbit-act-run,
+.mascot-calm-mode .rabbit-act-jump,
+.mascot-calm-mode .rabbit-act-binky,
+.mascot-calm-mode .rabbit-act-play,
+.mascot-calm-mode .rabbit-act-splash,
+.mascot-calm-mode .rabbit-act-shake,
+.mascot-calm-mode .rabbit-act-call,
+.mascot-calm-mode .rabbit-act-celebrate,
+.mascot-calm-mode .rabbit-act-surprise,
+.mascot-calm-mode .rabbit-act-shy,
+.mascot-calm-mode .fox-act-surprise,
+.mascot-calm-mode .fox-act-shy,
+.mascot-calm-mode .rabbit-ground-shadow,
+.mascot-calm-mode .habitat-butterfly-a,
+.mascot-calm-mode .habitat-butterfly-b,
+.mascot-calm-mode .habitat-leaf-drift,
+.mascot-calm-mode .habitat-hotspot,
+.mascot-calm-mode .fox-shower-drop,
+.mascot-calm-mode .fox-shake-drop,
+.mascot-calm-mode .rabbit-shake-drop {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fox-part,
+  .fox-root,
+  .fox-ground-shadow,
+  .fox-blink,
+  .fox-chew-mouth,
+  .fox-yawn-mouth,
+  .fox-wet-drop,
+  .fox-shake-drop,
+  .rabbit-part,
+  .rabbit-root,
+  .rabbit-ground-shadow,
+  .rabbit-blink,
+  .rabbit-chew-mouth,
+  .rabbit-yawn-mouth,
+  .rabbit-wet-drop,
+  .rabbit-shake-drop,
+  .fox-shower-drop,
+  .fox-lamp-glow,
+  .fox-drop-target,
+  .fox-room-enter,
+  .fox-bubble-float,
+  .fox-water-drop,
+  .fox-clean-sparkle,
+  .habitat-butterfly-a,
+  .habitat-butterfly-b,
+  .habitat-wing,
+  .habitat-water-flow,
+  .habitat-sunbeam,
+  .habitat-leaf-drift,
+  .habitat-lantern-glow,
+  .habitat-hotspot {
+    animation: none !important;
+  }
+}
+
+/* Safe-area support for mobile bottom bar (including Android gesture/nav bar) */
 .pb-safe {
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
+}
+
+.pb-nav-safe {
+  padding-bottom: calc(6.75rem + max(0.75rem, env(safe-area-inset-bottom)));
+}
+
+@media (max-width: 1023px) {
+  html {
+    scroll-padding-bottom: calc(7rem + max(0.75rem, env(safe-area-inset-bottom)));
+  }
+}
+
+@media (min-width: 1024px) {
+  .pb-nav-safe {
+    padding-bottom: 2.5rem;
+  }
 }
 
 @media print {

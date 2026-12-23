@@ -1,0 +1,401 @@
+/**
+ * Motor leve de áudio sintetizado (Web Audio API) para a Raposa Exploradora.
+ * - Zero arquivos externos pesados (funciona offline no Android WebView e navegador).
+ * - Respeita volume, ativação/desativação e reduz intensidade automaticamente no Modo Calmo.
+ * - Desbloqueado suavemente no primeiro toque da criança.
+ */
+
+export type FoxSoundKind =
+  | 'step'
+  | 'run'
+  | 'jump'
+  | 'sniff'
+  | 'tail'
+  | 'pet'
+  | 'eat'
+  | 'eat_happy'
+  | 'water'
+  | 'soap'
+  | 'rinse'
+  | 'dry'
+  | 'play'
+  | 'sleep'
+  | 'wake'
+  | 'chirp'
+  | 'celebrate'
+  | 'discover'
+  | 'retry'
+  | 'drink'
+  | 'shake'
+  | 'lamp'
+  | 'closet'
+  | 'star_pop'
+  | 'memory_tone'
+  | 'click';
+
+interface AudioSettings {
+  enabled: boolean;
+  ambientEnabled: boolean;
+  volume: number; // 0..1
+  calmMode: boolean;
+}
+
+class FoxAudioEngine {
+  private ctx: AudioContext | null = null;
+  private noiseBuffer: AudioBuffer | null = null;
+  private ambientGain: GainNode | null = null;
+  private ambientSource: AudioBufferSourceNode | null = null;
+  private species: 'fox' | 'rabbit' = 'fox';
+  private settings: AudioSettings = {
+    enabled: true,
+    ambientEnabled: false,
+    volume: 0.45,
+    calmMode: false,
+  };
+
+  public setSpecies(species: 'fox' | 'rabbit') {
+    this.species = species;
+  }
+
+  public configure(partial: Partial<AudioSettings>) {
+    this.settings = { ...this.settings, ...partial };
+    this.syncAmbient();
+  }
+
+  public getSettings(): AudioSettings {
+    return { ...this.settings };
+  }
+
+  private ensureContext(): AudioContext | null {
+    if (typeof window === 'undefined') return null;
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return null;
+      try {
+        this.ctx = new AudioCtx();
+      } catch {
+        return null;
+      }
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  }
+
+  private ensureNoiseBuffer(ctx: AudioContext): AudioBuffer {
+    if (this.noiseBuffer) return this.noiseBuffer;
+    const len = ctx.sampleRate * 2;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    // Soft pink-ish filtered noise for natural breeze/water/footsteps
+    let lastOut = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      data[i] = (lastOut + 0.04 * white) / 1.04;
+      lastOut = data[i];
+      data[i] *= 2.4;
+    }
+    this.noiseBuffer = buf;
+    return buf;
+  }
+
+  private effectiveVolume(): number {
+    if (!this.settings.enabled) return 0;
+    const v = Math.max(0, Math.min(1, this.settings.volume));
+    return this.settings.calmMode ? v * 0.42 : v;
+  }
+
+  private syncAmbient() {
+    if (!this.settings.enabled || !this.settings.ambientEnabled) {
+      this.stopAmbient();
+      return;
+    }
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running') return;
+
+    const targetGain = this.effectiveVolume() * 0.09;
+    if (this.ambientGain) {
+      this.ambientGain.gain.setTargetAtTime(targetGain, ctx.currentTime, 0.25);
+      return;
+    }
+
+    try {
+      const src = ctx.createBufferSource();
+      src.buffer = this.ensureNoiseBuffer(ctx);
+      src.loop = true;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = this.settings.calmMode ? 420 : 620;
+      filter.Q.value = 0.7;
+
+      const gain = ctx.createGain();
+      gain.gain.value = 0.0001;
+      gain.gain.setTargetAtTime(targetGain, ctx.currentTime, 0.4);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      src.start();
+
+      this.ambientSource = src;
+      this.ambientGain = gain;
+    } catch {
+      // Ignore autoplay errors silently
+    }
+  }
+
+  public stopAmbient() {
+    if (this.ambientSource) {
+      try {
+        this.ambientSource.stop();
+        this.ambientSource.disconnect();
+      } catch {
+        // Already stopped
+      }
+      this.ambientSource = null;
+    }
+    if (this.ambientGain) {
+      try {
+        this.ambientGain.disconnect();
+      } catch {
+        // Already disconnected
+      }
+      this.ambientGain = null;
+    }
+  }
+
+  public unlock() {
+    const ctx = this.ensureContext();
+    if (ctx && this.settings.ambientEnabled && this.settings.enabled) {
+      this.syncAmbient();
+    }
+  }
+
+  private tone(
+    ctx: AudioContext,
+    freqStart: number,
+    freqEnd: number,
+    duration: number,
+    gainPeak: number,
+    type: OscillatorType = 'sine',
+    delay = 0
+  ) {
+    const t0 = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freqStart, t0);
+    if (freqEnd !== freqStart) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), t0 + duration);
+    }
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.linearRampToValueAtTime(gainPeak, t0 + Math.min(0.02, duration * 0.25));
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + duration + 0.02);
+  }
+
+  private noiseBurst(
+    ctx: AudioContext,
+    filterFreq: number,
+    q: number,
+    duration: number,
+    gainPeak: number,
+    filterType: BiquadFilterType = 'bandpass',
+    delay = 0
+  ) {
+    const t0 = ctx.currentTime + delay;
+    const src = ctx.createBufferSource();
+    src.buffer = this.ensureNoiseBuffer(ctx);
+    const filter = ctx.createBiquadFilter();
+    filter.type = filterType;
+    filter.frequency.setValueAtTime(filterFreq, t0);
+    filter.Q.value = q;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.linearRampToValueAtTime(gainPeak, t0 + Math.min(0.015, duration * 0.3));
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(t0, Math.random() * 1.2, duration + 0.05);
+  }
+
+  public play(kind: FoxSoundKind) {
+    const vol = this.effectiveVolume();
+    if (vol <= 0.001) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    if (this.settings.ambientEnabled && !this.ambientSource) {
+      this.syncAmbient();
+    }
+
+    const soft = this.settings.calmMode ? 0.72 : 1;
+    const isRabbit = this.species === 'rabbit';
+
+    switch (kind) {
+      case 'step':
+        if (isRabbit) {
+          // Soft cotton-paw hop thump
+          this.tone(ctx, 180, 120, 0.08, vol * 0.14, 'sine', 0);
+          this.noiseBurst(ctx, 320, 1.5, 0.055, vol * 0.16, 'lowpass', 0.02);
+        } else {
+          this.noiseBurst(ctx, 210, 1.4, 0.075, vol * 0.22, 'lowpass', 0);
+        }
+        break;
+      case 'run':
+        if (isRabbit) {
+          this.tone(ctx, 210, 140, 0.07, vol * 0.14, 'sine', 0);
+          this.tone(ctx, 240, 160, 0.07, vol * 0.12, 'sine', 0.11);
+        } else {
+          this.noiseBurst(ctx, 280, 1.2, 0.06, vol * 0.24, 'lowpass', 0);
+          this.noiseBurst(ctx, 240, 1.2, 0.06, vol * 0.18, 'lowpass', 0.11);
+        }
+        break;
+      case 'jump':
+        if (isRabbit) {
+          // Springy boing hop!
+          this.tone(ctx, 320, 740 * soft, 0.19, vol * 0.17, 'sine', 0);
+          this.tone(ctx, 520, 820 * soft, 0.12, vol * 0.08, 'triangle', 0.06);
+          this.tone(ctx, 190, 120, 0.09, vol * 0.11, 'sine', 0.24);
+        } else {
+          this.tone(ctx, 290, 620 * soft, 0.18, vol * 0.16, 'sine', 0);
+          this.tone(ctx, 440, 560 * soft, 0.12, vol * 0.08, 'triangle', 0.08);
+        }
+        break;
+      case 'sniff':
+        if (isRabbit) {
+          // Fast adorable triple nose sniff
+          this.noiseBurst(ctx, 1240, 2.8, 0.055, vol * 0.12, 'bandpass', 0);
+          this.noiseBurst(ctx, 1380, 2.8, 0.05, vol * 0.11, 'bandpass', 0.075);
+          this.noiseBurst(ctx, 1450, 2.8, 0.05, vol * 0.1, 'bandpass', 0.15);
+        } else {
+          this.noiseBurst(ctx, 980, 2.5, 0.08, vol * 0.14, 'bandpass', 0);
+          this.noiseBurst(ctx, 1120, 2.5, 0.07, vol * 0.12, 'bandpass', 0.12);
+        }
+        break;
+      case 'tail':
+        if (isRabbit) {
+          this.tone(ctx, 640, 860 * soft, 0.09, vol * 0.1, 'sine', 0);
+          this.tone(ctx, 760, 960 * soft, 0.08, vol * 0.08, 'sine', 0.08);
+        } else {
+          this.tone(ctx, 420, 560 * soft, 0.11, vol * 0.1, 'sine', 0);
+          this.tone(ctx, 500, 620 * soft, 0.1, vol * 0.09, 'sine', 0.12);
+        }
+        break;
+      case 'pet':
+        if (isRabbit) {
+          // Soft gentle bunny tooth-purr & warm chirp
+          this.tone(ctx, 460, 620 * soft, 0.12, vol * 0.1, 'sine', 0);
+          this.tone(ctx, 580, 740 * soft, 0.12, vol * 0.09, 'sine', 0.1);
+        } else {
+          // Gentle happy fox purr-chirp
+          this.tone(ctx, 360, 490 * soft, 0.16, vol * 0.12, 'sine', 0);
+          this.tone(ctx, 460, 610 * soft, 0.18, vol * 0.1, 'sine', 0.11);
+        }
+        break;
+      case 'eat':
+        if (isRabbit) {
+          // Crisp fast carrot nibble crunches!
+          this.noiseBurst(ctx, 1650, 2.2, 0.05, vol * 0.18, 'bandpass', 0);
+          this.noiseBurst(ctx, 1900, 2.2, 0.045, vol * 0.16, 'bandpass', 0.08);
+          this.noiseBurst(ctx, 1750, 2.2, 0.045, vol * 0.16, 'bandpass', 0.16);
+          this.noiseBurst(ctx, 1600, 2.0, 0.05, vol * 0.15, 'bandpass', 0.24);
+        } else {
+          this.noiseBurst(ctx, 1100, 1.8, 0.07, vol * 0.2, 'bandpass', 0);
+          this.noiseBurst(ctx, 1300, 1.8, 0.06, vol * 0.18, 'bandpass', 0.12);
+          this.noiseBurst(ctx, 1020, 1.8, 0.07, vol * 0.16, 'bandpass', 0.24);
+        }
+        break;
+      case 'eat_happy':
+        this.tone(ctx, 523, 523, 0.12, vol * 0.14, 'triangle', 0);
+        this.tone(ctx, 659, 659, 0.14, vol * 0.14, 'triangle', 0.1);
+        this.tone(ctx, 784, 784, 0.2, vol * 0.12, 'sine', 0.2);
+        break;
+      case 'water':
+      case 'rinse':
+        this.noiseBurst(ctx, 1400, 0.9, 0.24, vol * 0.22, 'bandpass', 0);
+        this.tone(ctx, 420, 760 * soft, 0.09, vol * 0.08, 'sine', 0.04);
+        this.tone(ctx, 520, 880 * soft, 0.09, vol * 0.07, 'sine', 0.12);
+        break;
+      case 'soap':
+        this.tone(ctx, 680, 960 * soft, 0.07, vol * 0.1, 'sine', 0);
+        this.tone(ctx, 820, 1120 * soft, 0.06, vol * 0.07, 'sine', 0.05);
+        break;
+      case 'dry':
+        this.noiseBurst(ctx, 750, 0.8, 0.16, vol * 0.16, 'bandpass', 0);
+        break;
+      case 'play':
+        this.tone(ctx, 380, 720 * soft, 0.13, vol * 0.15, 'triangle', 0);
+        this.tone(ctx, 620, 840 * soft, 0.12, vol * 0.1, 'sine', 0.09);
+        break;
+      case 'sleep':
+        this.tone(ctx, 340, 220, 0.36, vol * 0.1, 'sine', 0);
+        this.noiseBurst(ctx, 360, 1.2, 0.32, vol * 0.08, 'lowpass', 0.06);
+        break;
+      case 'wake':
+        this.tone(ctx, 320, 540 * soft, 0.18, vol * 0.12, 'sine', 0);
+        this.tone(ctx, 480, 680 * soft, 0.16, vol * 0.1, 'sine', 0.12);
+        break;
+      case 'chirp':
+        if (isRabbit) {
+          this.tone(ctx, 620, 980 * soft, 0.09, vol * 0.12, 'sine', 0);
+          this.tone(ctx, 860 * soft, 1080 * soft, 0.08, vol * 0.09, 'sine', 0.08);
+        } else {
+          this.tone(ctx, 520, 880 * soft, 0.11, vol * 0.14, 'sine', 0);
+          this.tone(ctx, 780 * soft, 940 * soft, 0.09, vol * 0.1, 'sine', 0.09);
+        }
+        break;
+      case 'discover':
+        this.tone(ctx, 523, 523, 0.1, vol * 0.12, 'sine', 0);
+        this.tone(ctx, 659, 659, 0.12, vol * 0.12, 'sine', 0.08);
+        this.tone(ctx, 988, 988, 0.24, vol * 0.1, 'sine', 0.16);
+        break;
+      case 'celebrate':
+        this.tone(ctx, 523, 523, 0.12, vol * 0.15, 'triangle', 0);
+        this.tone(ctx, 659, 659, 0.12, vol * 0.15, 'triangle', 0.1);
+        this.tone(ctx, 784, 784, 0.14, vol * 0.15, 'triangle', 0.2);
+        this.tone(ctx, 1047, 1047, 0.32, vol * 0.16, 'sine', 0.31);
+        break;
+      case 'retry':
+        this.tone(ctx, 392, 349, 0.14, vol * 0.1, 'sine', 0);
+        this.tone(ctx, 349, 392, 0.16, vol * 0.09, 'sine', 0.13);
+        break;
+      case 'drink':
+        this.tone(ctx, 320, 480 * soft, 0.09, vol * 0.12, 'sine', 0);
+        this.tone(ctx, 380, 560 * soft, 0.09, vol * 0.11, 'sine', 0.16);
+        this.tone(ctx, 440, 620 * soft, 0.11, vol * 0.1, 'sine', 0.32);
+        break;
+      case 'shake':
+        this.noiseBurst(ctx, 900, 0.9, 0.12, vol * 0.18, 'bandpass', 0);
+        this.noiseBurst(ctx, 1300, 1.0, 0.11, vol * 0.16, 'bandpass', 0.11);
+        this.noiseBurst(ctx, 1100, 0.9, 0.12, vol * 0.14, 'bandpass', 0.22);
+        break;
+      case 'lamp':
+        this.tone(ctx, 460, 620 * soft, 0.07, vol * 0.11, 'triangle', 0);
+        break;
+      case 'closet':
+        this.tone(ctx, 500, 740 * soft, 0.1, vol * 0.1, 'sine', 0);
+        this.tone(ctx, 740 * soft, 880 * soft, 0.12, vol * 0.09, 'sine', 0.07);
+        break;
+      case 'star_pop':
+        this.tone(ctx, 587, 880 * soft, 0.09, vol * 0.13, 'triangle', 0);
+        this.tone(ctx, 880 * soft, 1175 * soft, 0.12, vol * 0.09, 'sine', 0.05);
+        break;
+      case 'memory_tone':
+        this.tone(ctx, 523, 523, 0.16, vol * 0.13, 'sine', 0);
+        break;
+      case 'click':
+      default:
+        this.tone(ctx, 540, 640 * soft, 0.05, vol * 0.09, 'sine', 0);
+        break;
+    }
+  }
+}
+
+export const foxAudio = new FoxAudioEngine();

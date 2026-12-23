@@ -148,6 +148,11 @@ export const PET_ACCESSORIES: { id: string; label: string; iconName: AccessoryIc
   { id: 'sun_hat', label: 'Chapéu explorador', iconName: 'crown', color: '#C98500' },
   { id: 'blue_ribbon', label: 'Laço brisa azul', iconName: 'ribbon', color: '#0B74B8' },
   { id: 'gold_star', label: 'Broche estrela solar', iconName: 'star', color: '#DC6819' },
+  { id: 'explorer_scarf_red', label: 'Lenço aventura coral', iconName: 'ribbon', color: '#DC2626' },
+  { id: 'flower_crown', label: 'Coroa de flores', iconName: 'leaf', color: '#D97706' },
+  { id: 'forest_cape', label: 'Capa da floresta', iconName: 'star', color: '#166534' },
+  { id: 'cozy_vest', label: 'Colete quentinho', iconName: 'star', color: '#C98500' },
+  { id: 'sky_poncho', label: 'Poncho brisa azul', iconName: 'ribbon', color: '#0B74B8' },
 ];
 
 export const PET_DECORATIONS = [

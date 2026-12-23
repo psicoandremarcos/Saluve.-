@@ -411,7 +411,7 @@ function SaluveWorkspace() {
           </div>
         </header>
 
-        <main className="flex-1 w-full max-w-[1380px] mx-auto p-3.5 sm:p-6 lg:p-7 pb-24 lg:pb-10">
+        <main className="flex-1 w-full max-w-[1380px] mx-auto p-3.5 sm:p-6 lg:p-7 pb-nav-safe">
           {dataError && (
             <div className="mb-4 px-4 py-3 rounded-2xl bg-red-50 border border-red-200 text-sm text-red-700 flex items-center justify-between gap-3">
               <span>{dataError}</span>

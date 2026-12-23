@@ -2,6 +2,11 @@ import { useState, useEffect, useMemo } from 'react';
 import { ArrowLeft, CheckCircle2, HeartHandshake } from 'lucide-react';
 import type { IslandMission } from '../lib/missionsCatalog';
 
+import { ArticulatedMascot } from './mascots/ArticulatedMascot';
+import type { ArticulatedAction } from './mascots/rigManifests';
+import { foxAudio } from '../lib/foxAudio';
+import type { PetSpecies } from '../types/saluve';
+
 export interface MissionResult {
   attempts: number;
   correctCount: number;
@@ -14,6 +19,9 @@ export interface MissionResult {
 interface MissionRunnerProps {
   mission: IslandMission;
   petName: string;
+  species?: PetSpecies;
+  accessory?: string;
+  calmMode?: boolean;
   onCancel: () => void;
   onFinish: (result: MissionResult) => void;
 }
@@ -170,11 +178,20 @@ function buildRounds(gameType: IslandMission['gameType'], difficulty: MissionRes
   }));
 }
 
-export function MissionRunner({ mission, petName, onCancel, onFinish }: MissionRunnerProps) {
+export function MissionRunner({
+  mission,
+  petName,
+  species = 'fox',
+  accessory = 'scarf_leaf',
+  calmMode = false,
+  onCancel,
+  onFinish,
+}: MissionRunnerProps) {
   const [phase, setPhase] = useState<'intro' | 'play' | 'done'>('intro');
   const [difficulty, setDifficulty] = useState<MissionResult['difficulty']>('leve');
   const [promptLevel, setPromptLevel] = useState('Independente');
   const [startTime, setStartTime] = useState(0);
+  const [companionMood, setCompanionMood] = useState<ArticulatedAction>('curious');
 
   // Memory card game state
   const memorySymbols = useMemo(() => ['Sol', 'Folha', 'Rio', 'Flor', 'Nuvem', 'Estrela'], []);
@@ -225,8 +242,14 @@ export function MissionRunner({ mission, petName, onCancel, onFinish }: MissionR
           prev.map((c, idx) => (idx === a || idx === b ? { ...c, matched: true } : c))
         );
         setCorrect((c) => c + 1);
+        setCompanionMood('celebrate');
+        foxAudio.play('eat_happy');
+        window.setTimeout(() => setCompanionMood('idle'), 900);
       } else {
         setMemErrors((e) => e + 1);
+        setCompanionMood('sniff');
+        foxAudio.play('retry');
+        window.setTimeout(() => setCompanionMood('idle'), 900);
       }
       setFlipped([]);
     }, 650);
@@ -239,6 +262,8 @@ export function MissionRunner({ mission, petName, onCancel, onFinish }: MissionR
       setElapsedSec(sec);
       setAttempts(Math.max(memMoves, pairCount));
       setErrors(memErrors);
+      setCompanionMood('celebrate');
+      foxAudio.play('celebrate');
       setPhase('done');
     }
   }, [cards, mission.gameType, phase, startTime, memMoves, memErrors, pairCount]);
@@ -247,19 +272,26 @@ export function MissionRunner({ mission, petName, onCancel, onFinish }: MissionR
     setAttempts((a) => a + 1);
     if (isCorrect) {
       setCorrect((c) => c + 1);
+      setCompanionMood('celebrate');
+      foxAudio.play('eat_happy');
       setFeedback('Muito bem! Vamos para o próximo desafio.');
       window.setTimeout(() => {
         setFeedback(null);
         if (roundIdx + 1 >= rounds.length) {
           setElapsedSec(Math.max(1, Math.round((Date.now() - startTime) / 1000)));
+          foxAudio.play('celebrate');
           setPhase('done');
         } else {
+          setCompanionMood('idle');
           setRoundIdx((r) => r + 1);
         }
-      }, 550);
+      }, 650);
     } else {
       setErrors((e) => e + 1);
-      setFeedback('Quase lá! Respire fundo e tente outra opção.');
+      setCompanionMood('sniff');
+      foxAudio.play('retry');
+      setFeedback(`Quase lá! ${petName} incentiva você a tentar outra opção com calma.`);
+      window.setTimeout(() => setCompanionMood('idle'), 1100);
     }
   };
 
@@ -274,14 +306,27 @@ export function MissionRunner({ mission, petName, onCancel, onFinish }: MissionR
           Voltar para a ilha
         </button>
 
-        <div>
-          <p className="text-xs font-bold" style={{ color: mission.accentColor }}>
-            {mission.zoneLabel} · {mission.domain}
-          </p>
-          <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#152836] mt-1">
-            {mission.title}
-          </h2>
-          <p className="text-sm text-[#506575] mt-3 leading-relaxed">{mission.instructions}</p>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="shrink-0 mx-auto sm:mx-0">
+            <ArticulatedMascot
+              mascotId={species}
+              name={petName}
+              mood="curious"
+              accessory={accessory}
+              sizeClass="w-24 h-24"
+              calmMode={calmMode}
+              interactive={false}
+            />
+          </div>
+          <div>
+            <p className="text-xs font-bold" style={{ color: mission.accentColor }}>
+              {mission.zoneLabel} · {mission.domain}
+            </p>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#152836] mt-1">
+              {mission.title}
+            </h2>
+            <p className="text-sm text-[#506575] mt-2 leading-relaxed">{mission.instructions}</p>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-[#DCE8F2]">
@@ -332,8 +377,19 @@ export function MissionRunner({ mission, petName, onCancel, onFinish }: MissionR
   if (phase === 'done') {
     return (
       <div className="saluve-card rounded-[2rem] p-8 sm:p-10 max-w-xl mx-auto text-center space-y-5 animate-soft-pop">
-        <div className="w-16 h-16 rounded-2xl bg-[#EFFAF4] text-[#1F8A5B] flex items-center justify-center mx-auto animate-happy-bounce">
-          <CheckCircle2 className="w-9 h-9" />
+        <div className="flex flex-col items-center">
+          <ArticulatedMascot
+            mascotId={species}
+            name={petName}
+            mood="celebrate"
+            accessory={accessory}
+            sizeClass="w-28 h-28"
+            calmMode={calmMode}
+            interactive={false}
+          />
+          <div className="w-10 h-10 -mt-3 rounded-xl bg-[#EFFAF4] text-[#1F8A5B] border border-white shadow-sm flex items-center justify-center">
+            <CheckCircle2 className="w-6 h-6" />
+          </div>
         </div>
         <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#152836]">
           Missão concluída com carinho!
@@ -383,12 +439,24 @@ export function MissionRunner({ mission, petName, onCancel, onFinish }: MissionR
   if (mission.gameType === 'memory') {
     return (
       <div className="saluve-card rounded-[2rem] p-6 sm:p-8 max-w-2xl mx-auto space-y-6 animate-soft-pop">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold text-[#506575]">{mission.title}</p>
-            <h3 className="font-display text-xl font-bold text-[#152836]">
-              Encontre os {pairCount} pares
-            </h3>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <ArticulatedMascot
+              mascotId={species}
+              name={petName}
+              mood={companionMood}
+              accessory={accessory}
+              sizeClass="w-14 h-14"
+              calmMode={calmMode}
+              interactive={false}
+              showShadow={false}
+            />
+            <div>
+              <p className="text-xs font-semibold text-[#506575]">{mission.title}</p>
+              <h3 className="font-display text-xl font-bold text-[#152836]">
+                Encontre os {pairCount} pares
+              </h3>
+            </div>
           </div>
           <button onClick={onCancel} className="text-xs font-semibold text-[#506575] hover:text-[#152836]">
             Sair
@@ -423,10 +491,22 @@ export function MissionRunner({ mission, petName, onCancel, onFinish }: MissionR
   const currentRound = rounds[roundIdx];
   return (
     <div className="saluve-card rounded-[2rem] p-6 sm:p-10 max-w-2xl mx-auto space-y-6 animate-soft-pop">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-[#506575] tabular-nums">
-          Desafio {roundIdx + 1} de {rounds.length} · {mission.title}
-        </span>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <ArticulatedMascot
+            mascotId={species}
+            name={petName}
+            mood={companionMood}
+            accessory={accessory}
+            sizeClass="w-14 h-14"
+            calmMode={calmMode}
+            interactive={false}
+            showShadow={false}
+          />
+          <span className="text-xs font-semibold text-[#506575] tabular-nums">
+            Desafio {roundIdx + 1} de {rounds.length} · {mission.title}
+          </span>
+        </div>
         <button onClick={onCancel} className="text-xs font-semibold text-[#506575] hover:text-[#152836]">
           Sair
         </button>
