@@ -24,7 +24,9 @@ export function Fox3DPrototype({
 }: Fox3DPrototypeProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const tapRef = useRef(onTap);
+  const moodRef = useRef(mood);
   useEffect(() => { tapRef.current = onTap; }, [onTap]);
+  useEffect(() => { moodRef.current = mood; }, [mood]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -35,6 +37,11 @@ export function Fox3DPrototype({
       renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
     } catch {
       host.dataset.webgl = 'unavailable';
+      const fallback = document.createElement('img');
+      fallback.src = '/assets/mascots/raposa_exploradora.png';
+      fallback.alt = name;
+      fallback.className = 'h-full w-full object-contain';
+      host.replaceChildren(fallback);
       return;
     }
 
@@ -179,18 +186,19 @@ export function Fox3DPrototype({
       const gentle = reducedMotion ? 0 : 1;
       fox.position.y = -0.02 + Math.sin(t * 2.1) * 0.045 * gentle;
       fox.rotation.y = Math.sin(t * 0.55) * 0.08;
-      head.rotation.z = mood === 'curious' ? Math.sin(t * 4) * 0.12 : Math.sin(t * 1.5) * 0.018 * gentle;
+      head.rotation.z = moodRef.current === 'curious' ? Math.sin(t * 4) * 0.12 : Math.sin(t * 1.5) * 0.018 * gentle;
       tail.rotation.x = Math.sin(t * 4.2) * 0.22 * gentle;
       ears[0].rotation.z = Math.sin(t * 2.4) * 0.045 * gentle;
       ears[1].rotation.z = -Math.sin(t * 2.1) * 0.045 * gentle;
       legs.forEach((leg, index) => {
-        const moving = mood === 'walk' || mood === 'run' || mood === 'jump' || mood === 'binky';
-        leg.rotation.x = moving ? Math.sin(t * (mood === 'run' ? 10 : 6) + index * Math.PI) * 0.34 : 0;
+        const currentMood = moodRef.current;
+        const moving = currentMood === 'walk' || currentMood === 'run' || currentMood === 'jump' || currentMood === 'binky';
+        leg.rotation.x = moving ? Math.sin(t * (currentMood === 'run' ? 10 : 6) + index * Math.PI) * 0.34 : 0;
       });
-      if (mood === 'jump' || mood === 'binky' || mood === 'celebrate') {
+      if (currentMood === 'jump' || currentMood === 'binky' || currentMood === 'celebrate') {
         fox.position.y += Math.abs(Math.sin(t * 3.2)) * 0.13 * gentle;
       }
-      if (mood === 'sleep' || mood === 'rest' || mood === 'lie') {
+      if (currentMood === 'sleep' || currentMood === 'rest' || currentMood === 'lie') {
         fox.rotation.z = THREE.MathUtils.lerp(fox.rotation.z, -0.13, 0.035);
       } else {
         fox.rotation.z = THREE.MathUtils.lerp(fox.rotation.z, 0, 0.05);
@@ -215,7 +223,7 @@ export function Fox3DPrototype({
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [accessory, mood, name]);
+  }, [accessory, name]);
 
   return (
     <div ref={hostRef} className={`w-full h-full min-h-[190px] ${className}`} data-webgl="ready" />
