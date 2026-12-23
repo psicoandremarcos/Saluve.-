@@ -3,6 +3,8 @@ import {
   deleteDoc,
   doc,
   getDocs,
+  getDoc,
+  runTransaction,
   limit,
   query,
   serverTimestamp,
@@ -16,6 +18,7 @@ import {
   handleFirestoreError,
   OperationType,
 } from './firebase';
+import type { PetLocalPrefs } from './petWorldTypes';
 import type {
   AbaProgram,
   AbaSession,
@@ -641,3 +644,114 @@ export async function saveLibraryItem(
 }
 
 export type { PetFeedLog };
+
+
+// ---------- Saluve Play: private cloud state for the Fox and Rabbit worlds ----------
+export interface PetWorldCloudState {
+  ownerId: string;
+  patientId: string;
+  species: 'fox' | 'rabbit';
+  prefs: PetLocalPrefs;
+}
+
+export async function getPetWorldState(
+  ownerUid: string,
+  patientId: string,
+  species: 'fox' | 'rabbit'
+): Promise<PetWorldCloudState | null> {
+  const stateId = `${patientId}__${species}`;
+  const path = `pet_world_states/${stateId}`;
+  try {
+    const snapshot = await getDoc(doc(db, 'pet_world_states', stateId));
+    if (!snapshot.exists()) return null;
+    const data = snapshot.data();
+    if (data.ownerId !== ownerUid || data.patientId !== patientId || data.species !== species) {
+      throw new Error('Pet world state ownership or species mismatch.');
+    }
+    return {
+      ownerId: data.ownerId as string,
+      patientId: data.patientId as string,
+      species: data.species as 'fox' | 'rabbit',
+      prefs: data.prefs as PetLocalPrefs,
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, path);
+  }
+}
+
+
+function mergePetWorldPrefs(
+  base: PetLocalPrefs,
+  local: PetLocalPrefs,
+  remote: PetLocalPrefs
+): PetLocalPrefs {
+  const merged = { ...remote };
+  const counterKeys = [
+    'bathsCompleted', 'playSessions', 'petsGiven', 'drinksGiven',
+    'miniGamesWon', 'napsTaken', 'closetChanges',
+  ] as const;
+
+  for (const key of Object.keys(local) as (keyof PetLocalPrefs)[]) {
+    if (key === 'care') {
+      const care = { ...remote.care };
+      for (const careKey of ['feeding', 'hygiene', 'rest', 'fun'] as const) {
+        if (local.care[careKey] !== base.care[careKey]) care[careKey] = local.care[careKey];
+      }
+      merged.care = care;
+      continue;
+    }
+    if (key === 'discoveredZones') {
+      if (JSON.stringify(local.discoveredZones) !== JSON.stringify(base.discoveredZones)) {
+        merged.discoveredZones = [...new Set([...remote.discoveredZones, ...local.discoveredZones])];
+      }
+      continue;
+    }
+    if ((counterKeys as readonly string[]).includes(key)) {
+      const counter = key as (typeof counterKeys)[number];
+      const delta = Number(local[counter]) - Number(base[counter]);
+      if (delta !== 0) merged[counter] = Math.max(0, Number(remote[counter]) + delta);
+      continue;
+    }
+    if (JSON.stringify(local[key]) !== JSON.stringify(base[key])) {
+      (merged as unknown as Record<string, unknown>)[key] = local[key];
+    }
+  }
+  return merged;
+}
+
+export async function savePetWorldState(
+  ownerUid: string,
+  patientId: string,
+  species: 'fox' | 'rabbit',
+  prefs: PetLocalPrefs,
+  basePrefs: PetLocalPrefs
+): Promise<PetLocalPrefs> {
+  const stateId = patientId + '__' + species;
+  const path = 'pet_world_states/' + stateId;
+  try {
+    const ref = doc(db, 'pet_world_states', stateId);
+    return await runTransaction(db, async (transaction) => {
+      const current = await transaction.get(ref);
+      if (current.exists()) {
+        const data = current.data();
+        if (data.ownerId !== ownerUid || data.patientId !== patientId || data.species !== species) {
+          throw new Error('Pet world state ownership or species mismatch.');
+        }
+        const merged = mergePetWorldPrefs(basePrefs, prefs, data.prefs as PetLocalPrefs);
+        transaction.update(ref, { prefs: merged, updatedAt: serverTimestamp() });
+        return merged;
+      }
+      transaction.set(ref, {
+        ownerId: ownerUid,
+        patientId,
+        species,
+        prefs,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      return prefs;
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}

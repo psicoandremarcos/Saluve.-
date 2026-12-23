@@ -58,7 +58,6 @@ import {
 } from '../../lib/foxHabitatCatalog';
 import type {
   PetBedId,
-  PetLocalPrefs,
   PetRoomDecorId,
   PetRoomId,
   PetRugStyleId,
@@ -68,6 +67,7 @@ import type {
 import { ArticulatedMascot } from '../mascots/ArticulatedMascot';
 import type { ArticulatedAction, FoxHitZone } from '../mascots/rigManifests';
 import { FoxCareOverlay, type BathStep } from './FoxCareOverlay';
+import { usePetWorldPrefs } from '../../hooks/usePetWorldPrefs';
 import { FoxHabitatView } from './FoxHabitatView';
 import { FoxMiniGames, type MiniGameId } from './FoxMiniGames';
 import type { FoodKey, PetSpecies, SaluvePet } from '../../types/saluve';
@@ -185,7 +185,7 @@ export function FoxPetHome({
   const bedroomDef = config.rooms.find((r) => r.id === 'bedroom') || config.rooms[0];
   const bedSleepPos = bedroomDef.bedSleepPos || { x: 24.5, y: 73.5, scale: 0.78 };
 
-  const [prefs, setPrefs] = useState<PetLocalPrefs>(() => config.loadPrefs(ownerUid, pet.patientId));
+  const { prefs, updatePrefs } = usePetWorldPrefs(ownerUid, pet.patientId, config, onCalmModeChange);
   const [room, setRoom] = useState<PetRoomId>(() => prefs.lastRoom || 'playroom');
   const [foxAction, setFoxAction] = useState<ArticulatedAction>(
     prefs.isSleeping ? 'sleep' : 'idle'
@@ -212,34 +212,23 @@ export function FoxPetHome({
   const [activeMiniGame, setActiveMiniGame] = useState<MiniGameId | null>(null);
   const [closetSection, setClosetSection] = useState<ClosetSection>('outfits');
 
-  const updatePrefs = useCallback(
-    (updater: (prev: PetLocalPrefs) => PetLocalPrefs) => {
-      setPrefs((prev) => {
-        const next = updater(prev);
-        config.savePrefs(ownerUid, pet.patientId, next);
-        return next;
-      });
-    },
-    [config, ownerUid, pet.patientId]
-  );
-
   useEffect(() => {
     foxAudio.setSpecies(isRabbit ? 'rabbit' : 'fox');
   }, [isRabbit]);
 
   useEffect(() => {
-    const loaded = config.loadPrefs(ownerUid, pet.patientId);
-    const startRoom = loaded.lastRoom || 'playroom';
+    const startRoom = prefs.lastRoom || 'playroom';
     const def = config.rooms.find((r) => r.id === startRoom) || config.rooms[0];
     const sleepPt = def.bedSleepPos || bedSleepPos;
-    setPrefs(loaded);
     setRoom(startRoom);
-    setFoxPos(startRoom === 'bedroom' && loaded.isSleeping ? { x: sleepPt.x, y: sleepPt.y } : { x: def.petDefaultX, y: def.petDefaultY });
-    setFoxAction(loaded.isSleeping ? 'sleep' : 'idle');
+    setFoxPos(startRoom === 'bedroom' && prefs.isSleeping ? { x: sleepPt.x, y: sleepPt.y } : { x: def.petDefaultX, y: def.petDefaultY });
+    setFoxAction(prefs.isSleeping ? 'sleep' : 'idle');
+  }, [config, prefs.lastRoom, prefs.isSleeping, bedSleepPos.x, bedSleepPos.y]);
+
+  useEffect(() => {
     setCareMode('none');
     setActiveMiniGame(null);
-    onCalmModeChange?.(loaded.calmMode);
-  }, [config, ownerUid, pet.patientId, onCalmModeChange]);
+  }, [ownerUid, pet.patientId, config.species]);
 
   useEffect(() => {
     foxAudio.configure({
@@ -606,17 +595,14 @@ export function FoxPetHome({
           })}
         </div>
         <FoxHabitatView
-          ownerUid={ownerUid}
           pet={pet}
           currentAccessory={currentAccessory}
           config={config}
           onFeedPet={onFeedPet}
           onCustomize={onCustomize}
           onGoToIsland={onGoToIsland}
-          onCalmModeChange={(calm) => {
-            updatePrefs((p) => ({ ...p, calmMode: calm }));
-            onCalmModeChange?.(calm);
-          }}
+          prefs={prefs}
+          updatePrefs={updatePrefs}
         />
       </div>
     );

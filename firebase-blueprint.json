@@ -322,7 +322,8 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["ownerId", "title", "category", "createdAt", "updatedAt"]
-    }
+    },
+    "PetWorldState": {"title":"PetWorldState","description":"Private, per-patient and per-species saved state for the Fox and Rabbit companion worlds.","type":"object","properties":{"ownerId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_\\\\-]+$"},"patientId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_\\\\-]+$"},"species":{"type":"string","enum":["fox","rabbit"]},"prefs":{"type":"object","description":"Validated PetLocalPrefs including room, care stats, discovered zones, toy, bed, garden decor, audio, calm mode and activity counters."},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}},"required":["ownerId","patientId","species","prefs","createdAt","updatedAt"]}
   },
   "firestore": {
     "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Account approval profiles" },
@@ -340,6 +341,7 @@
     "/evolutions/{evolutionId}": { "schema": { "$ref": "#/entities/Evolution" }, "description": "Evolutions and technical reports" },
     "/appointments/{appointmentId}": { "schema": { "$ref": "#/entities/Appointment" }, "description": "Schedule entries" },
     "/financial_entries/{entryId}": { "schema": { "$ref": "#/entities/FinancialEntry" }, "description": "Financial entries" },
-    "/library_items/{itemId}": { "schema": { "$ref": "#/entities/LibraryItem" }, "description": "Technical library references" }
+    "/library_items/{itemId}": { "schema": { "$ref": "#/entities/LibraryItem" }, "description": "Technical library references" },
+    "/pet_world_states/{stateId}": {"schema":{"$ref":"#/entities/PetWorldState"},"description":"Private owner-scoped pet world preferences. Document ID is patientId__species; list access is denied; owner/admin get, owner create/update, admin delete."}
   }
 }
