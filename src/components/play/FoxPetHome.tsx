@@ -58,7 +58,6 @@ import {
 } from '../../lib/foxHabitatCatalog';
 import type {
   PetBedId,
-  PetLocalPrefs,
   PetRoomDecorId,
   PetRoomId,
   PetRugStyleId,
