@@ -84,6 +84,7 @@ export function Fox3DPrototype({
     let mixer: THREE.AnimationMixer | null = null;
     let actions: THREE.AnimationAction[] = [];
     let activeAction: THREE.AnimationAction | null = null;
+    let lastMood = '';
     let model: THREE.Object3D | null = null;
     let animationFrame = 0;
     let disposed = false;
@@ -158,7 +159,6 @@ export function Fox3DPrototype({
         if (gltf.animations.length) {
           mixer = new THREE.AnimationMixer(model);
           actions = gltf.animations.map((clip) => mixer!.clipAction(clip));
-          playMood(moodRef.current);
         }
       },
       undefined,
@@ -185,6 +185,11 @@ export function Fox3DPrototype({
       animationFrame = window.requestAnimationFrame(animate);
       const delta = Math.min(clock.getDelta(), 0.05);
       mixer?.update(delta);
+      const currentMood = String(moodRef.current);
+      if (currentMood !== lastMood) {
+        playMood(moodRef.current);
+        lastMood = currentMood;
+      }
       renderer.render(scene, camera);
     };
     animate();
