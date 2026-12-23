@@ -1,6 +1,9 @@
 name: TripoSR - teste alternativo da Raposa 3D
 
 on:
+  push:
+    paths:
+      - '.github/workflows/triposr-fox-test.yml'
   workflow_dispatch:
 
 permissions:
