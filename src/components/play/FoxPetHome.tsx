@@ -595,7 +595,6 @@ export function FoxPetHome({
           })}
         </div>
         <FoxHabitatView
-          ownerUid={ownerUid}
           pet={pet}
           currentAccessory={currentAccessory}
           config={config}
