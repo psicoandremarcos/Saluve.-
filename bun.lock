@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "react-example",
+      "name": "saluve",
       "dependencies": {
         "@capacitor/android": "^7.4.3",
         "@capacitor/core": "^7.4.3",
