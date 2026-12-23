@@ -15,7 +15,7 @@ jobs:
     steps:
       - name: Preparar ambiente e baixar imagem original
         run: |
-          python -m pip install --quiet pillow
+          python -m pip install --quiet pillow numpy
           mkdir -p input output
           curl -fL --retry 3 "https://raw.githubusercontent.com/psicoandremarcos/Saluve.-/feat/trellis2-fox-generation/public/assets/mascots/raposa_exploradora.png" -o input/raposa_original.png
 
