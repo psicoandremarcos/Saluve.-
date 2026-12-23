@@ -82,20 +82,19 @@ export function usePetWorldPrefs(
   }, [syncNow]);
 
   const updatePrefs = useCallback<PrefsUpdater>((updater) => {
-    setPrefs((previous) => {
-      const next = updater(previous);
-      prefsRef.current = next;
-      dirtyRef.current = true;
-      revisionRef.current += 1;
-      try {
-        config.savePrefs(ownerUid, patientId, next);
-        window.localStorage.setItem(key, JSON.stringify({ prefs: next, updatedAt: Date.now() }));
-      } catch {
-        // Firestore retry remains available even if browser storage is full.
-      }
-      if (next.calmMode !== previous.calmMode) calmCallbackRef.current?.(next.calmMode);
-      return next;
-    });
+    const previous = prefsRef.current;
+    const next = updater(previous);
+    prefsRef.current = next;
+    dirtyRef.current = true;
+    revisionRef.current += 1;
+    setPrefs(next);
+    try {
+      config.savePrefs(ownerUid, patientId, next);
+      window.localStorage.setItem(key, JSON.stringify({ prefs: next, updatedAt: Date.now() }));
+    } catch {
+      // Firestore retry remains available even if browser storage is full.
+    }
+    if (next.calmMode !== previous.calmMode) calmCallbackRef.current?.(next.calmMode);
   }, [config, ownerUid, patientId, key]);
 
   useEffect(() => {
@@ -104,6 +103,8 @@ export function usePetWorldPrefs(
     dirtyRef.current = false;
     setSyncStatus('loading');
     const localPrefs = config.loadPrefs(ownerUid, patientId);
+    prefsRef.current = localPrefs;
+    setPrefs(localPrefs);
     const pending = readPending(key);
 
     void (async () => {
@@ -160,7 +161,7 @@ export function usePetWorldPrefs(
           prefsRef.current = localPrefs;
           setPrefs(localPrefs);
           hydratedRef.current = true;
-          setSyncStatus(navigator.onLine ? 'pending' : 'offline');
+          setSyncStatus('offline');
         }
       }
     })();
