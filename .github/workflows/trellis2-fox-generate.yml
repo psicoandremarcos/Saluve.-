@@ -1,0 +1,135 @@
+name: TRELLIS.2 - gerar Raposa 3D
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate-fox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Baixar imagem oficial da Raposa
+        run: |
+          mkdir -p input output
+          curl -fL --retry 3 \
+            "https://raw.githubusercontent.com/psicoandremarcos/Saluve.-/feat/trellis2-fox-generation/public/assets/mascots/raposa_exploradora.png" \
+            -o input/raposa_exploradora.png
+          file input/raposa_exploradora.png
+          test -s input/raposa_exploradora.png
+
+      - name: Gerar modelo 3D no TRELLIS.2
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python - <<'PY'
+          import json, os, time, urllib.request, urllib.error, pathlib, sys
+          base = "https://microsoft-trellis-2.hf.space"
+          token = os.environ.get("HF_TOKEN", "")
+          if not token:
+              raise SystemExit("HF_TOKEN não configurado.")
+          headers = {
+              "X-HF-Authorization": f"Bearer {token}",
+              "User-Agent": "Saluve-TRELLIS-automation",
+          }
+
+          def request(url, data=None, extra_headers=None, timeout=180):
+              h = dict(headers)
+              if extra_headers:
+                  h.update(extra_headers)
+              body = None if data is None else json.dumps(data).encode()
+              req = urllib.request.Request(url, data=body, headers=h, method="GET" if data is None else "POST")
+              with urllib.request.urlopen(req, timeout=timeout) as resp:
+                  return resp.read()
+
+          image_url = "https://raw.githubusercontent.com/psicoandremarcos/Saluve.-/feat/trellis2-fox-generation/public/assets/mascots/raposa_exploradora.png"
+          image = {
+              "path": image_url,
+              "url": image_url,
+              "orig_name": "raposa_exploradora.png",
+              "mime_type": "image/png",
+              "meta": {"_type": "gradio.FileData"},
+          }
+          # Parâmetros conforme o esquema publicado pelo próprio Space TRELLIS.2.
+          data = [
+              image, 0, "1024",
+              7.5, 0.7, 12, 5.0,
+              7.5, 0.5, 12, 3.0,
+              1.0, 0.0, 12, 3.0,
+              300000, 2048
+          ]
+          print("Enviando imagem da Raposa ao endpoint oficial generate_glb...")
+          payload = request(base + "/gradio_api/call/generate_glb", {"data": data})
+          started = json.loads(payload.decode())
+          event_id = started.get("event_id")
+          if not event_id:
+              raise SystemExit("TRELLIS.2 não retornou event_id: " + payload.decode()[:2000])
+          print("Geração iniciada. Aguardando processamento; event_id recebido.")
+          url = base + "/gradio_api/call/generate_glb/" + event_id
+          req = urllib.request.Request(url, headers=headers)
+          result = None
+          deadline = time.time() + 75 * 60
+          with urllib.request.urlopen(req, timeout=deadline-time.time()) as response:
+              for raw_line in response:
+                  line = raw_line.decode("utf-8", "replace").strip()
+                  if not line.startswith("data:"):
+                      continue
+                  chunk = line[5:].strip()
+                  if not chunk or chunk == "[DONE]":
+                      continue
+                  try:
+                      event = json.loads(chunk)
+                  except json.JSONDecodeError:
+                      continue
+                  if isinstance(event, dict) and event.get("msg") == "process_completed":
+                      if event.get("success") is False:
+                          raise SystemExit("TRELLIS.2 informou falha no processamento: " + chunk[:4000])
+                      result = event.get("output", {}).get("data")
+                      break
+                  if isinstance(event, dict) and event.get("msg") == "process_failed":
+                      raise SystemExit("TRELLIS.2 falhou: " + chunk[:4000])
+          if not result:
+              raise SystemExit("A geração terminou sem resultado GLB reconhecível.")
+          print("Resultado recebido; identificando arquivo GLB...")
+          def find_file(obj):
+              if isinstance(obj, dict):
+                  if str(obj.get("orig_name", "")).lower().endswith(".glb") or str(obj.get("path", "")).lower().endswith(".glb") or str(obj.get("url", "")).lower().endswith(".glb"):
+                      return obj
+                  for v in obj.values():
+                      found = find_file(v)
+                      if found: return found
+              elif isinstance(obj, list):
+                  for v in obj:
+                      found = find_file(v)
+                      if found: return found
+              return None
+          item = find_file(result)
+          if not item:
+              print(json.dumps(result, ensure_ascii=False)[:8000])
+              raise SystemExit("A resposta não contém um arquivo .glb.")
+          file_url = item.get("url")
+          path = item.get("path")
+          if file_url and file_url.startswith("http"):
+              download_url = file_url
+          elif path:
+              download_url = base + "/gradio_api/file=" + urllib.parse.quote(path, safe="/")
+          else:
+              raise SystemExit("Arquivo GLB sem URL/path para download.")
+          req = urllib.request.Request(download_url, headers=headers)
+          with urllib.request.urlopen(req, timeout=600) as response:
+              blob = response.read()
+          if len(blob) < 1000 or not blob[:4] == b"glTF":
+              raise SystemExit(f"Arquivo baixado não parece GLB válido (bytes={len(blob)}).")
+          pathlib.Path("output/raposa_exploradora.glb").write_bytes(blob)
+          print(f"GLB salvo: {len(blob):,} bytes.")
+          PY
+
+      - name: Publicar GLB como artefato para avaliação
+        uses: actions/upload-artifact@v4
+        with:
+          name: saluve-raposa-exploradora-trellis2-glb
+          path: output/raposa_exploradora.glb
+          if-no-files-found: error
+          retention-days: 14
