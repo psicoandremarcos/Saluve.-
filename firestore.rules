@@ -561,23 +561,22 @@ service cloud.firestore {
         incoming().updatedAt == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'species', 'accessory', 'decoration', 'stage', 'xp', 'feedsCount', 'missionsCompleted', 'inventory', 'updatedAt']) &&
         (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
-      allow delete: if isValidId(patientId) && isAdmin();
+      allow delete: if isValidId(stateId) && isAdmin();
     }
 
 
     // ---------- Private persistent state for Fox and Rabbit worlds ----------
-    match /pet_world_states/{patientId} {
-      allow get: if isValidId(patientId) &&
+    match /pet_world_states/{stateId} {
+      allow get: if isValidId(stateId) &&
         (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
       allow list: if false;
-      allow create: if isValidId(patientId) && isApproved() &&
+      allow create: if isValidId(stateId) && isApproved() &&
         isValidPetWorldState(incoming()) &&
-        incoming().patientId == patientId &&
         incoming().ownerId == request.auth.uid &&
-        ownsPatient(patientId) &&
+        ownsPatient(incoming().patientId) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
-      allow update: if isValidId(patientId) && isValidPetWorldState(incoming()) &&
+      allow update: if isValidId(stateId) && isValidPetWorldState(incoming()) &&
         incoming().ownerId == existing().ownerId &&
         incoming().patientId == existing().patientId &&
         incoming().species == existing().species &&
