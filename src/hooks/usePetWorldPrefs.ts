@@ -183,12 +183,45 @@ export function usePetWorldPrefs(
   }, [prefs, config, ownerUid, patientId, key, scheduleSync]);
 
   useEffect(() => {
-    const retry = () => {
-      if (dirtyRef.current) scheduleSync();
+    let active = true;
+    const retry = async () => {
+      if (dirtyRef.current) {
+        scheduleSync();
+        return;
+      }
+      try {
+        const cloud = await getPetWorldState(ownerUid, patientId, config.species);
+        if (!active || dirtyRef.current) {
+          if (active && dirtyRef.current) scheduleSync();
+          return;
+        }
+        if (cloud) {
+          const remote = mergePrefs(config, cloud.prefs);
+          prefsRef.current = remote;
+          setPrefs(remote);
+          config.savePrefs(ownerUid, patientId, remote);
+          setSyncStatus('synced');
+        } else {
+          // A previous offline read may have hidden an empty cloud document.
+          // Re-read first, then safely migrate the existing local preferences.
+          const local = config.loadPrefs(ownerUid, patientId);
+          prefsRef.current = local;
+          revisionRef.current += 1;
+          dirtyRef.current = true;
+          setPrefs(local);
+          setSyncStatus('pending');
+          scheduleSync();
+        }
+      } catch {
+        if (active) setSyncStatus('offline');
+      }
     };
     window.addEventListener('online', retry);
-    return () => window.removeEventListener('online', retry);
-  }, [scheduleSync]);
+    return () => {
+      active = false;
+      window.removeEventListener('online', retry);
+    };
+  }, [ownerUid, patientId, config, scheduleSync]);
 
   return { prefs, updatePrefs, syncStatus };
 }
