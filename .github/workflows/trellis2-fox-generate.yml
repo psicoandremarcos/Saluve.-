@@ -1,4 +1,4 @@
-name: TRELLIS.2 - gerar Raposa 3D
+name: TRELLIS.2 - diagnosticar imagem da Raposa
 
 on:
   push:
@@ -10,183 +10,92 @@ permissions:
   contents: read
 
 jobs:
-  generate-fox:
+  diagnose-image:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
     steps:
-      - name: Baixar imagem oficial da Raposa
+      - name: Preparar ambiente e baixar imagem original
         run: |
+          python -m pip install --quiet pillow
           mkdir -p input output
-          curl -fL --retry 3 \
-            "https://raw.githubusercontent.com/psicoandremarcos/Saluve.-/feat/trellis2-fox-generation/public/assets/mascots/raposa_exploradora.png" \
-            -o input/raposa_exploradora.png
-          file input/raposa_exploradora.png
-          test -s input/raposa_exploradora.png
+          curl -fL --retry 3 "https://raw.githubusercontent.com/psicoandremarcos/Saluve.-/feat/trellis2-fox-generation/public/assets/mascots/raposa_exploradora.png" -o input/raposa_original.png
 
-      - name: Enviar imagem e gerar modelo 3D no TRELLIS.2
+      - name: Analisar transparência e executar pré-processamento oficial
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           python - <<'PY'
-          import json, os, pathlib, urllib.request, urllib.parse, uuid, mimetypes
+          import os, json, uuid, pathlib, urllib.request, urllib.parse
+          from PIL import Image
+          import numpy as np
+
+          src = pathlib.Path("input/raposa_original.png")
+          im = Image.open(src).convert("RGBA")
+          a = np.asarray(im)[:, :, 3]
+          ys, xs = np.where(a > 8)
+          print("ORIGINAL:", im.size, "alpha_min/max:", int(a.min()), int(a.max()),
+                "pixels_visiveis:", int((a > 8).sum()), "bbox_alpha:",
+                [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())] if len(xs) else None)
+          im.save("output/raposa_original.png")
 
           base = "https://microsoft-trellis-2.hf.space"
-          token = os.environ.get("HF_TOKEN", "")
-          if not token:
-              raise SystemExit("HF_TOKEN não configurado.")
-
-          headers = {
-              "X-HF-Authorization": f"Bearer {token}",
-              "User-Agent": "Saluve-TRELLIS-automation",
-          }
-
-          # Primeiro, enviar o arquivo pelo endpoint oficial de upload do Gradio.
-          image_path = pathlib.Path("input/raposa_exploradora.png")
+          token = os.environ["HF_TOKEN"]
+          headers = {"X-HF-Authorization": "Bearer " + token, "User-Agent": "Saluve-image-diagnostic"}
           boundary = "----SaluveUpload" + uuid.uuid4().hex
-          body = (
-              f"--{boundary}\r\n"
-              'Content-Disposition: form-data; name="files"; filename="raposa_exploradora.png"\r\n'
-              "Content-Type: image/png\r\n\r\n"
-          ).encode() + image_path.read_bytes() + f"\r\n--{boundary}--\r\n".encode()
+          body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"files\"; filename=\"raposa_original.png\"\r\nContent-Type: image/png\r\n\r\n".encode()
+                  + src.read_bytes() + f"\r\n--{boundary}--\r\n".encode())
+          uh = dict(headers); uh["Content-Type"] = f"multipart/form-data; boundary={boundary}"
+          req = urllib.request.Request(base + "/gradio_api/upload", data=body, headers=uh, method="POST")
+          with urllib.request.urlopen(req, timeout=300) as r:
+              uploaded = json.loads(r.read().decode())
+          image = {"path": uploaded[0], "orig_name": "raposa_original.png", "mime_type": "image/png", "meta": {"_type": "gradio.FileData"}}
 
-          upload_headers = dict(headers)
-          upload_headers["Content-Type"] = f"multipart/form-data; boundary={boundary}"
-          upload_req = urllib.request.Request(
-              base + "/gradio_api/upload", data=body, headers=upload_headers, method="POST"
-          )
-          with urllib.request.urlopen(upload_req, timeout=300) as response:
-              uploaded = json.loads(response.read().decode("utf-8"))
-
-          if not isinstance(uploaded, list) or not uploaded:
-              raise SystemExit("Upload do Gradio não retornou o caminho do arquivo: " + str(uploaded)[:2000])
-
-          uploaded_path = uploaded[0]
-          print("Imagem enviada ao armazenamento temporário do Gradio.")
-
-          image = {
-              "path": uploaded_path,
-              "orig_name": "raposa_exploradora.png",
-              "mime_type": "image/png",
-              "meta": {"_type": "gradio.FileData"},
-          }
-
-          def post_json(url, payload, timeout=300):
-              req_headers = dict(headers)
-              req_headers["Content-Type"] = "application/json"
-              req = urllib.request.Request(
-                  url, data=json.dumps(payload).encode("utf-8"),
-                  headers=req_headers, method="POST"
-              )
-              with urllib.request.urlopen(req, timeout=timeout) as response:
-                  return response.read()
-
-          def call_gradio(api_name, api_data, timeout=75 * 60):
-              started_raw = post_json(base + "/gradio_api/call/" + api_name, {"data": api_data})
-              started = json.loads(started_raw.decode("utf-8"))
-              call_id = started.get("event_id")
-              if not call_id:
-                  raise SystemExit("Gradio não retornou event_id em " + api_name + ": " + started_raw.decode()[:3000])
-              url = base + "/gradio_api/call/" + api_name + "/" + urllib.parse.quote(call_id, safe="")
-              req = urllib.request.Request(url, headers=headers)
-              current_event = None
-              with urllib.request.urlopen(req, timeout=timeout) as response:
-                  for raw_line in response:
-                      line = raw_line.decode("utf-8", "replace").strip()
-                      if line.startswith("event:"):
-                          current_event = line[6:].strip()
-                      elif line.startswith("data:"):
-                          chunk = line[5:].strip()
-                          if not chunk or chunk == "[DONE]":
-                              continue
-                          payload = json.loads(chunk)
-                          if current_event == "complete":
-                              return payload
-                          if current_event == "error":
-                              raise SystemExit("Gradio erro em " + api_name + ": " + chunk[:5000])
-              raise SystemExit("Gradio encerrou sem evento complete em " + api_name)
-
-          def find_filedata(obj):
-              if isinstance(obj, dict):
-                  if obj.get("path") and (obj.get("meta", {}).get("_type") == "gradio.FileData" or obj.get("orig_name") or obj.get("url")):
-                      return obj
-                  for value in obj.values():
-                      found = find_filedata(value)
-                      if found:
-                          return found
-              elif isinstance(obj, list):
-                  for value in obj:
-                      found = find_filedata(value)
-                      if found:
-                          return found
+          ph = dict(headers); ph["Content-Type"] = "application/json"
+          req = urllib.request.Request(base + "/gradio_api/call/preprocess_image",
+              data=json.dumps({"data": [image]}).encode(), headers=ph, method="POST")
+          with urllib.request.urlopen(req, timeout=300) as r:
+              started = json.loads(r.read().decode())
+          event_id = started["event_id"]
+          url = base + "/gradio_api/call/preprocess_image/" + urllib.parse.quote(event_id, safe="")
+          current = None; result = None
+          with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=600) as r:
+              for raw in r:
+                  line = raw.decode("utf-8", "replace").strip()
+                  if line.startswith("event:"): current = line[6:].strip()
+                  elif line.startswith("data:") and current == "complete":
+                      result = json.loads(line[5:].strip()); break
+                  elif line.startswith("data:") and current == "error":
+                      raise RuntimeError(line[5:].strip())
+          def find_file(x):
+              if isinstance(x, dict):
+                  if x.get("path") and (x.get("url") or x.get("orig_name")): return x
+                  for v in x.values():
+                      z = find_file(v)
+                      if z: return z
+              if isinstance(x, list):
+                  for v in x:
+                      z = find_file(v)
+                      if z: return z
               return None
-
-          # O site oficial preprocessa a imagem no evento de upload antes da geração.
-          # Como estamos chamando a API diretamente, precisamos executar essa etapa também.
-          print("Executando preprocess_image oficial do TRELLIS.2...")
-          preprocessed_result = call_gradio("preprocess_image", [image], timeout=600)
-          image = find_filedata(preprocessed_result)
-          if not image:
-              raise SystemExit("preprocess_image não retornou uma imagem FileData: " + json.dumps(preprocessed_result, ensure_ascii=False)[:5000])
-          print("Pré-processamento oficial concluído; imagem preparada para reconstrução 3D.")
-
-          data = [
-              image, 0, "1024",
-              7.5, 0.7, 12, 5.0,
-              7.5, 0.5, 12, 3.0,
-              1.0, 0.0, 12, 3.0,
-              300000, 2048
-          ]
-
-          print("Iniciando geração pelo endpoint oficial generate_glb...")
-          print("Geração iniciada. Aguardando processamento do modelo...")
-          result = call_gradio("generate_glb", data, timeout=75 * 60)
-          print("RESULTADO DO EVENTO complete:", json.dumps(result, ensure_ascii=False)[:12000])
-
-          def find_glb(obj):
-              if isinstance(obj, dict):
-                  values = [str(obj.get(k, "")).lower() for k in ("orig_name", "path", "url")]
-                  if any(v.endswith(".glb") or ".glb?" in v for v in values):
-                      return obj
-                  for value in obj.values():
-                      found = find_glb(value)
-                      if found:
-                          return found
-              elif isinstance(obj, list):
-                  for value in obj:
-                      found = find_glb(value)
-                      if found:
-                          return found
-              return None
-
-          item = find_glb(result)
-          if not item:
-              print("Resposta do TRELLIS.2:", json.dumps(result, ensure_ascii=False)[:8000])
-              raise SystemExit("A resposta não contém um arquivo .glb.")
-
-          file_url = item.get("url")
-          file_path = item.get("path")
-          if file_url and file_url.startswith("http"):
-              download_url = file_url
-          elif file_path:
-              download_url = base + "/gradio_api/file=" + urllib.parse.quote(file_path, safe="/")
-          else:
-              raise SystemExit("Arquivo GLB sem URL/path para download.")
-
-          download_req = urllib.request.Request(download_url, headers=headers)
-          with urllib.request.urlopen(download_req, timeout=600) as response:
-              blob = response.read()
-
-          if len(blob) < 1000 or blob[:4] != b"glTF":
-              raise SystemExit(f"Arquivo baixado não parece GLB válido (bytes={len(blob)}).")
-
-          pathlib.Path("output/raposa_exploradora.glb").write_bytes(blob)
-          print(f"GLB validado e salvo: {len(blob):,} bytes.")
+          item = find_file(result)
+          if not item: raise RuntimeError("Pré-processamento sem FileData: " + str(result)[:2000])
+          file_url = item.get("url") or (base + "/gradio_api/file=" + urllib.parse.quote(item["path"], safe="/"))
+          req = urllib.request.Request(file_url, headers=headers)
+          with urllib.request.urlopen(req, timeout=300) as r:
+              prepared = r.read()
+          pathlib.Path("output/raposa_preprocessada.png").write_bytes(prepared)
+          out = Image.open("output/raposa_preprocessada.png").convert("RGBA")
+          oa = np.asarray(out)[:, :, 3]
+          oy, ox = np.where(oa > 8)
+          print("PREPROCESSADA:", out.size, "alpha_min/max:", int(oa.min()), int(oa.max()),
+                "pixels_visiveis:", int((oa > 8).sum()), "bbox_alpha:",
+                [int(ox.min()), int(oy.min()), int(ox.max()), int(oy.max())] if len(ox) else None)
+          print("Arquivo pré-processado salvo para inspeção visual.")
           PY
 
-      - name: Publicar GLB como artefato para avaliação
+      - name: Publicar imagens de diagnóstico
         uses: actions/upload-artifact@v4
         with:
-          name: saluve-raposa-exploradora-trellis2-glb
-          path: output/raposa_exploradora.glb
+          name: saluve-raposa-diagnostico-imagem
+          path: output/
           if-no-files-found: error
           retention-days: 14
