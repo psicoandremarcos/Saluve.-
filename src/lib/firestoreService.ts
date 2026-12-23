@@ -659,9 +659,10 @@ export async function getPetWorldState(
   patientId: string,
   species: 'fox' | 'rabbit'
 ): Promise<PetWorldCloudState | null> {
-  const path = `pet_world_states/${patientId}`;
+  const stateId = `${patientId}__${species}`;
+  const path = `pet_world_states/${stateId}`;
   try {
-    const snapshot = await getDoc(doc(db, 'pet_world_states', patientId));
+    const snapshot = await getDoc(doc(db, 'pet_world_states', stateId));
     if (!snapshot.exists()) return null;
     const data = snapshot.data();
     if (data.ownerId !== ownerUid || data.patientId !== patientId || data.species !== species) {
@@ -684,9 +685,10 @@ export async function savePetWorldState(
   species: 'fox' | 'rabbit',
   prefs: PetLocalPrefs
 ): Promise<void> {
-  const path = `pet_world_states/${patientId}`;
+  const stateId = `${patientId}__${species}`;
+  const path = `pet_world_states/${stateId}`;
   try {
-    const ref = doc(db, 'pet_world_states', patientId);
+    const ref = doc(db, 'pet_world_states', stateId);
     await runTransaction(db, async (transaction) => {
       const current = await transaction.get(ref);
       if (current.exists()) {
