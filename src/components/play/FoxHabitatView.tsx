@@ -119,7 +119,6 @@ interface FoxHabitatViewProps {
   onFeedPet: (foodKey: FoodKey) => Promise<void>;
   onCustomize: (accessory: string, decoration: string, nextSpecies?: PetSpecies) => Promise<void>;
   onGoToIsland: () => void;
-  onCalmModeChange?: (calm: boolean) => void;
   prefs: PetLocalPrefs;
   updatePrefs: (updater: (previous: PetLocalPrefs) => PetLocalPrefs) => void;
 }
@@ -139,7 +138,6 @@ export function FoxHabitatView({
   onFeedPet,
   onCustomize,
   onGoToIsland,
-  onCalmModeChange,
   prefs,
   updatePrefs,
 }: FoxHabitatViewProps) {
