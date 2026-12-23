@@ -43,8 +43,20 @@ jobs:
           uh = dict(headers)
           uh["Content-Type"] = f"multipart/form-data; boundary={boundary}"
           req = urllib.request.Request(base + "/gradio_api/upload", data=body, headers=uh, method="POST")
-          with urllib.request.urlopen(req, timeout=300) as r:
-              uploaded = json.loads(r.read().decode())
+          last_error = None
+          for attempt in range(1, 6):
+              try:
+                  with urllib.request.urlopen(req, timeout=300) as r:
+                      uploaded = json.loads(r.read().decode())
+                  last_error = None
+                  break
+              except Exception as exc:
+                  last_error = exc
+                  print(f"Upload tentativa {attempt}/5 falhou: {exc}", flush=True)
+                  if attempt < 5:
+                      time.sleep(min(20 * attempt, 60))
+          if last_error is not None:
+              raise RuntimeError(f"Space TripoSR indisponível após 5 tentativas: {last_error}")
           if not isinstance(uploaded, list) or not uploaded:
               raise RuntimeError("Upload não retornou arquivo: " + str(uploaded)[:1000])
           image = {"path": uploaded[0], "orig_name": "raposa.png", "mime_type": "image/png", "meta": {"_type": "gradio.FileData"}}
