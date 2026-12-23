@@ -1,0 +1,184 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { PetLocalPrefs, PetWorldConfig } from '../lib/petWorldTypes';
+import { getPetWorldState, savePetWorldState } from '../lib/firestoreService';
+
+type PrefsUpdater = (updater: (previous: PetLocalPrefs) => PetLocalPrefs) => void;
+type PendingSnapshot = { prefs: PetLocalPrefs; updatedAt: number };
+
+function queueKey(ownerUid: string, patientId: string, species: string) {
+  return `saluve:pet-world-pending:${ownerUid}:${patientId}:${species}`;
+}
+
+function mergePrefs(config: PetWorldConfig, value: unknown): PetLocalPrefs {
+  const incoming = value && typeof value === 'object' ? (value as Partial<PetLocalPrefs>) : {};
+  const care = incoming.care && typeof incoming.care === 'object' ? incoming.care : {};
+  return {
+    ...config.defaultPrefs,
+    ...incoming,
+    care: { ...config.defaultPrefs.care, ...care },
+    discoveredZones: Array.isArray(incoming.discoveredZones)
+      ? incoming.discoveredZones
+      : [...config.defaultPrefs.discoveredZones],
+  } as PetLocalPrefs;
+}
+
+function readPending(key: string): PendingSnapshot | null {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PendingSnapshot;
+    if (!parsed || !parsed.prefs || typeof parsed.updatedAt !== 'number') return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Cloud-first preferences with a local compatibility copy and an explicit
+ * retry queue. Local changes are never discarded when Firestore is offline.
+ */
+export function usePetWorldPrefs(
+  ownerUid: string,
+  patientId: string,
+  config: PetWorldConfig,
+  onCalmModeChange?: (calm: boolean) => void
+): { prefs: PetLocalPrefs; updatePrefs: PrefsUpdater; syncStatus: 'loading' | 'synced' | 'pending' | 'offline' } {
+  const [prefs, setPrefs] = useState<PetLocalPrefs>(() => config.loadPrefs(ownerUid, patientId));
+  const [syncStatus, setSyncStatus] = useState<'loading' | 'synced' | 'pending' | 'offline'>('loading');
+  const prefsRef = useRef(prefs);
+  const dirtyRef = useRef(false);
+  const hydratedRef = useRef(false);
+  const revisionRef = useRef(0);
+  const timerRef = useRef<number | null>(null);
+  const key = queueKey(ownerUid, patientId, config.species);
+
+  const syncNow = useCallback(async () => {
+    if (!ownerUid || !patientId || !dirtyRef.current || !hydratedRef.current) return;
+    const revision = revisionRef.current;
+    const snapshot = prefsRef.current;
+    setSyncStatus(navigator.onLine ? 'pending' : 'offline');
+    try {
+      await savePetWorldState(ownerUid, patientId, config.species, snapshot);
+      if (revision === revisionRef.current) {
+        dirtyRef.current = false;
+        try { window.localStorage.removeItem(key); } catch { /* storage may be unavailable */ }
+        setSyncStatus('synced');
+      } else {
+        setSyncStatus('pending');
+      }
+    } catch {
+      setSyncStatus(navigator.onLine ? 'pending' : 'offline');
+      // Keep the last complete snapshot in local storage for the next retry.
+    }
+  }, [ownerUid, patientId, config.species, key]);
+
+  const scheduleSync = useCallback(() => {
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => { void syncNow(); }, 900);
+  }, [syncNow]);
+
+  const updatePrefs = useCallback<PrefsUpdater>((updater) => {
+    setPrefs((previous) => {
+      const next = updater(previous);
+      prefsRef.current = next;
+      dirtyRef.current = true;
+      revisionRef.current += 1;
+      try {
+        config.savePrefs(ownerUid, patientId, next);
+        window.localStorage.setItem(key, JSON.stringify({ prefs: next, updatedAt: Date.now() }));
+      } catch {
+        // Firestore retry remains available even if browser storage is full.
+      }
+      if (next.calmMode !== previous.calmMode) onCalmModeChange?.(next.calmMode);
+      return next;
+    });
+  }, [config, ownerUid, patientId, key, onCalmModeChange]);
+
+  useEffect(() => {
+    let active = true;
+    hydratedRef.current = false;
+    dirtyRef.current = false;
+    setSyncStatus('loading');
+    const localPrefs = config.loadPrefs(ownerUid, patientId);
+    const pending = readPending(key);
+
+    void (async () => {
+      try {
+        const cloud = await getPetWorldState(ownerUid, patientId, config.species);
+        if (!active) return;
+        if (pending) {
+          const recovered = mergePrefs(config, pending.prefs);
+          prefsRef.current = recovered;
+          revisionRef.current += 1;
+          dirtyRef.current = true;
+          setPrefs(recovered);
+          hydratedRef.current = true;
+          setSyncStatus('pending');
+          scheduleSync();
+        } else if (cloud) {
+          const remote = mergePrefs(config, cloud.prefs);
+          prefsRef.current = remote;
+          setPrefs(remote);
+          config.savePrefs(ownerUid, patientId, remote);
+          hydratedRef.current = true;
+          setSyncStatus('synced');
+        } else {
+          // First cloud save migrates the existing per-species localStorage data.
+          prefsRef.current = localPrefs;
+          setPrefs(localPrefs);
+          revisionRef.current += 1;
+          dirtyRef.current = true;
+          hydratedRef.current = true;
+          setSyncStatus('pending');
+          scheduleSync();
+        }
+        onCalmModeChange?.(prefsRef.current.calmMode);
+      } catch {
+        if (!active) return;
+        // A failed read is not treated as an empty cloud document: never overwrite
+        // unknown remote data. Only a previously queued local snapshot may retry.
+        if (pending) {
+          const recovered = mergePrefs(config, pending.prefs);
+          prefsRef.current = recovered;
+          setPrefs(recovered);
+          dirtyRef.current = true;
+          hydratedRef.current = true;
+          setSyncStatus('offline');
+          if (navigator.onLine) scheduleSync();
+        } else {
+          prefsRef.current = localPrefs;
+          setPrefs(localPrefs);
+          hydratedRef.current = true;
+          setSyncStatus(navigator.onLine ? 'pending' : 'offline');
+        }
+      }
+    })();
+
+    return () => {
+      active = false;
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, [ownerUid, patientId, config, key, scheduleSync, onCalmModeChange]);
+
+  useEffect(() => {
+    if (!hydratedRef.current || !dirtyRef.current) return;
+    try {
+      config.savePrefs(ownerUid, patientId, prefs);
+      window.localStorage.setItem(key, JSON.stringify({ prefs, updatedAt: Date.now() }));
+    } catch {
+      // Keep in-memory state; a later successful network save will clear the queue.
+    }
+    scheduleSync();
+  }, [prefs, config, ownerUid, patientId, key, scheduleSync]);
+
+  useEffect(() => {
+    const retry = () => {
+      if (dirtyRef.current) scheduleSync();
+    };
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [scheduleSync]);
+
+  return { prefs, updatePrefs, syncStatus };
+}
