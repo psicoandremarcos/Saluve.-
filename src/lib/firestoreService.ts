@@ -3,6 +3,8 @@ import {
   deleteDoc,
   doc,
   getDocs,
+  getDoc,
+  runTransaction,
   limit,
   query,
   serverTimestamp,
@@ -16,6 +18,7 @@ import {
   handleFirestoreError,
   OperationType,
 } from './firebase';
+import type { PetLocalPrefs } from './petWorldTypes';
 import type {
   AbaProgram,
   AbaSession,
@@ -641,3 +644,69 @@ export async function saveLibraryItem(
 }
 
 export type { PetFeedLog };
+
+
+// ---------- Saluve Play: private cloud state for the Fox and Rabbit worlds ----------
+export interface PetWorldCloudState {
+  ownerId: string;
+  patientId: string;
+  species: 'fox' | 'rabbit';
+  prefs: PetLocalPrefs;
+}
+
+export async function getPetWorldState(
+  ownerUid: string,
+  patientId: string,
+  species: 'fox' | 'rabbit'
+): Promise<PetWorldCloudState | null> {
+  const path = `pet_world_states/${patientId}`;
+  try {
+    const snapshot = await getDoc(doc(db, 'pet_world_states', patientId));
+    if (!snapshot.exists()) return null;
+    const data = snapshot.data();
+    if (data.ownerId !== ownerUid || data.patientId !== patientId || data.species !== species) {
+      throw new Error('Pet world state ownership or species mismatch.');
+    }
+    return {
+      ownerId: data.ownerId as string,
+      patientId: data.patientId as string,
+      species: data.species as 'fox' | 'rabbit',
+      prefs: data.prefs as PetLocalPrefs,
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, path);
+  }
+}
+
+export async function savePetWorldState(
+  ownerUid: string,
+  patientId: string,
+  species: 'fox' | 'rabbit',
+  prefs: PetLocalPrefs
+): Promise<void> {
+  const path = `pet_world_states/${patientId}`;
+  try {
+    const ref = doc(db, 'pet_world_states', patientId);
+    await runTransaction(db, async (transaction) => {
+      const current = await transaction.get(ref);
+      if (current.exists()) {
+        const data = current.data();
+        if (data.ownerId !== ownerUid || data.patientId !== patientId || data.species !== species) {
+          throw new Error('Pet world state ownership or species mismatch.');
+        }
+        transaction.update(ref, { prefs, updatedAt: serverTimestamp() });
+      } else {
+        transaction.set(ref, {
+          ownerId: ownerUid,
+          patientId,
+          species,
+          prefs,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
