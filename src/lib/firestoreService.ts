@@ -713,7 +713,7 @@ function mergePetWorldPrefs(
       continue;
     }
     if (JSON.stringify(local[key]) !== JSON.stringify(base[key])) {
-      (merged as Record<string, unknown>)[key] = local[key];
+      (merged as unknown as Record<string, unknown>)[key] = local[key];
     }
   }
   return merged;
