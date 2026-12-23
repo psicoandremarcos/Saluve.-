@@ -112,7 +112,6 @@ function ToyIcon({ toy, className = 'w-4 h-4' }: { toy: PetToyId; className?: st
 type DockTab = 'care' | 'play' | 'moves' | 'customize' | 'achievements';
 
 interface FoxHabitatViewProps {
-  ownerUid: string;
   pet: SaluvePet;
   currentAccessory: string;
   config?: PetWorldConfig;
@@ -131,7 +130,6 @@ const DECOR_TINTS: Record<string, string> = {
 };
 
 export function FoxHabitatView({
-  ownerUid,
   pet,
   currentAccessory,
   config = FOX_WORLD_CONFIG,
