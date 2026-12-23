@@ -457,6 +457,7 @@ service cloud.firestore {
       allow create: if isValidId(anamnesisId) && isApproved() &&
         isValidAnamnesis(incoming()) &&
         incoming().ownerId == request.auth.uid &&
+        stateId == incoming().patientId + '__' + incoming().species &&
         ownsPatient(incoming().patientId) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
@@ -568,7 +569,7 @@ service cloud.firestore {
     // ---------- Private persistent state for Fox and Rabbit worlds ----------
     match /pet_world_states/{stateId} {
       allow get: if isValidId(stateId) && isApproved() &&
-        (resource == null || existing().ownerId == request.auth.uid);
+        (!exists(/databases/$(database)/documents/pet_world_states/$(stateId)) || isAdmin() || existing().ownerId == request.auth.uid);
       allow list: if false;
       allow create: if isValidId(stateId) && isApproved() &&
         isValidPetWorldState(incoming()) &&
@@ -580,6 +581,7 @@ service cloud.firestore {
         incoming().ownerId == existing().ownerId &&
         incoming().patientId == existing().patientId &&
         incoming().species == existing().species &&
+        stateId == incoming().patientId + '__' + incoming().species &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly(['prefs', 'updatedAt']) &&
