@@ -70,14 +70,6 @@ jobs:
               "meta": {"_type": "gradio.FileData"},
           }
 
-          data = [
-              image, 0, "1024",
-              7.5, 0.7, 12, 5.0,
-              7.5, 0.5, 12, 3.0,
-              1.0, 0.0, 12, 3.0,
-              300000, 2048
-          ]
-
           def post_json(url, payload, timeout=300):
               req_headers = dict(headers)
               req_headers["Content-Type"] = "application/json"
@@ -88,65 +80,67 @@ jobs:
               with urllib.request.urlopen(req, timeout=timeout) as response:
                   return response.read()
 
+          def call_gradio(api_name, api_data, timeout=75 * 60):
+              started_raw = post_json(base + "/gradio_api/call/" + api_name, {"data": api_data})
+              started = json.loads(started_raw.decode("utf-8"))
+              call_id = started.get("event_id")
+              if not call_id:
+                  raise SystemExit("Gradio não retornou event_id em " + api_name + ": " + started_raw.decode()[:3000])
+              url = base + "/gradio_api/call/" + api_name + "/" + urllib.parse.quote(call_id, safe="")
+              req = urllib.request.Request(url, headers=headers)
+              current_event = None
+              with urllib.request.urlopen(req, timeout=timeout) as response:
+                  for raw_line in response:
+                      line = raw_line.decode("utf-8", "replace").strip()
+                      if line.startswith("event:"):
+                          current_event = line[6:].strip()
+                      elif line.startswith("data:"):
+                          chunk = line[5:].strip()
+                          if not chunk or chunk == "[DONE]":
+                              continue
+                          payload = json.loads(chunk)
+                          if current_event == "complete":
+                              return payload
+                          if current_event == "error":
+                              raise SystemExit("Gradio erro em " + api_name + ": " + chunk[:5000])
+              raise SystemExit("Gradio encerrou sem evento complete em " + api_name)
+
+          def find_filedata(obj):
+              if isinstance(obj, dict):
+                  if obj.get("path") and (obj.get("meta", {}).get("_type") == "gradio.FileData" or obj.get("orig_name") or obj.get("url")):
+                      return obj
+                  for value in obj.values():
+                      found = find_filedata(value)
+                      if found:
+                          return found
+              elif isinstance(obj, list):
+                  for value in obj:
+                      found = find_filedata(value)
+                      if found:
+                          return found
+              return None
+
+          # O site oficial preprocessa a imagem no evento de upload antes da geração.
+          # Como estamos chamando a API diretamente, precisamos executar essa etapa também.
+          print("Executando preprocess_image oficial do TRELLIS.2...")
+          preprocessed_result = call_gradio("preprocess_image", [image], timeout=600)
+          image = find_filedata(preprocessed_result)
+          if not image:
+              raise SystemExit("preprocess_image não retornou uma imagem FileData: " + json.dumps(preprocessed_result, ensure_ascii=False)[:5000])
+          print("Pré-processamento oficial concluído; imagem preparada para reconstrução 3D.")
+
+          data = [
+              image, 0, "1024",
+              7.5, 0.7, 12, 5.0,
+              7.5, 0.5, 12, 3.0,
+              1.0, 0.0, 12, 3.0,
+              300000, 2048
+          ]
+
           print("Iniciando geração pelo endpoint oficial generate_glb...")
-          try:
-              started_raw = post_json(base + "/gradio_api/call/generate_glb", {"data": data})
-          except urllib.error.HTTPError as exc:
-              details = exc.read().decode("utf-8", "replace")
-              raise SystemExit(f"Falha ao iniciar geração (HTTP {exc.code}): {details[:5000]}")
-
-          started = json.loads(started_raw.decode("utf-8"))
-          event_id = started.get("event_id")
-          if not event_id:
-              raise SystemExit("TRELLIS.2 não retornou event_id: " + started_raw.decode()[:3000])
-
           print("Geração iniciada. Aguardando processamento do modelo...")
-          event_url = base + "/gradio_api/call/generate_glb/" + urllib.parse.quote(event_id, safe="")
-          event_req = urllib.request.Request(event_url, headers=headers)
-          result = None
-          sse_event = None
-
-          with urllib.request.urlopen(event_req, timeout=75 * 60) as response:
-              for raw_line in response:
-                  line = raw_line.decode("utf-8", "replace").strip()
-                  print("SSE RAW:", line[:12000])
-                  if line.startswith("event:"):
-                      sse_event = line[6:].strip()
-                      continue
-                  if not line.startswith("data:"):
-                      continue
-                  chunk = line[5:].strip()
-                  if not chunk or chunk == "[DONE]":
-                      continue
-                  try:
-                      payload = json.loads(chunk)
-                  except json.JSONDecodeError:
-                      print("SSE DATA NÃO JSON:", chunk[:12000])
-                      continue
-                  print("SSE EVENT:", json.dumps(payload, ensure_ascii=False)[:12000])
-
-                  # A API atual do Gradio envia o arquivo em "event: complete",
-                  # com o conteúdo diretamente em data: [...], não em msg=process_completed.
-                  if sse_event == "complete":
-                      result = payload
-                      print("RESULTADO DO EVENTO complete:", json.dumps(result, ensure_ascii=False)[:12000])
-                      break
-
-                  # Compatibilidade com versões/rotas que usam process_completed.
-                  if isinstance(payload, dict) and payload.get("msg") == "process_completed":
-                      if payload.get("success") is False:
-                          raise SystemExit("TRELLIS.2 informou falha: " + chunk[:5000])
-                      output = payload.get("output")
-                      result = output.get("data") if isinstance(output, dict) and "data" in output else output
-                      print("RESULTADO process_completed:", json.dumps(result, ensure_ascii=False)[:12000])
-                      break
-                  if isinstance(payload, dict) and payload.get("msg") == "process_failed":
-                      raise SystemExit("TRELLIS.2 falhou: " + chunk[:5000])
-                  if sse_event == "error":
-                      raise SystemExit("TRELLIS.2 retornou evento de erro: " + chunk[:5000])
-
-          if result is None:
-              raise SystemExit("A geração terminou sem resultado GLB reconhecível.")
+          result = call_gradio("generate_glb", data, timeout=75 * 60)
+          print("RESULTADO DO EVENTO complete:", json.dumps(result, ensure_ascii=False)[:12000])
 
           def find_glb(obj):
               if isinstance(obj, dict):
