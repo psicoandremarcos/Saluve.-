@@ -82,7 +82,6 @@ export function usePetWorldPrefs(
           }));
         } catch { /* keep the latest in-memory snapshot */ }
         setSyncStatus('pending');
-        scheduleSync();
       }
     } catch {
       setSyncStatus(navigator.onLine ? 'pending' : 'offline');
@@ -169,6 +168,7 @@ export function usePetWorldPrefs(
         // unknown remote data. Only a previously queued local snapshot may retry.
         if (pending) {
           const recovered = mergePrefs(config, pending.prefs);
+          baselineRef.current = mergePrefs(config, pending.basePrefs ?? config.defaultPrefs);
           prefsRef.current = recovered;
           setPrefs(recovered);
           dirtyRef.current = true;
