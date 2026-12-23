@@ -66,6 +66,7 @@ import type {
   PetWorldConfig,
 } from '../../lib/petWorldTypes';
 import { ArticulatedMascot } from '../mascots/ArticulatedMascot';
+import { Fox3DPrototype } from './Fox3DPrototype';
 import type { ArticulatedAction, FoxHitZone } from '../mascots/rigManifests';
 import { FoxCareOverlay, type BathStep } from './FoxCareOverlay';
 import { FoxHabitatView } from './FoxHabitatView';
@@ -186,6 +187,7 @@ export function FoxPetHome({
   const bedSleepPos = bedroomDef.bedSleepPos || { x: 24.5, y: 73.5, scale: 0.78 };
 
   const [prefs, setPrefs] = useState<PetLocalPrefs>(() => config.loadPrefs(ownerUid, pet.patientId));
+  const [show3DPreview, setShow3DPreview] = useState(false);
   const [room, setRoom] = useState<PetRoomId>(() => prefs.lastRoom || 'playroom');
   const [foxAction, setFoxAction] = useState<ArticulatedAction>(
     prefs.isSleeping ? 'sleep' : 'idle'
@@ -965,6 +967,17 @@ export function FoxPetHome({
           </div>
         )}
 
+        {!isRabbit && (
+          <button
+            type="button"
+            onClick={() => setShow3DPreview((value) => !value)}
+            className="absolute right-3 top-3 z-30 rounded-xl border border-white/80 bg-white/95 px-3 py-2 text-[11px] font-bold text-[#24563A] shadow-md"
+            aria-pressed={show3DPreview}
+          >
+            {show3DPreview ? 'Ver mascote original' : 'Testar prévia 3D'}
+          </button>
+        )}
+
         {/* CENTERPIECE: ARTICULATED MASCOT ANCHORED AT EXACT PAW BASELINE */}
         <div
           ref={foxWrapRef}
@@ -978,6 +991,14 @@ export function FoxPetHome({
             transform: `translate(-${anchorXPct}, -${anchorYPct}) scale(${activeFoxScale})`,
           }}
         >
+          {show3DPreview && !isRabbit && careMode === 'none' ? (
+            <Fox3DPrototype
+              name={pet.name}
+              mood={foxAction}
+              accessory={currentAccessory}
+              onTap={() => handleZoneTap('head', 'call', `Oi! Adoro estar com você em ${activeRoomDef.label}!`)}
+            />
+          ) : (
           <ArticulatedMascot
             mascotId={config.species}
             image={config.mascotImage}
@@ -1072,6 +1093,7 @@ export function FoxPetHome({
               ) : null
             }
           />
+          )}
         </div>
 
         {/* Tiny gentle hint in bottom center */}
