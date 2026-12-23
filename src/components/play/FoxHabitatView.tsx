@@ -120,6 +120,8 @@ interface FoxHabitatViewProps {
   onCustomize: (accessory: string, decoration: string, nextSpecies?: PetSpecies) => Promise<void>;
   onGoToIsland: () => void;
   onCalmModeChange?: (calm: boolean) => void;
+  prefs: PetLocalPrefs;
+  updatePrefs: (updater: (previous: PetLocalPrefs) => PetLocalPrefs) => void;
 }
 
 const DECOR_TINTS: Record<string, string> = {
@@ -138,6 +140,8 @@ export function FoxHabitatView({
   onCustomize,
   onGoToIsland,
   onCalmModeChange,
+  prefs,
+  updatePrefs,
 }: FoxHabitatViewProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const moveTimerRef = useRef<number | null>(null);
@@ -148,7 +152,6 @@ export function FoxHabitatView({
   const defaultZone =
     config.habitatZones.find((z) => z.id === config.trailZoneId) || config.habitatZones[0];
 
-  const [prefs, setPrefs] = useState<PetLocalPrefs>(() => config.loadPrefs(ownerUid, pet.patientId));
   const [activeTab, setActiveTab] = useState<DockTab>('care');
   const [activeZone, setActiveZone] = useState<HabitatZoneId>(defaultZone.id);
   const [foxPos, setFoxPos] = useState<{ x: number; y: number; scale: number; facing: 'left' | 'right' }>({
@@ -173,13 +176,6 @@ export function FoxHabitatView({
     foxAudio.setSpecies(isRabbit ? 'rabbit' : 'fox');
   }, [isRabbit]);
 
-  // Sync prefs when patient or config changes
-  useEffect(() => {
-    const loaded = config.loadPrefs(ownerUid, pet.patientId);
-    setPrefs(loaded);
-    onCalmModeChange?.(loaded.calmMode);
-  }, [config, ownerUid, pet.patientId, onCalmModeChange]);
-
   // Keep audio engine synchronized
   useEffect(() => {
     foxAudio.configure({
@@ -200,18 +196,6 @@ export function FoxHabitatView({
       if (speechTimerRef.current) window.clearTimeout(speechTimerRef.current);
     };
   }, []);
-
-  const updatePrefs = useCallback(
-    (updater: (prev: PetLocalPrefs) => PetLocalPrefs) => {
-      setPrefs((prev) => {
-        const next = updater(prev);
-        config.savePrefs(ownerUid, pet.patientId, next);
-        if (next.calmMode !== prev.calmMode) onCalmModeChange?.(next.calmMode);
-        return next;
-      });
-    },
-    [config, ownerUid, pet.patientId, onCalmModeChange]
-  );
 
   const say = useCallback((msg: string, ms = 3600) => {
     if (speechTimerRef.current) window.clearTimeout(speechTimerRef.current);
