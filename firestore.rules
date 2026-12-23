@@ -457,7 +457,6 @@ service cloud.firestore {
       allow create: if isValidId(anamnesisId) && isApproved() &&
         isValidAnamnesis(incoming()) &&
         incoming().ownerId == request.auth.uid &&
-        stateId == incoming().patientId + '__' + incoming().species &&
         ownsPatient(incoming().patientId) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
@@ -562,7 +561,7 @@ service cloud.firestore {
         incoming().updatedAt == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'species', 'accessory', 'decoration', 'stage', 'xp', 'feedsCount', 'missionsCompleted', 'inventory', 'updatedAt']) &&
         (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
-      allow delete: if isValidId(stateId) && isAdmin();
+      allow delete: if isValidId(patientId) && isAdmin();
     }
 
 
