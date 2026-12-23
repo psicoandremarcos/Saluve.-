@@ -223,6 +223,46 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+
+    function isValidPetWorldPrefs(p) {
+      return p is map &&
+        p.keys().hasAll(['toy', 'bed', 'gardenDecor', 'discoveredZones', 'bathsCompleted', 'playSessions', 'petsGiven', 'soundEnabled', 'ambientEnabled', 'volume', 'calmMode', 'lastRoom', 'care', 'lampOn', 'isSleeping', 'drinksGiven', 'miniGamesWon', 'napsTaken', 'closetChanges', 'roomDecor', 'rugStyle']) &&
+        p.keys().hasOnly(['toy', 'bed', 'gardenDecor', 'discoveredZones', 'bathsCompleted', 'playSessions', 'petsGiven', 'soundEnabled', 'ambientEnabled', 'volume', 'calmMode', 'lastRoom', 'care', 'lampOn', 'isSleeping', 'drinksGiven', 'miniGamesWon', 'napsTaken', 'closetChanges', 'roomDecor', 'rugStyle']) &&
+        p.toy in ['ball', 'leaf', 'stick', 'bubbles', 'plush_carrot', 'clover_ring', 'meadow_ball'] &&
+        p.bed in ['leaf_mat', 'blue_cushion', 'sun_blanket', 'star_canopy', 'clover_mat', 'chamomile_cushion', 'carrot_blanket', 'daisy_canopy'] &&
+        p.gardenDecor in ['wildflowers', 'mushroom_ring', 'paper_lanterns', 'wind_chimes', 'lavender_border', 'berry_lanterns', 'bunting_flags', 'pinwheel'] &&
+        p.discoveredZones is list && p.discoveredZones.size() <= 8 &&
+        p.bathsCompleted is number && p.bathsCompleted >= 0 && p.bathsCompleted <= 100000 &&
+        p.playSessions is number && p.playSessions >= 0 && p.playSessions <= 100000 &&
+        p.petsGiven is number && p.petsGiven >= 0 && p.petsGiven <= 100000 &&
+        p.soundEnabled is bool && p.ambientEnabled is bool &&
+        p.volume is number && p.volume >= 0 && p.volume <= 1 &&
+        p.calmMode is bool &&
+        p.lastRoom in ['bedroom', 'kitchen', 'bathroom', 'playroom', 'closet', 'habitat'] &&
+        p.care is map && p.care.keys().hasAll(['feeding', 'hygiene', 'rest', 'fun']) &&
+        p.care.keys().hasOnly(['feeding', 'hygiene', 'rest', 'fun']) &&
+        p.care.feeding is number && p.care.feeding >= 55 && p.care.feeding <= 100 &&
+        p.care.hygiene is number && p.care.hygiene >= 55 && p.care.hygiene <= 100 &&
+        p.care.rest is number && p.care.rest >= 55 && p.care.rest <= 100 &&
+        p.care.fun is number && p.care.fun >= 55 && p.care.fun <= 100 &&
+        p.lampOn is bool && p.isSleeping is bool &&
+        p.drinksGiven is number && p.drinksGiven >= 0 && p.drinksGiven <= 100000 &&
+        p.miniGamesWon is number && p.miniGamesWon >= 0 && p.miniGamesWon <= 100000 &&
+        p.napsTaken is number && p.napsTaken >= 0 && p.napsTaken <= 100000 &&
+        p.closetChanges is number && p.closetChanges >= 0 && p.closetChanges <= 100000 &&
+        p.roomDecor in ['classic', 'stars', 'leaves', 'sunset'] &&
+        p.rugStyle in ['cream', 'mint', 'sky', 'sun'];
+    }
+
+    function isValidPetWorldState(data) {
+      return data.keys().hasAll(['ownerId', 'patientId', 'species', 'prefs', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'patientId', 'species', 'prefs', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) && isValidId(data.patientId) &&
+        data.species in ['fox', 'rabbit'] &&
+        isValidPetWorldPrefs(data.prefs) &&
+        data.createdAt is timestamp && data.updatedAt is timestamp;
+    }
+
     function isValidPetFeedLog(data) {
       return data.keys().hasAll(['ownerId', 'patientId', 'foodKey', 'foodLabel', 'xpGained', 'createdAt']) &&
         data.keys().hasOnly(['ownerId', 'patientId', 'foodKey', 'foodLabel', 'xpGained', 'createdAt']) &&
@@ -520,6 +560,30 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'species', 'accessory', 'decoration', 'stage', 'xp', 'feedsCount', 'missionsCompleted', 'inventory', 'updatedAt']) &&
+        (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow delete: if isValidId(patientId) && isAdmin();
+    }
+
+
+    // ---------- Private persistent state for Fox and Rabbit worlds ----------
+    match /pet_world_states/{patientId} {
+      allow get: if isValidId(patientId) &&
+        (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow list: if false;
+      allow create: if isValidId(patientId) && isApproved() &&
+        isValidPetWorldState(incoming()) &&
+        incoming().patientId == patientId &&
+        incoming().ownerId == request.auth.uid &&
+        ownsPatient(patientId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(patientId) && isValidPetWorldState(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().patientId == existing().patientId &&
+        incoming().species == existing().species &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['prefs', 'updatedAt']) &&
         (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
       allow delete: if isValidId(patientId) && isAdmin();
     }
