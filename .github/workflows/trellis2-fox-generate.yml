@@ -1,6 +1,9 @@
 name: TRELLIS.2 - gerar Raposa 3D
 
 on:
+  push:
+    paths:
+      - '.github/workflows/trellis2-fox-generate.yml'
   workflow_dispatch:
 
 permissions:
