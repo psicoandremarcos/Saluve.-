@@ -190,8 +190,8 @@ export function Fox3DPrototype({
       tail.rotation.x = Math.sin(t * 4.2) * 0.22 * gentle;
       ears[0].rotation.z = Math.sin(t * 2.4) * 0.045 * gentle;
       ears[1].rotation.z = -Math.sin(t * 2.1) * 0.045 * gentle;
+      const currentMood = moodRef.current;
       legs.forEach((leg, index) => {
-        const currentMood = moodRef.current;
         const moving = currentMood === 'walk' || currentMood === 'run' || currentMood === 'jump' || currentMood === 'binky';
         leg.rotation.x = moving ? Math.sin(t * (currentMood === 'run' ? 10 : 6) + index * Math.PI) * 0.34 : 0;
       });
