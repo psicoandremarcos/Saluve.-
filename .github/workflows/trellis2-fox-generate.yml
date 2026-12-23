@@ -20,35 +20,53 @@ jobs:
           file input/raposa_exploradora.png
           test -s input/raposa_exploradora.png
 
-      - name: Gerar modelo 3D no TRELLIS.2
+      - name: Enviar imagem e gerar modelo 3D no TRELLIS.2
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           python - <<'PY'
-          import json, os, time, urllib.request, urllib.error, urllib.parse, pathlib, sys
+          import json, os, pathlib, urllib.request, urllib.parse, uuid, mimetypes
+
           base = "https://microsoft-trellis-2.hf.space"
           token = os.environ.get("HF_TOKEN", "")
           if not token:
               raise SystemExit("HF_TOKEN não configurado.")
+
           headers = {
               "X-HF-Authorization": f"Bearer {token}",
               "User-Agent": "Saluve-TRELLIS-automation",
           }
 
-          def request(url, data=None, timeout=180):
-              body = None if data is None else json.dumps(data).encode()
-              req = urllib.request.Request(url, data=body, headers=headers, method="GET" if data is None else "POST")
-              with urllib.request.urlopen(req, timeout=timeout) as resp:
-                  return resp.read()
+          # Primeiro, enviar o arquivo pelo endpoint oficial de upload do Gradio.
+          image_path = pathlib.Path("input/raposa_exploradora.png")
+          boundary = "----SaluveUpload" + uuid.uuid4().hex
+          body = (
+              f"--{boundary}\r\n"
+              'Content-Disposition: form-data; name="files"; filename="raposa_exploradora.png"\r\n'
+              "Content-Type: image/png\r\n\r\n"
+          ).encode() + image_path.read_bytes() + f"\r\n--{boundary}--\r\n".encode()
 
-          image_url = "https://raw.githubusercontent.com/psicoandremarcos/Saluve.-/feat/trellis2-fox-generation/public/assets/mascots/raposa_exploradora.png"
+          upload_headers = dict(headers)
+          upload_headers["Content-Type"] = f"multipart/form-data; boundary={boundary}"
+          upload_req = urllib.request.Request(
+              base + "/gradio_api/upload", data=body, headers=upload_headers, method="POST"
+          )
+          with urllib.request.urlopen(upload_req, timeout=300) as response:
+              uploaded = json.loads(response.read().decode("utf-8"))
+
+          if not isinstance(uploaded, list) or not uploaded:
+              raise SystemExit("Upload do Gradio não retornou o caminho do arquivo: " + str(uploaded)[:2000])
+
+          uploaded_path = uploaded[0]
+          print("Imagem enviada ao armazenamento temporário do Gradio.")
+
           image = {
-              "path": image_url,
-              "url": image_url,
+              "path": uploaded_path,
               "orig_name": "raposa_exploradora.png",
               "mime_type": "image/png",
               "meta": {"_type": "gradio.FileData"},
           }
+
           data = [
               image, 0, "1024",
               7.5, 0.7, 12, 5.0,
@@ -56,17 +74,35 @@ jobs:
               1.0, 0.0, 12, 3.0,
               300000, 2048
           ]
-          print("Enviando imagem da Raposa ao endpoint oficial generate_glb...")
-          payload = request(base + "/gradio_api/call/generate_glb", {"data": data})
-          started = json.loads(payload.decode())
+
+          def post_json(url, payload, timeout=300):
+              req_headers = dict(headers)
+              req_headers["Content-Type"] = "application/json"
+              req = urllib.request.Request(
+                  url, data=json.dumps(payload).encode("utf-8"),
+                  headers=req_headers, method="POST"
+              )
+              with urllib.request.urlopen(req, timeout=timeout) as response:
+                  return response.read()
+
+          print("Iniciando geração pelo endpoint oficial generate_glb...")
+          try:
+              started_raw = post_json(base + "/gradio_api/call/generate_glb", {"data": data})
+          except urllib.error.HTTPError as exc:
+              details = exc.read().decode("utf-8", "replace")
+              raise SystemExit(f"Falha ao iniciar geração (HTTP {exc.code}): {details[:5000]}")
+
+          started = json.loads(started_raw.decode("utf-8"))
           event_id = started.get("event_id")
           if not event_id:
-              raise SystemExit("TRELLIS.2 não retornou event_id: " + payload.decode()[:2000])
-          print("Geração iniciada. Aguardando processamento.")
-          url = base + "/gradio_api/call/generate_glb/" + event_id
-          req = urllib.request.Request(url, headers=headers)
+              raise SystemExit("TRELLIS.2 não retornou event_id: " + started_raw.decode()[:3000])
+
+          print("Geração iniciada. Aguardando processamento do modelo...")
+          event_url = base + "/gradio_api/call/generate_glb/" + urllib.parse.quote(event_id, safe="")
+          event_req = urllib.request.Request(event_url, headers=headers)
           result = None
-          with urllib.request.urlopen(req, timeout=75 * 60) as response:
+
+          with urllib.request.urlopen(event_req, timeout=75 * 60) as response:
               for raw_line in response:
                   line = raw_line.decode("utf-8", "replace").strip()
                   if not line.startswith("data:"):
@@ -80,43 +116,54 @@ jobs:
                       continue
                   if isinstance(event, dict) and event.get("msg") == "process_completed":
                       if event.get("success") is False:
-                          raise SystemExit("TRELLIS.2 informou falha: " + chunk[:4000])
+                          raise SystemExit("TRELLIS.2 informou falha: " + chunk[:5000])
                       result = event.get("output", {}).get("data")
                       break
                   if isinstance(event, dict) and event.get("msg") == "process_failed":
-                      raise SystemExit("TRELLIS.2 falhou: " + chunk[:4000])
+                      raise SystemExit("TRELLIS.2 falhou: " + chunk[:5000])
+
           if not result:
               raise SystemExit("A geração terminou sem resultado GLB reconhecível.")
-          def find_file(obj):
+
+          def find_glb(obj):
               if isinstance(obj, dict):
-                  if str(obj.get("orig_name", "")).lower().endswith(".glb") or str(obj.get("path", "")).lower().endswith(".glb") or str(obj.get("url", "")).lower().endswith(".glb"):
+                  values = [str(obj.get(k, "")).lower() for k in ("orig_name", "path", "url")]
+                  if any(v.endswith(".glb") or ".glb?" in v for v in values):
                       return obj
-                  for v in obj.values():
-                      found = find_file(v)
-                      if found: return found
+                  for value in obj.values():
+                      found = find_glb(value)
+                      if found:
+                          return found
               elif isinstance(obj, list):
-                  for v in obj:
-                      found = find_file(v)
-                      if found: return found
+                  for value in obj:
+                      found = find_glb(value)
+                      if found:
+                          return found
               return None
-          item = find_file(result)
+
+          item = find_glb(result)
           if not item:
-              print(json.dumps(result, ensure_ascii=False)[:8000])
+              print("Resposta do TRELLIS.2:", json.dumps(result, ensure_ascii=False)[:8000])
               raise SystemExit("A resposta não contém um arquivo .glb.")
-          file_url, path = item.get("url"), item.get("path")
+
+          file_url = item.get("url")
+          file_path = item.get("path")
           if file_url and file_url.startswith("http"):
               download_url = file_url
-          elif path:
-              download_url = base + "/gradio_api/file=" + urllib.parse.quote(path, safe="/")
+          elif file_path:
+              download_url = base + "/gradio_api/file=" + urllib.parse.quote(file_path, safe="/")
           else:
               raise SystemExit("Arquivo GLB sem URL/path para download.")
-          req = urllib.request.Request(download_url, headers=headers)
-          with urllib.request.urlopen(req, timeout=600) as response:
+
+          download_req = urllib.request.Request(download_url, headers=headers)
+          with urllib.request.urlopen(download_req, timeout=600) as response:
               blob = response.read()
+
           if len(blob) < 1000 or blob[:4] != b"glTF":
               raise SystemExit(f"Arquivo baixado não parece GLB válido (bytes={len(blob)}).")
+
           pathlib.Path("output/raposa_exploradora.glb").write_bytes(blob)
-          print(f"GLB salvo: {len(blob):,} bytes.")
+          print(f"GLB validado e salvo: {len(blob):,} bytes.")
           PY
 
       - name: Publicar GLB como artefato para avaliação
