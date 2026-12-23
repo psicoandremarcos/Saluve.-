@@ -1,0 +1,118 @@
+name: TripoSR - teste alternativo da Raposa 3D
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate-fox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Preparar imagem oficial
+        run: |
+          python -m pip install --quiet pillow
+          mkdir -p input output
+          curl -fL --retry 3 "https://raw.githubusercontent.com/psicoandremarcos/Saluve.-/feat/trellis2-fox-generation/public/assets/mascots/raposa_exploradora.png" -o input/raposa.png
+          python - <<'PY'
+          from PIL import Image
+          im = Image.open("input/raposa.png").convert("RGBA")
+          print("Imagem:", im.size, "modo:", im.mode, "alpha:", im.getchannel("A").getextrema())
+          PY
+
+      - name: Gerar malha com TripoSR oficial (MIT)
+        run: |
+          python - <<'PY'
+          import json, pathlib, urllib.request, urllib.parse, uuid, time
+
+          base = "https://stabilityai-triposr.hf.space"
+          headers = {"User-Agent": "Saluve-TripoSR-test"}
+          source = pathlib.Path("input/raposa.png")
+
+          boundary = "----SaluveUpload" + uuid.uuid4().hex
+          body = (
+              f"--{boundary}\r\n"
+              'Content-Disposition: form-data; name="files"; filename="raposa.png"\r\n'
+              "Content-Type: image/png\r\n\r\n"
+          ).encode() + source.read_bytes() + f"\r\n--{boundary}--\r\n".encode()
+          uh = dict(headers)
+          uh["Content-Type"] = f"multipart/form-data; boundary={boundary}"
+          req = urllib.request.Request(base + "/gradio_api/upload", data=body, headers=uh, method="POST")
+          with urllib.request.urlopen(req, timeout=300) as r:
+              uploaded = json.loads(r.read().decode())
+          if not isinstance(uploaded, list) or not uploaded:
+              raise RuntimeError("Upload não retornou arquivo: " + str(uploaded)[:1000])
+          image = {"path": uploaded[0], "orig_name": "raposa.png", "mime_type": "image/png", "meta": {"_type": "gradio.FileData"}}
+
+          def start(endpoint, data):
+              h = dict(headers); h["Content-Type"] = "application/json"
+              req = urllib.request.Request(base + "/gradio_api/call/" + endpoint, data=json.dumps({"data": data}).encode(), headers=h, method="POST")
+              with urllib.request.urlopen(req, timeout=300) as r:
+                  return json.loads(r.read().decode())["event_id"]
+
+          def wait(endpoint, event_id, timeout=2400):
+              url = base + "/gradio_api/call/" + endpoint + "/" + urllib.parse.quote(event_id, safe="")
+              req = urllib.request.Request(url, headers=headers)
+              current = None
+              with urllib.request.urlopen(req, timeout=timeout) as r:
+                  for raw in r:
+                      line = raw.decode("utf-8", "replace").strip()
+                      if line.startswith("event:"):
+                          current = line[6:].strip()
+                      elif line.startswith("data:"):
+                          payload = line[5:].strip()
+                          if current == "error":
+                              raise RuntimeError("Falha " + endpoint + ": " + payload[:3000])
+                          if current == "complete":
+                              return json.loads(payload)
+              raise RuntimeError("Endpoint " + endpoint + " terminou sem evento complete.")
+
+          def find_file(obj, suffix=None):
+              if isinstance(obj, dict):
+                  vals = [str(obj.get(k, "")).lower() for k in ("orig_name", "path", "url")]
+                  if any(v.split("?")[0].endswith(suffix or "") for v in vals if v):
+                      return obj
+                  for v in obj.values():
+                      found = find_file(v, suffix)
+                      if found: return found
+              elif isinstance(obj, list):
+                  for v in obj:
+                      found = find_file(v, suffix)
+                      if found: return found
+              return None
+
+          print("Pré-processando sem remover fundo: PNG já tem transparência correta.")
+          prep = wait("preprocess", start("preprocess", [image, False, 0.90]))
+          prep_file = find_file(prep, ".png")
+          if not prep_file:
+              raise RuntimeError("Pré-processamento não retornou PNG: " + str(prep)[:1500])
+          prep_url = prep_file.get("url") or (base + "/gradio_api/file=" + urllib.parse.quote(prep_file["path"], safe="/"))
+          req = urllib.request.Request(prep_url, headers=headers)
+          with urllib.request.urlopen(req, timeout=300) as r:
+              pathlib.Path("output/raposa_preprocessada.png").write_bytes(r.read())
+
+          print("Gerando malha volumétrica TripoSR, resolução 256.")
+          generated = wait("generate", start("generate", [prep_file, 256]), timeout=2400)
+          glb = find_file(generated, ".glb")
+          if not glb:
+              raise RuntimeError("TripoSR não retornou GLB: " + str(generated)[:3000])
+          glb_url = glb.get("url") or (base + "/gradio_api/file=" + urllib.parse.quote(glb["path"], safe="/"))
+          req = urllib.request.Request(glb_url, headers=headers)
+          with urllib.request.urlopen(req, timeout=600) as r:
+              blob = r.read()
+          if len(blob) < 1000 or blob[:4] != b"glTF":
+              raise RuntimeError("GLB inválido ou incompleto: " + str(len(blob)) + " bytes.")
+          pathlib.Path("output/raposa_triposr.glb").write_bytes(blob)
+          print("GLB válido:", len(blob), "bytes.")
+          print("Resultado bruto salvo; ainda precisa passar por inspeção visual e de geometria.")
+          PY
+
+      - name: Publicar resultado para inspeção (não é produção)
+        uses: actions/upload-artifact@v4
+        with:
+          name: saluve-raposa-triposr-experimental
+          path: output/
+          if-no-files-found: error
+          retention-days: 14
