@@ -1,0 +1,33 @@
+name: Gerar lockfile npm para Cloudflare
+
+on:
+  push:
+    branches:
+      - feat/fox-3d-prototype
+    paths:
+      - '.github/workflows/bootstrap-npm-lock.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  generate-lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/fox-3d-prototype
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.12.0
+      - name: Gerar package-lock.json
+        run: npm install --package-lock-only --ignore-scripts
+      - name: Salvar lockfile e remover fluxo temporário
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git rm .github/workflows/bootstrap-npm-lock.yml
+          git commit -m "Adicionar package-lock para build npm na Cloudflare"
+          git push origin HEAD:feat/fox-3d-prototype
