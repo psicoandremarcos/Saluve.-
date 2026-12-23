@@ -1,0 +1,48 @@
+name: TRELLIS.2 - verificar API da Raposa
+
+on:
+  push:
+    branches:
+      - feat/trellis2-fox-generation
+    paths:
+      - .github/workflows/trellis2-fox.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-trellis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Consultar esquema oficial do TRELLIS.2
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python - <<'PY'
+          import json, os, sys, urllib.request, urllib.error
+          token = os.environ.get("HF_TOKEN", "")
+          if not token:
+              print("ERRO: segredo HF_TOKEN não encontrado.")
+              sys.exit(1)
+          base = "https://microsoft-trellis-2.hf.space"
+          headers = {"X-HF-Authorization": f"Bearer {token}", "User-Agent": "Saluve-TRELLIS-automation"}
+          for label, path in [("AGENTS", "/agents.md"), ("INFO", "/gradio_api/info"), ("CONFIG", "/config")]:
+              req = urllib.request.Request(base + path, headers=headers)
+              try:
+                  with urllib.request.urlopen(req, timeout=60) as response:
+                      raw = response.read().decode("utf-8")
+                  print(f"\\n===== {label} =====")
+                  if label == "AGENTS":
+                      print(raw[:12000])
+                  else:
+                      try:
+                          data = json.loads(raw)
+                          print(json.dumps(data, ensure_ascii=False, indent=2)[:30000])
+                      except json.JSONDecodeError:
+                          print(raw[:30000])
+              except urllib.error.HTTPError as e:
+                  print(f"{label}: HTTP {e.code}: {e.read().decode('utf-8', 'replace')[:3000]}")
+                  sys.exit(1)
+          PY
