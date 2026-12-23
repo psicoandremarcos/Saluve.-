@@ -116,10 +116,13 @@ export function usePetWorldPrefs(
     dirtyRef.current = false;
     setSyncStatus('loading');
     const localPrefs = config.loadPrefs(ownerUid, patientId);
-    prefsRef.current = localPrefs;
-    baselineRef.current = localPrefs;
-    setPrefs(localPrefs);
     const pending = readPending(key);
+    const initialPrefs = pending ? mergePrefs(config, pending.prefs) : localPrefs;
+    prefsRef.current = initialPrefs;
+    baselineRef.current = pending
+      ? mergePrefs(config, pending.basePrefs ?? config.defaultPrefs)
+      : localPrefs;
+    setPrefs(initialPrefs);
 
     void (async () => {
       try {
