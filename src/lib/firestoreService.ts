@@ -726,8 +726,8 @@ export async function savePetWorldState(
   prefs: PetLocalPrefs,
   basePrefs: PetLocalPrefs
 ): Promise<PetLocalPrefs> {
-  const stateId = \${patientId}__\${species};
-  const path = \`pet_world_states/\${stateId}\`;
+  const stateId = patientId + '__' + species;
+  const path = 'pet_world_states/' + stateId;
   try {
     const ref = doc(db, 'pet_world_states', stateId);
     return await runTransaction(db, async (transaction) => {
