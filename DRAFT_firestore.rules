@@ -231,7 +231,7 @@ service cloud.firestore {
         p.toy in ['ball', 'leaf', 'stick', 'bubbles', 'plush_carrot', 'clover_ring', 'meadow_ball'] &&
         p.bed in ['leaf_mat', 'blue_cushion', 'sun_blanket', 'star_canopy', 'clover_mat', 'chamomile_cushion', 'carrot_blanket', 'daisy_canopy'] &&
         p.gardenDecor in ['wildflowers', 'mushroom_ring', 'paper_lanterns', 'wind_chimes', 'lavender_border', 'berry_lanterns', 'bunting_flags', 'pinwheel'] &&
-        p.discoveredZones is list && p.discoveredZones.size() <= 8 &&
+        p.discoveredZones is list && p.discoveredZones.size() <= 8 && p.discoveredZones.hasOnly(['den', 'feeding', 'trail', 'garden', 'bath', 'stream', 'play', 'obstacles']) &&
         p.bathsCompleted is number && p.bathsCompleted >= 0 && p.bathsCompleted <= 100000 &&
         p.playSessions is number && p.playSessions >= 0 && p.playSessions <= 100000 &&
         p.petsGiven is number && p.petsGiven >= 0 && p.petsGiven <= 100000 &&
@@ -567,8 +567,8 @@ service cloud.firestore {
 
     // ---------- Private persistent state for Fox and Rabbit worlds ----------
     match /pet_world_states/{stateId} {
-      allow get: if isValidId(stateId) &&
-        (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow get: if isValidId(stateId) && isApproved() &&
+        (resource == null || existing().ownerId == request.auth.uid);
       allow list: if false;
       allow create: if isValidId(stateId) && isApproved() &&
         isValidPetWorldState(incoming()) &&
