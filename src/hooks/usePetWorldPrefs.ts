@@ -44,6 +44,10 @@ export function usePetWorldPrefs(
   config: PetWorldConfig,
   onCalmModeChange?: (calm: boolean) => void
 ): { prefs: PetLocalPrefs; updatePrefs: PrefsUpdater; syncStatus: 'loading' | 'synced' | 'pending' | 'offline' } {
+  if (config.species !== 'fox' && config.species !== 'rabbit') {
+    throw new Error('Pet world cloud preferences are available only for Fox and Rabbit.');
+  }
+  const worldSpecies = config.species;
   const [prefs, setPrefs] = useState<PetLocalPrefs>(() => config.loadPrefs(ownerUid, patientId));
   const [syncStatus, setSyncStatus] = useState<'loading' | 'synced' | 'pending' | 'offline'>('loading');
   const prefsRef = useRef(prefs);
@@ -53,7 +57,7 @@ export function usePetWorldPrefs(
   const revisionRef = useRef(0);
   const timerRef = useRef<number | null>(null);
   const calmCallbackRef = useRef(onCalmModeChange);
-  const key = queueKey(ownerUid, patientId, config.species);
+  const key = queueKey(ownerUid, patientId, worldSpecies);
 
   useEffect(() => { calmCallbackRef.current = onCalmModeChange; }, [onCalmModeChange]);
 
@@ -64,7 +68,7 @@ export function usePetWorldPrefs(
     const baseSnapshot = baselineRef.current;
     setSyncStatus(navigator.onLine ? 'pending' : 'offline');
     try {
-      const saved = await savePetWorldState(ownerUid, patientId, config.species, snapshot, baseSnapshot);
+      const saved = await savePetWorldState(ownerUid, patientId, worldSpecies, snapshot, baseSnapshot);
       baselineRef.current = saved;
       if (revision === revisionRef.current) {
         prefsRef.current = saved;
@@ -126,7 +130,7 @@ export function usePetWorldPrefs(
 
     void (async () => {
       try {
-        const cloud = await getPetWorldState(ownerUid, patientId, config.species);
+        const cloud = await getPetWorldState(ownerUid, patientId, worldSpecies);
         if (!active) return;
         if (dirtyRef.current) {
           hydratedRef.current = true;
@@ -213,7 +217,7 @@ export function usePetWorldPrefs(
         return;
       }
       try {
-        const cloud = await getPetWorldState(ownerUid, patientId, config.species);
+        const cloud = await getPetWorldState(ownerUid, patientId, worldSpecies);
         if (!active || dirtyRef.current) {
           if (active && dirtyRef.current) scheduleSync();
           return;
