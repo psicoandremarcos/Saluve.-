@@ -3,7 +3,7 @@ import type { PetLocalPrefs, PetWorldConfig } from '../lib/petWorldTypes';
 import { getPetWorldState, savePetWorldState } from '../lib/firestoreService';
 
 type PrefsUpdater = (updater: (previous: PetLocalPrefs) => PetLocalPrefs) => void;
-type PendingSnapshot = { prefs: PetLocalPrefs; updatedAt: number };
+type PendingSnapshot = { prefs: PetLocalPrefs; basePrefs?: PetLocalPrefs; updatedAt: number };
 
 function queueKey(ownerUid: string, patientId: string, species: string) {
   return `saluve:pet-world-pending:${ownerUid}:${patientId}:${species}`;
@@ -47,6 +47,7 @@ export function usePetWorldPrefs(
   const [prefs, setPrefs] = useState<PetLocalPrefs>(() => config.loadPrefs(ownerUid, patientId));
   const [syncStatus, setSyncStatus] = useState<'loading' | 'synced' | 'pending' | 'offline'>('loading');
   const prefsRef = useRef(prefs);
+  const baselineRef = useRef<PetLocalPrefs>(prefs);
   const dirtyRef = useRef(false);
   const hydratedRef = useRef(false);
   const revisionRef = useRef(0);
@@ -60,21 +61,34 @@ export function usePetWorldPrefs(
     if (!ownerUid || !patientId || !dirtyRef.current || !hydratedRef.current) return;
     const revision = revisionRef.current;
     const snapshot = prefsRef.current;
+    const baseSnapshot = baselineRef.current;
     setSyncStatus(navigator.onLine ? 'pending' : 'offline');
     try {
-      await savePetWorldState(ownerUid, patientId, config.species, snapshot);
+      const saved = await savePetWorldState(ownerUid, patientId, config.species, snapshot, baseSnapshot);
+      baselineRef.current = saved;
       if (revision === revisionRef.current) {
+        prefsRef.current = saved;
+        setPrefs(saved);
+        config.savePrefs(ownerUid, patientId, saved);
         dirtyRef.current = false;
         try { window.localStorage.removeItem(key); } catch { /* storage may be unavailable */ }
         setSyncStatus('synced');
       } else {
+        try {
+          window.localStorage.setItem(key, JSON.stringify({
+            prefs: prefsRef.current,
+            basePrefs: saved,
+            updatedAt: Date.now(),
+          }));
+        } catch { /* keep the latest in-memory snapshot */ }
         setSyncStatus('pending');
+        scheduleSync();
       }
     } catch {
       setSyncStatus(navigator.onLine ? 'pending' : 'offline');
       // Keep the last complete snapshot in local storage for the next retry.
     }
-  }, [ownerUid, patientId, config.species, key]);
+  }, [ownerUid, patientId, config, key]);
 
   const scheduleSync = useCallback(() => {
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
@@ -90,7 +104,7 @@ export function usePetWorldPrefs(
     setPrefs(next);
     try {
       config.savePrefs(ownerUid, patientId, next);
-      window.localStorage.setItem(key, JSON.stringify({ prefs: next, updatedAt: Date.now() }));
+      window.localStorage.setItem(key, JSON.stringify({ prefs: next, basePrefs: baselineRef.current, updatedAt: Date.now() }));
     } catch {
       // Firestore retry remains available even if browser storage is full.
     }
@@ -104,6 +118,7 @@ export function usePetWorldPrefs(
     setSyncStatus('loading');
     const localPrefs = config.loadPrefs(ownerUid, patientId);
     prefsRef.current = localPrefs;
+    baselineRef.current = localPrefs;
     setPrefs(localPrefs);
     const pending = readPending(key);
 
@@ -120,6 +135,7 @@ export function usePetWorldPrefs(
         }
         if (pending) {
           const recovered = mergePrefs(config, pending.prefs);
+          baselineRef.current = mergePrefs(config, pending.basePrefs ?? config.defaultPrefs);
           prefsRef.current = recovered;
           revisionRef.current += 1;
           dirtyRef.current = true;
@@ -129,6 +145,7 @@ export function usePetWorldPrefs(
           scheduleSync();
         } else if (cloud) {
           const remote = mergePrefs(config, cloud.prefs);
+          baselineRef.current = remote;
           prefsRef.current = remote;
           setPrefs(remote);
           config.savePrefs(ownerUid, patientId, remote);
@@ -136,6 +153,7 @@ export function usePetWorldPrefs(
           setSyncStatus('synced');
         } else {
           // First cloud save migrates the existing per-species localStorage data.
+          baselineRef.current = localPrefs;
           prefsRef.current = localPrefs;
           setPrefs(localPrefs);
           revisionRef.current += 1;
@@ -158,6 +176,7 @@ export function usePetWorldPrefs(
           setSyncStatus('offline');
           if (navigator.onLine) scheduleSync();
         } else {
+          baselineRef.current = localPrefs;
           prefsRef.current = localPrefs;
           setPrefs(localPrefs);
           hydratedRef.current = true;
@@ -176,7 +195,7 @@ export function usePetWorldPrefs(
     if (!hydratedRef.current || !dirtyRef.current) return;
     try {
       config.savePrefs(ownerUid, patientId, prefs);
-      window.localStorage.setItem(key, JSON.stringify({ prefs, updatedAt: Date.now() }));
+      window.localStorage.setItem(key, JSON.stringify({ prefs, basePrefs: baselineRef.current, updatedAt: Date.now() }));
     } catch {
       // Keep in-memory state; a later successful network save will clear the queue.
     }
@@ -198,6 +217,7 @@ export function usePetWorldPrefs(
         }
         if (cloud) {
           const remote = mergePrefs(config, cloud.prefs);
+          baselineRef.current = remote;
           prefsRef.current = remote;
           setPrefs(remote);
           config.savePrefs(ownerUid, patientId, remote);
@@ -206,6 +226,7 @@ export function usePetWorldPrefs(
           // A previous offline read may have hidden an empty cloud document.
           // Re-read first, then safely migrate the existing local preferences.
           const local = config.loadPrefs(ownerUid, patientId);
+          baselineRef.current = local;
           prefsRef.current = local;
           revisionRef.current += 1;
           dirtyRef.current = true;
