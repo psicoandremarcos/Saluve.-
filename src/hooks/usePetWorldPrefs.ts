@@ -51,7 +51,10 @@ export function usePetWorldPrefs(
   const hydratedRef = useRef(false);
   const revisionRef = useRef(0);
   const timerRef = useRef<number | null>(null);
+  const calmCallbackRef = useRef(onCalmModeChange);
   const key = queueKey(ownerUid, patientId, config.species);
+
+  useEffect(() => { calmCallbackRef.current = onCalmModeChange; }, [onCalmModeChange]);
 
   const syncNow = useCallback(async () => {
     if (!ownerUid || !patientId || !dirtyRef.current || !hydratedRef.current) return;
@@ -90,10 +93,10 @@ export function usePetWorldPrefs(
       } catch {
         // Firestore retry remains available even if browser storage is full.
       }
-      if (next.calmMode !== previous.calmMode) onCalmModeChange?.(next.calmMode);
+      if (next.calmMode !== previous.calmMode) calmCallbackRef.current?.(next.calmMode);
       return next;
     });
-  }, [config, ownerUid, patientId, key, onCalmModeChange]);
+  }, [config, ownerUid, patientId, key]);
 
   useEffect(() => {
     let active = true;
@@ -107,6 +110,13 @@ export function usePetWorldPrefs(
       try {
         const cloud = await getPetWorldState(ownerUid, patientId, config.species);
         if (!active) return;
+        if (dirtyRef.current) {
+          hydratedRef.current = true;
+          setSyncStatus('pending');
+          scheduleSync();
+          calmCallbackRef.current?.(prefsRef.current.calmMode);
+          return;
+        }
         if (pending) {
           const recovered = mergePrefs(config, pending.prefs);
           prefsRef.current = recovered;
@@ -133,7 +143,7 @@ export function usePetWorldPrefs(
           setSyncStatus('pending');
           scheduleSync();
         }
-        onCalmModeChange?.(prefsRef.current.calmMode);
+        calmCallbackRef.current?.(prefsRef.current.calmMode);
       } catch {
         if (!active) return;
         // A failed read is not treated as an empty cloud document: never overwrite
@@ -159,7 +169,7 @@ export function usePetWorldPrefs(
       active = false;
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
     };
-  }, [ownerUid, patientId, config, key, scheduleSync, onCalmModeChange]);
+  }, [ownerUid, patientId, config, key, scheduleSync]);
 
   useEffect(() => {
     if (!hydratedRef.current || !dirtyRef.current) return;
