@@ -104,35 +104,48 @@ jobs:
           event_url = base + "/gradio_api/call/generate_glb/" + urllib.parse.quote(event_id, safe="")
           event_req = urllib.request.Request(event_url, headers=headers)
           result = None
+          sse_event = None
 
           with urllib.request.urlopen(event_req, timeout=75 * 60) as response:
               for raw_line in response:
                   line = raw_line.decode("utf-8", "replace").strip()
                   print("SSE RAW:", line[:12000])
+                  if line.startswith("event:"):
+                      sse_event = line[6:].strip()
+                      continue
                   if not line.startswith("data:"):
                       continue
                   chunk = line[5:].strip()
                   if not chunk or chunk == "[DONE]":
                       continue
                   try:
-                      event = json.loads(chunk)
+                      payload = json.loads(chunk)
                   except json.JSONDecodeError:
                       print("SSE DATA NÃO JSON:", chunk[:12000])
                       continue
-                  print("SSE EVENT:", json.dumps(event, ensure_ascii=False)[:12000])
-                  if isinstance(event, dict) and event.get("msg") == "process_completed":
-                      print("EVENTO process_completed:", json.dumps(event, ensure_ascii=False)[:12000])
-                      if event.get("success") is False:
-                          raise SystemExit("TRELLIS.2 informou falha: " + chunk[:5000])
-                      output = event.get("output")
-                      result = output.get("data") if isinstance(output, dict) and "data" in output else output
-                      print("TIPO DO RESULTADO:", type(result).__name__)
-                      print("RESULTADO BRUTO:", json.dumps(result, ensure_ascii=False)[:12000])
-                      break
-                  if isinstance(event, dict) and event.get("msg") == "process_failed":
-                      raise SystemExit("TRELLIS.2 falhou: " + chunk[:5000])
+                  print("SSE EVENT:", json.dumps(payload, ensure_ascii=False)[:12000])
 
-          if not result:
+                  # A API atual do Gradio envia o arquivo em "event: complete",
+                  # com o conteúdo diretamente em data: [...], não em msg=process_completed.
+                  if sse_event == "complete":
+                      result = payload
+                      print("RESULTADO DO EVENTO complete:", json.dumps(result, ensure_ascii=False)[:12000])
+                      break
+
+                  # Compatibilidade com versões/rotas que usam process_completed.
+                  if isinstance(payload, dict) and payload.get("msg") == "process_completed":
+                      if payload.get("success") is False:
+                          raise SystemExit("TRELLIS.2 informou falha: " + chunk[:5000])
+                      output = payload.get("output")
+                      result = output.get("data") if isinstance(output, dict) and "data" in output else output
+                      print("RESULTADO process_completed:", json.dumps(result, ensure_ascii=False)[:12000])
+                      break
+                  if isinstance(payload, dict) and payload.get("msg") == "process_failed":
+                      raise SystemExit("TRELLIS.2 falhou: " + chunk[:5000])
+                  if sse_event == "error":
+                      raise SystemExit("TRELLIS.2 retornou evento de erro: " + chunk[:5000])
+
+          if result is None:
               raise SystemExit("A geração terminou sem resultado GLB reconhecível.")
 
           def find_glb(obj):
