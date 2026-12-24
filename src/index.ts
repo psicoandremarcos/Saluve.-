@@ -2,6 +2,7 @@ import type {
   D1Database,
   Fetcher,
   R2Bucket,
+  Headers as CfHeaders,
   Request as CfRequest,
   Response as CfResponse,
 } from '@cloudflare/workers-types';
@@ -24,7 +25,7 @@ function jsonError(message: string, status: number): Response {
   return Response.json({ success: false, error: message }, { status });
 }
 
-async function authorizeApprovedUser(request: Request, env: Env): Promise<boolean> {
+async function authorizeApprovedUser(request: CfRequest, env: Env): Promise<boolean> {
   const authorization = request.headers.get('Authorization') || '';
   const match = authorization.match(/^Bearer\s+(.+)$/i);
   if (!match || !env.FIREBASE_API_KEY) return false;
@@ -79,7 +80,7 @@ async function authorizeApprovedUser(request: Request, env: Env): Promise<boolea
   }
 }
 
-async function serveFoxModel(request: Request, env: Env): Promise<Response> {
+async function serveFoxModel(request: CfRequest, env: Env): Promise<CfResponse> {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return jsonError('Método não permitido.', 405);
   }
@@ -94,7 +95,7 @@ async function serveFoxModel(request: Request, env: Env): Promise<Response> {
   const object = await env.FOX_ASSETS.get(FOX_MODEL_KEY);
   if (!object) return jsonError('Modelo 3D ainda não foi publicado.', 404);
 
-  const headers = new Headers();
+  const headers = new CfHeaders();
   object.writeHttpMetadata(headers);
   headers.set('Content-Type', 'model/gltf-binary');
   headers.set('Content-Length', String(object.size));
@@ -103,7 +104,7 @@ async function serveFoxModel(request: Request, env: Env): Promise<Response> {
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('Content-Disposition', 'inline; filename="raposa_exploradora.glb"');
 
-  return new Response(request.method === 'HEAD' ? null : object.body, {
+  return new CfResponse(request.method === 'HEAD' ? null : object.body, {
     status: 200,
     headers,
   });
