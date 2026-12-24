@@ -31,8 +31,8 @@ async function authorizeApprovedUser(request: Request, env: Env): Promise<boolea
 
   const idToken = match[1];
   try {
-    // Firebase Identity Toolkit validates the ID token signature, issuer,
-    // audience, expiry and revocation state before we trust its identity.
+    // Firebase Identity Toolkit validates the ID token before we trust its identity.
+    // Revocation checks beyond Firebase Auth's lookup are not claimed here.
     const lookup = await fetch(
       `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(env.FIREBASE_API_KEY)}`,
       {
@@ -44,10 +44,10 @@ async function authorizeApprovedUser(request: Request, env: Env): Promise<boolea
     if (!lookup.ok) return false;
 
     const identity = (await lookup.json()) as {
-      users?: Array<{ localId?: string; email?: string; emailVerified?: boolean }>;
+      users?: Array<{ localId?: string; email?: string; emailVerified?: boolean; disabled?: boolean }>;
     };
     const user = identity.users?.[0];
-    if (!user?.localId || user.emailVerified !== true) return false;
+    if (!user?.localId || user.emailVerified !== true || user.disabled === true) return false;
 
     const profileUrl = new URL(
       `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/${FIRESTORE_DATABASE_ID}/documents/users/${encodeURIComponent(user.localId)}`
