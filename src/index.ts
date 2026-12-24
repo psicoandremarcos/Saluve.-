@@ -1,11 +1,4 @@
-import type {
-  D1Database,
-  Fetcher,
-  R2Bucket,
-  Headers as CfHeaders,
-  Request as CfRequest,
-  Response as CfResponse,
-} from '@cloudflare/workers-types';
+import type { D1Database, Fetcher, R2Bucket } from '@cloudflare/workers-types';
 
 const FIREBASE_PROJECT_ID = 'quadratic-infinity-zskhn';
 const FIRESTORE_DATABASE_ID = 'ai-studio-00310001-4a99-4660-ba34-a302c66dfd24';
@@ -25,7 +18,7 @@ function jsonError(message: string, status: number): Response {
   return Response.json({ success: false, error: message }, { status });
 }
 
-async function authorizeApprovedUser(request: CfRequest, env: Env): Promise<boolean> {
+async function authorizeApprovedUser(request: Request, env: Env): Promise<boolean> {
   const authorization = request.headers.get('Authorization') || '';
   const match = authorization.match(/^Bearer\s+(.+)$/i);
   if (!match || !env.FIREBASE_API_KEY) return false;
@@ -80,7 +73,7 @@ async function authorizeApprovedUser(request: CfRequest, env: Env): Promise<bool
   }
 }
 
-async function serveFoxModel(request: CfRequest, env: Env): Promise<CfResponse> {
+async function serveFoxModel(request: Request, env: Env): Promise<Response> {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return jsonError('Método não permitido.', 405);
   }
@@ -95,8 +88,8 @@ async function serveFoxModel(request: CfRequest, env: Env): Promise<CfResponse> 
   const object = await env.FOX_ASSETS.get(FOX_MODEL_KEY);
   if (!object) return jsonError('Modelo 3D ainda não foi publicado.', 404);
 
-  const headers = new CfHeaders();
-  object.writeHttpMetadata(headers);
+  const headers = new Headers();
+  object.writeHttpMetadata(headers as unknown as import('@cloudflare/workers-types').Headers);
   headers.set('Content-Type', 'model/gltf-binary');
   headers.set('Content-Length', String(object.size));
   headers.set('ETag', object.httpEtag);
@@ -104,14 +97,14 @@ async function serveFoxModel(request: CfRequest, env: Env): Promise<CfResponse> 
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('Content-Disposition', 'inline; filename="raposa_exploradora.glb"');
 
-  return new CfResponse(request.method === 'HEAD' ? null : object.body, {
+  return new Response(request.method === 'HEAD' ? null : (object.body as unknown as BodyInit), {
     status: 200,
     headers,
   });
 }
 
 export default {
-  async fetch(request: CfRequest, env: Env): Promise<Response | CfResponse> {
+  async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
     if (url.pathname === '/api/mascots/fox/model.glb') {
