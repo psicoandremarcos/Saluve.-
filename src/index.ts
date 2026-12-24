@@ -17,6 +17,7 @@ export interface Env {
   MERCADOPAGO_ACCESS_TOKEN: string;
   FIREBASE_API_KEY?: string;
   FOX_ASSETS?: R2Bucket;
+  FOX_ALLOWED_ORIGINS?: string;
 }
 
 function jsonError(message: string, status: number): Response {
@@ -113,7 +114,27 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === '/api/mascots/fox/model.glb') {
-      return serveFoxModel(request, env);
+      const origin = request.headers.get('Origin');
+      const allowedOrigins = (env.FOX_ALLOWED_ORIGINS || '').split(',').map((value) => value.trim()).filter(Boolean);
+      const originAllowed = !origin || origin === url.origin || allowedOrigins.includes(origin);
+      if (!originAllowed) return jsonError('Origem não autorizada.', 403);
+      if (request.method === 'OPTIONS') {
+        if (!origin) return jsonError('Preflight inválido.', 400);
+        return new Response(null, { status: 204, headers: {
+          'Access-Control-Allow-Origin': origin,
+          'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+          'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+          'Access-Control-Max-Age': '600',
+          Vary: 'Origin',
+        }});
+      }
+      const response = await serveFoxModel(request, env);
+      if (!origin) return response;
+      const headers = new Headers(response.headers);
+      headers.set('Access-Control-Allow-Origin', origin);
+      headers.set('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
+      headers.set('Vary', 'Origin');
+      return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
     }
 
     if (url.pathname === '/api/status') {
