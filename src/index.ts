@@ -156,6 +156,6 @@ export default {
       }
     }
 
-    return env.ASSETS.fetch(request);
+    return (await env.ASSETS.fetch(request as unknown as import('@cloudflare/workers-types').Request)) as unknown as Response;
   },
 };
