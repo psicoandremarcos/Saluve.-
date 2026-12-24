@@ -115,7 +115,7 @@ export default {
 
     if (url.pathname === '/api/mascots/fox/model.glb') {
       const origin = request.headers.get('Origin');
-      const allowedOrigins = (env.FOX_ALLOWED_ORIGINS || '').split(',').map((value) => value.trim()).filter(Boolean);
+      const allowedOrigins = ['https://localhost', ...(env.FOX_ALLOWED_ORIGINS || '').split(',').map((value) => value.trim()).filter(Boolean)];
       const originAllowed = !origin || origin === url.origin || allowedOrigins.includes(origin);
       if (!originAllowed) return jsonError('Origem não autorizada.', 403);
       if (request.method === 'OPTIONS') {
