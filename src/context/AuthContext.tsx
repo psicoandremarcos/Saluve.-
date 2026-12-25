@@ -65,10 +65,17 @@ function getLoginErrorMessage(error: unknown): string {
     case 'auth/web-storage-unsupported':
     case 'auth/operation-not-supported-in-this-environment':
       return 'Este navegador não está permitindo salvar a sessão do Google. Abra o Saluve diretamente no Chrome, fora de uma janela interna de outro aplicativo.';
-    default:
-      return code
-        ? `Falha no login (${code}). Verifique a configuração do Google/Firebase para este endereço.`
-        : 'Não foi possível concluir o login com Google. Tente novamente.';
+    default: {
+      if (code) {
+        return `Falha no login (${code}). Verifique a configuração do Google/Firebase para este endereço.`;
+      }
+      // Preserve actionable errors raised by the app itself (for example,
+      // blocked sessionStorage on mobile) instead of hiding them behind a generic message.
+      if (error instanceof Error && error.message.trim()) {
+        return error.message;
+      }
+      return 'Não foi possível concluir o login com Google. Tente novamente.';
+    }
   }
 }
 
