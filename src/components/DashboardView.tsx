@@ -1,15 +1,14 @@
 import {
-  Activity, ArrowRight, BookOpen, ClipboardList, Compass,
-  FileText, Plus, Sparkles, Target, TrendingUp, Users, Wallet
+  Activity, ArrowRight, BookOpen, CalendarDays, CheckCircle2,
+  ClipboardList, FileText, Plus, Sparkles, Target, TrendingUp,
+  Users, Wallet
 } from 'lucide-react';
 import {
   Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis
 } from 'recharts';
-import saluveIslandMap from '../assets/images/saluve_island_map_1797863941336.jpg';
 import type {
   AbaProgram, AbaSession, Anamnesis, Appointment, Evaluation, Evolution,
-  FinancialEntry, Intervention, LibraryItem, MissionLog, NavModule, Patient,
-  SaluvePet, Screening
+  FinancialEntry, Intervention, MissionLog, NavModule, Patient, SaluvePet, Screening
 } from '../types/saluve';
 
 interface DashboardProps {
@@ -27,10 +26,19 @@ interface DashboardProps {
   evolutions: Evolution[];
   appointments: Appointment[];
   financialEntries?: FinancialEntry[];
-  libraryItems?: LibraryItem[];
+  libraryItems?: unknown[];
   onOpenProtectedPlay: () => void;
   onNavigate: (module: NavModule, patientId?: string) => void;
 }
+
+const mascots = [
+  { name: 'Raposa Exploradora', file: 'raposa_exploradora.png' },
+  { name: 'Tartaruga Guardiã', file: 'tartaruga_guardia.png' },
+  { name: 'Bem-te-vi da Ilha', file: 'bem_te_vi.png' },
+  { name: 'Capivara Acolhedora', file: 'capivara_acolhedora.png' },
+  { name: 'Ouriço Atento', file: 'ourico_atento.png' },
+  { name: 'Coelho Saltitante', file: 'coelho_saltitante.png' }
+];
 
 export function DashboardView({
   userName, patients, anamneses, evaluations, interventions, abaPrograms,
@@ -38,31 +46,28 @@ export function DashboardView({
   appointments, financialEntries = [], onOpenProtectedPlay, onNavigate
 }: DashboardProps) {
   const firstName = userName.split(' ')[0] || 'Profissional';
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
+  const now = new Date();
+  const greeting = now.getHours() < 12 ? 'Bom dia' : now.getHours() < 18 ? 'Boa tarde' : 'Boa noite';
   const activePatients = patients.filter(p => p.status === 'active').length;
+  const todayStr = now.toISOString().slice(0, 10);
+  const todayAppointments = appointments.filter(a => a.date === todayStr && a.status !== 'cancelled');
   const completedAnamneses = anamneses.filter(a => a.status === 'completed').length;
   const abaTrials = abaSessions.reduce((sum, s) => sum + s.trialsTotal, 0);
   const abaIndependent = abaSessions.reduce((sum, s) => sum + s.independentCount, 0);
   const abaIndependence = abaTrials ? Math.round(abaIndependent / abaTrials * 100) : 0;
-  const receivedTotal = financialEntries
-    .filter(e => e.type === 'income' && e.status === 'paid')
-    .reduce((sum, e) => sum + e.amount, 0);
-  const receivedLabel = new Intl.NumberFormat('pt-BR', {
-    style: 'currency', currency: 'BRL', maximumFractionDigits: 0
-  }).format(receivedTotal);
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const receivedTotal = financialEntries.filter(e => e.type === 'income' && e.status === 'paid').reduce((sum, e) => sum + e.amount, 0);
+  const receivedLabel = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(receivedTotal);
   const upcomingAppointments = appointments
     .filter(a => a.status !== 'cancelled' && a.date >= todayStr)
     .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))
-    .slice(0, 5);
+    .slice(0, 4);
   const chartData = [
-    { name: 'Anamnese', total: anamneses.length, fill: '#2776A8' },
-    { name: 'Avaliação', total: evaluations.length, fill: '#63977B' },
-    { name: 'Intervenção', total: interventions.length, fill: '#8A9C68' },
-    { name: 'ABA', total: abaPrograms.length + abaSessions.length, fill: '#C49A53' },
-    { name: 'Rastreio', total: screenings.length, fill: '#B77C68' },
-    { name: 'Missões', total: missionLogs.length, fill: '#7C8CA5' }
+    { name: 'Anamnese', total: anamneses.length },
+    { name: 'Avaliações', total: evaluations.length },
+    { name: 'Intervenções', total: interventions.length },
+    { name: 'ABA', total: abaPrograms.length + abaSessions.length },
+    { name: 'Rastreios', total: screenings.length },
+    { name: 'Missões', total: missionLogs.length }
   ];
   const recentFeed = [
     ...missionLogs.map(m => ({
@@ -83,164 +88,191 @@ export function DashboardView({
       subtitle: `${patients.find(p => p.id === e.patientId)?.name || 'Paciente'} · ${e.date.split('-').reverse().join('/')}`,
       target: 'evolutions' as NavModule, patientId: e.patientId
     }))
-  ].sort((a, b) => b.ts - a.ts).slice(0, 5);
+  ].sort((a, b) => b.ts - a.ts).slice(0, 4);
+
+  const metrics = [
+    { label: 'Pacientes ativos', value: activePatients, detail: `${patients.length} cadastrados`, icon: Users, tone: 'mint', action: () => onNavigate('patients') },
+    { label: 'Metas de intervenção', value: interventions.length + abaPrograms.length, detail: 'Em acompanhamento', icon: Target, tone: 'lilac', action: () => onNavigate('interventions') },
+    { label: 'Atendimentos hoje', value: todayAppointments.length, detail: 'Na sua agenda', icon: CalendarDays, tone: 'peach', action: () => onNavigate('schedule') },
+    { label: 'Independência ABA', value: `${abaIndependence}%`, detail: `${abaIndependent} de ${abaTrials} tentativas`, icon: TrendingUp, tone: 'blue', action: () => onNavigate('aba') }
+  ];
 
   return (
-    <main className="space-y-10 pb-10 text-[#243746]">
-      <header className="relative overflow-hidden rounded-[2rem] bg-[#EAF1F2] px-6 py-8 sm:px-10 sm:py-10">
-        <div className="absolute -right-10 -top-16 h-64 w-64 rounded-full bg-[#D5E5DC] opacity-70 blur-2xl" />
-        <div className="relative flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
-          <div className="max-w-2xl">
-            <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-[#55786D]">
-              {new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })}
-            </p>
-            <h1 className="font-display text-4xl font-semibold leading-tight tracking-tight text-[#203B43] sm:text-5xl">
-              {greeting}, {firstName}.
-            </h1>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-[#52696C] sm:text-base">
-              Seu espaço de cuidado está pronto. Aqui está o panorama do seu trabalho e o que merece atenção hoje.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <button onClick={() => onNavigate('patients')} className="inline-flex items-center gap-2 rounded-full bg-[#244D50] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#183C40]">
-              <Plus className="h-4 w-4" /> Novo paciente
-            </button>
-            <button onClick={() => onNavigate('anamnesis')} className="inline-flex items-center gap-2 rounded-full border border-[#B8CCCA] bg-white/70 px-5 py-3 text-sm font-semibold text-[#31585A] transition hover:bg-white">
-              <ClipboardList className="h-4 w-4" /> Iniciar anamnese
-            </button>
-          </div>
+    <main className="space-y-6 pb-10 text-[#30443F] sm:space-y-7">
+      <header className="flex flex-wrap items-end justify-between gap-4 px-1">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[.16em] text-[#82948B]">
+            {now.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })}
+          </p>
+          <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-[#29483D] sm:text-[2.15rem]">
+            {greeting}, {firstName}!
+          </h1>
+          <p className="mt-1 text-sm text-[#7C8D84]">Que bom ter você por aqui. Vamos cuidar de cada conquista?</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button onClick={() => onNavigate('patients')} className="inline-flex items-center gap-2 rounded-xl bg-[#477C63] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#37684F]">
+            <Plus className="h-4 w-4" /> Novo paciente
+          </button>
+          <button onClick={() => onNavigate('anamnesis')} className="inline-flex items-center gap-2 rounded-xl border border-[#DCE7DF] bg-white px-4 py-2.5 text-sm font-semibold text-[#547563] transition hover:bg-[#F5F9F5]">
+            <ClipboardList className="h-4 w-4" /> Nova anamnese
+          </button>
         </div>
       </header>
 
-      <section aria-label="Indicadores do espaço" className="grid grid-cols-2 gap-y-6 border-y border-[#DCE5E2] py-6 sm:grid-cols-4">
-        {[
-          { label: 'Pacientes ativos', value: activePatients, note: `${patients.length} cadastrados`, icon: Users, action: () => onNavigate('patients') },
-          { label: 'Anamneses', value: anamneses.length, note: `${completedAnamneses} concluídas`, icon: ClipboardList, action: () => onNavigate('anamnesis') },
-          { label: 'Independência ABA', value: `${abaIndependence}%`, note: `${abaIndependent} de ${abaTrials} tentativas`, icon: TrendingUp, action: () => onNavigate('aba') },
-          { label: 'Total recebido', value: receivedLabel, note: 'Entradas pagas', icon: Wallet, action: () => onNavigate('finance') }
-        ].map((item, index) => {
-          const Icon = item.icon;
-          return <button key={item.label} onClick={item.action} className={`group flex min-w-0 items-start gap-3 text-left ${index ? 'sm:border-l sm:border-[#DCE5E2] sm:pl-6' : ''}`}>
-            <span className="mt-1 text-[#66877B]"><Icon className="h-5 w-5" /></span>
-            <span className="min-w-0">
-              <span className="block text-xs font-medium text-[#718184]">{item.label}</span>
-              <span className="mt-1 block truncate font-display text-2xl font-semibold tracking-tight text-[#243F43] sm:text-3xl">{item.value}</span>
-              <span className="mt-1 block text-[11px] text-[#879596]">{item.note}</span>
+      <section className="relative isolate overflow-hidden rounded-[1.7rem] bg-[#E5F0E5] shadow-sm">
+        <div className="absolute -right-10 -top-20 h-64 w-64 rounded-full bg-[#D0E5D1] blur-3xl" />
+        <div className="absolute -bottom-24 left-[42%] h-56 w-56 rounded-full bg-[#F5E6CF] opacity-80 blur-3xl" />
+        <div className="relative flex min-h-[220px] items-center justify-between gap-4 px-6 py-7 sm:px-9 sm:py-8">
+          <div className="max-w-[560px]">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/70 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.16em] text-[#64846C]">
+              <Sparkles className="h-3.5 w-3.5" /> Espaço Saluve
             </span>
-          </button>;
+            <h2 className="mt-4 max-w-lg font-display text-3xl font-semibold leading-tight text-[#315743] sm:text-[2.55rem]">
+              Aprender também é uma forma de cuidar!
+            </h2>
+            <p className="mt-2 max-w-md text-sm leading-6 text-[#688071]">
+              Um espaço para acompanhar processos, celebrar avanços e transformar pequenas conquistas em novas possibilidades.
+            </p>
+            <button onClick={() => onNavigate('saluve_play')} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#477C63] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#37684F]">
+              Conhecer o Saluve Play <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="hidden shrink-0 items-center justify-center sm:flex">
+            <div className="relative flex h-44 w-44 items-center justify-center rounded-full bg-white/45">
+              <div className="absolute inset-3 rounded-full border border-white/70" />
+              <img src="/assets/mascots/raposa_exploradora.png" alt="Raposa Exploradora do Saluve" className="relative z-10 h-40 w-40 object-contain drop-shadow-md" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section aria-label="Resumo do espaço" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {metrics.map(item => {
+          const Icon = item.icon;
+          const tones: Record<string, string> = {
+            mint: 'bg-[#E8F2E9] text-[#5E896C]',
+            lilac: 'bg-[#F0ECF8] text-[#8877A8]',
+            peach: 'bg-[#FBEEE3] text-[#C18B60]',
+            blue: 'bg-[#E8F0F6] text-[#6C8EAA]'
+          };
+          return (
+            <button key={item.label} onClick={item.action} className="group rounded-2xl border border-[#E8EEE9] bg-white p-4 text-left shadow-[0_3px_14px_rgba(49,78,59,.035)] transition hover:-translate-y-0.5 hover:shadow-md sm:p-5">
+              <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${tones[item.tone]}`}><Icon className="h-5 w-5" /></span>
+              <span className="mt-3 block text-xs font-medium text-[#819087]">{item.label}</span>
+              <span className="mt-0.5 block font-display text-3xl font-semibold tracking-tight text-[#365344]">{item.value}</span>
+              <span className="mt-1 block text-[11px] text-[#A0ACA4]">{item.detail}</span>
+            </button>
+          );
         })}
       </section>
 
-      <section className="grid gap-8 lg:grid-cols-[1.35fr_0.85fr]">
-        <div className="min-w-0">
-          <div className="mb-4 flex items-end justify-between gap-4">
+      <section className="grid gap-5 xl:grid-cols-[1.25fr_.75fr]">
+        <div className="overflow-hidden rounded-[1.6rem] border border-[#E8EEE9] bg-white p-5 shadow-[0_3px_14px_rgba(49,78,59,.035)] sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#82918D]">Seu ambiente de trabalho</p>
-              <h2 className="mt-1 font-display text-2xl font-semibold text-[#29474A]">Acesso rápido</h2>
+              <p className="text-[10px] font-bold uppercase tracking-[.17em] text-[#9AA79D]">Um mundo de descobertas</p>
+              <h2 className="mt-1 font-display text-2xl font-semibold text-[#365344]">Saluve Play</h2>
+              <p className="mt-1 text-xs text-[#89988E]">{pets.length} companheiro(s) · {missionLogs.length} missões registradas</p>
             </div>
-            <span className="text-xs text-[#8A9996]">Módulos Saluve</span>
+            <button onClick={() => onNavigate('saluve_play')} className="inline-flex items-center gap-1.5 text-xs font-bold text-[#64866D] hover:text-[#3E684C]">Abrir ambiente <ArrowRight className="h-3.5 w-3.5" /></button>
           </div>
-          <div className="divide-y divide-[#E2E9E6]">
-            {[
-              { label: 'Pacientes', desc: 'Cadastros e acompanhamento', icon: Users, id: 'patients' as NavModule },
-              { label: 'Anamnese', desc: 'Histórico e levantamento inicial', icon: ClipboardList, id: 'anamnesis' as NavModule },
-              { label: 'Avaliações', desc: 'Instrumentos e resultados', icon: Activity, id: 'evaluations' as NavModule },
-              { label: 'Intervenções', desc: 'Planejamento terapêutico', icon: Target, id: 'interventions' as NavModule },
-              { label: 'Módulo ABA', desc: 'Programas e registro de sessões', icon: TrendingUp, id: 'aba' as NavModule },
-              { label: 'Rastreio', desc: 'Triagens e instrumentos', icon: Compass, id: 'screenings' as NavModule },
-              { label: 'Financeiro', desc: 'Receitas e organização', icon: Wallet, id: 'finance' as NavModule },
-              { label: 'Biblioteca', desc: 'Materiais de apoio', icon: BookOpen, id: 'library' as NavModule }
-            ].map(item => {
-              const Icon = item.icon;
-              return <button key={item.id} onClick={() => onNavigate(item.id)} className="group flex w-full items-center gap-4 py-3.5 text-left transition hover:pl-2">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EDF3EF] text-[#66877B]"><Icon className="h-[18px] w-[18px]" /></span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-[#314D4E]">{item.label}</span>
-                  <span className="mt-0.5 block text-xs text-[#879492]">{item.desc}</span>
-                </span>
-                <ArrowRight className="h-4 w-4 text-[#A5B3AE] transition group-hover:translate-x-1 group-hover:text-[#557D70]" />
-              </button>;
-            })}
+          <div className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-6">
+            {mascots.map((mascot, index) => (
+              <button key={mascot.file} onClick={() => onNavigate('saluve_play')} className="group flex min-w-0 flex-col items-center rounded-xl bg-[#F6F8F4] px-1.5 py-3 transition hover:bg-[#EDF4EC]">
+                <img src={`/assets/mascots/${mascot.file}`} alt={mascot.name} className="h-14 w-14 object-contain transition group-hover:scale-105" />
+                <span className="mt-1 text-center text-[9px] font-semibold leading-tight text-[#74877A]">{mascot.name.split(' ')[0]}</span>
+              </button>
+            ))}
+          </div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#F0F5EF] px-4 py-3">
+            <p className="text-xs text-[#718675]">Aprendizagem, brincadeiras e cuidado em um só lugar.</p>
+            <button onClick={onOpenProtectedPlay} className="text-xs font-bold text-[#557A60] hover:underline">Modo protegido</button>
           </div>
         </div>
 
-        <div className="min-w-0">
-          <div className="mb-4">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#82918D]">Hoje e próximos dias</p>
-            <h2 className="mt-1 font-display text-2xl font-semibold text-[#29474A]">Agenda</h2>
+        <div className="rounded-[1.6rem] border border-[#E8EEE9] bg-white p-5 shadow-[0_3px_14px_rgba(49,78,59,.035)] sm:p-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[.17em] text-[#9AA79D]">Organização</p>
+              <h2 className="mt-1 font-display text-2xl font-semibold text-[#365344]">Sua agenda</h2>
+            </div>
+            <span className="rounded-xl bg-[#FBEFE5] px-3 py-2 text-xs font-bold text-[#B98157]">{todayAppointments.length} hoje</span>
           </div>
-          {upcomingAppointments.length ? <div className="divide-y divide-[#E2E9E6]">
-            {upcomingAppointments.map(a => <div key={a.id} className="flex gap-4 py-4">
-              <div className="w-14 shrink-0 text-center">
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-[#84938F]">{new Date(`${a.date}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'short' })}</span>
-                <span className="mt-0.5 block font-display text-2xl font-semibold text-[#365B58]">{a.date.slice(8, 10)}</span>
-                <span className="text-[10px] text-[#8B9995]">{a.time}</span>
-              </div>
-              <div className="min-w-0 border-l border-[#DCE6E1] pl-4">
-                <p className="truncate text-sm font-semibold text-[#3D5554]">{a.patientName || 'Atendimento'}</p>
-                <p className="mt-1 text-xs text-[#899692]">{a.sessionType || 'Sessão agendada'}</p>
-              </div>
-            </div>)}
-          </div> : <p className="border-l-2 border-[#DCE6E1] py-3 pl-4 text-sm text-[#879492]">Nenhum atendimento futuro registrado.</p>}
-          <button onClick={() => onNavigate('schedule')} className="mt-4 inline-flex items-center gap-2 text-xs font-bold text-[#557D70] hover:text-[#294F48]">
-            Abrir agenda <ArrowRight className="h-3.5 w-3.5" />
-          </button>
+          {upcomingAppointments.length ? (
+            <div className="mt-4 divide-y divide-[#EEF2EE]">
+              {upcomingAppointments.map(a => (
+                <div key={a.id} className="flex items-center gap-3 py-3">
+                  <div className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl bg-[#EDF4EC] text-[#5C8065]">
+                    <span className="text-[9px] font-bold uppercase">{new Date(`${a.date}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}</span>
+                    <span className="text-lg font-semibold leading-none">{a.date.slice(8, 10)}</span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-[#4B6253]">{a.patientName || 'Atendimento'}</p>
+                    <p className="truncate text-[11px] text-[#9AA69D]">{a.sessionType || 'Sessão agendada'}</p>
+                  </div>
+                  <span className="text-xs font-semibold tabular-nums text-[#78907E]">{a.time}</span>
+                </div>
+              ))}
+            </div>
+          ) : <p className="mt-5 rounded-xl bg-[#F7F9F6] p-4 text-sm text-[#8D9B91]">Nenhum atendimento futuro registrado.</p>}
+          <button onClick={() => onNavigate('schedule')} className="mt-3 inline-flex items-center gap-2 text-xs font-bold text-[#64866D]">Ver agenda completa <ArrowRight className="h-3.5 w-3.5" /></button>
         </div>
       </section>
 
-      <section className="relative isolate overflow-hidden rounded-[2rem] bg-[#173F4A] text-white">
-        <img src={saluveIslandMap} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-55" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#123B46] via-[#174653]/90 to-[#174653]/35" />
-        <div className="flex flex-col gap-6 px-6 py-8 sm:px-9 sm:py-9 md:flex-row md:items-center md:justify-between">
-          <div className="max-w-xl">
-            <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#D9E8D8]"><Sparkles className="h-4 w-4" /> Aprender brincando</p>
-            <h2 className="mt-2 font-display text-3xl font-semibold">Saluve Play</h2>
-            <p className="mt-2 text-sm leading-6 text-white/80">Um espaço interativo de aprendizagem, missões e cuidado com os companheiros virtuais.</p>
-            <p className="mt-3 text-xs text-white/70">{pets.length} companheiro(s) · {missionLogs.length} missões registradas</p>
+      <section className="grid gap-5 xl:grid-cols-[.9fr_1.1fr]">
+        <div className="rounded-[1.6rem] border border-[#E8EEE9] bg-white p-5 shadow-[0_3px_14px_rgba(49,78,59,.035)] sm:p-6">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[.17em] text-[#9AA79D]">Acompanhamento</p>
+              <h2 className="mt-1 font-display text-xl font-semibold text-[#365344]">Panorama do trabalho</h2>
+            </div>
+            <span className="rounded-xl bg-[#F0F5EF] p-2 text-[#6F9278]"><Activity className="h-5 w-5" /></span>
           </div>
-          <div className="flex flex-wrap gap-3">
-            <button onClick={() => onNavigate('saluve_play')} className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-[#214B50] hover:bg-[#E9F1E9]">Explorar Saluve Play <ArrowRight className="h-4 w-4" /></button>
-            <button onClick={onOpenProtectedPlay} className="rounded-full border border-white/50 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10">Modo criança protegido</button>
-          </div>
-        </div>
-      </section>
-
-      <section className="grid gap-8 lg:grid-cols-[1fr_1fr]">
-        <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#82918D]">Visão geral</p>
-          <h2 className="mt-1 font-display text-2xl font-semibold text-[#29474A]">Panorama do trabalho</h2>
-          <p className="mt-1 text-xs text-[#879492]">Registros por área, com base nos dados cadastrados.</p>
-          <div className="mt-5 h-[240px] w-full">
+          <div className="mt-4 h-[220px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} layout="vertical" margin={{ top: 4, right: 14, left: 0, bottom: 4 }} barCategoryGap={10}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E6ECE8" horizontal={false} />
-                <XAxis type="number" allowDecimals={false} hide />
-                <YAxis type="category" dataKey="name" width={84} tick={{ fill: '#748581', fontSize: 10, fontWeight: 600 }} axisLine={false} tickLine={false} />
-                <Tooltip cursor={{ fill: '#F0F4F1' }} contentStyle={{ border: '1px solid #DDE7E1', borderRadius: 12, fontSize: 12 }} />
-                <Bar dataKey="total" radius={[0, 7, 7, 0]} barSize={13} />
+              <BarChart data={chartData} margin={{ top: 8, right: 8, left: -22, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#EDF1EC" vertical={false} />
+                <XAxis dataKey="name" tick={{ fill: '#87968B', fontSize: 9 }} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fill: '#A0ACA2', fontSize: 10 }} axisLine={false} tickLine={false} />
+                <Tooltip cursor={{ fill: '#F4F7F2' }} contentStyle={{ border: '1px solid #E4EBE3', borderRadius: 12, fontSize: 11 }} />
+                <Bar dataKey="total" fill="#86A98B" radius={[6, 6, 0, 0]} barSize={25} />
               </BarChart>
             </ResponsiveContainer>
           </div>
+          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-[#8B9A8F]">
+            <span>{completedAnamneses} anamneses concluídas</span>
+            <span>{receivedLabel} recebidos</span>
+          </div>
         </div>
-        <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#82918D]">Movimentações recentes</p>
-          <h2 className="mt-1 font-display text-2xl font-semibold text-[#29474A]">Atividade recente</h2>
-          {recentFeed.length ? <div className="mt-4 divide-y divide-[#E2E9E6]">
-            {recentFeed.map(item => <button key={item.id} onClick={() => onNavigate(item.target, item.patientId)} className="flex w-full items-start gap-3 py-3 text-left hover:bg-[#F5F8F5]">
-              <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#789B86]" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-[#8A9994]">{item.kind}</span>
-                <span className="mt-0.5 block truncate text-sm font-semibold text-[#3B5552]">{item.title}</span>
-                <span className="mt-0.5 block truncate text-xs text-[#8A9994]">{item.subtitle}</span>
-              </span>
-              <ArrowRight className="mt-2 h-4 w-4 shrink-0 text-[#A5B3AE]" />
-            </button>)}
-          </div> : <p className="mt-4 border-l-2 border-[#DCE6E1] py-3 pl-4 text-sm text-[#879492]">As atividades recentes aparecerão aqui conforme os registros forem realizados.</p>}
+
+        <div className="rounded-[1.6rem] border border-[#E8EEE9] bg-white p-5 shadow-[0_3px_14px_rgba(49,78,59,.035)] sm:p-6">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[.17em] text-[#9AA79D]">O que aconteceu por aqui</p>
+              <h2 className="mt-1 font-display text-xl font-semibold text-[#365344]">Atividade recente</h2>
+            </div>
+            <span className="rounded-xl bg-[#F0ECF8] p-2 text-[#8A7BA8]"><CheckCircle2 className="h-5 w-5" /></span>
+          </div>
+          {recentFeed.length ? <div className="mt-3 divide-y divide-[#EEF2EE]">
+            {recentFeed.map(item => (
+              <button key={item.id} onClick={() => onNavigate(item.target, item.patientId)} className="flex w-full items-center gap-3 py-3 text-left transition hover:bg-[#FAFBF9]">
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#91B397]" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[9px] font-bold uppercase tracking-wider text-[#A0ACA2]">{item.kind}</span>
+                  <span className="mt-0.5 block truncate text-sm font-semibold text-[#506657]">{item.title}</span>
+                  <span className="mt-0.5 block truncate text-[11px] text-[#9AA69D]">{item.subtitle}</span>
+                </span>
+                <ArrowRight className="h-4 w-4 shrink-0 text-[#B4C0B5]" />
+              </button>
+            ))}
+          </div> : <p className="mt-4 rounded-xl bg-[#F7F9F6] p-4 text-sm text-[#8D9B91]">As atividades aparecerão aqui conforme os registros forem realizados.</p>}
+          <button onClick={() => onNavigate('reports_generator')} className="mt-3 inline-flex items-center gap-2 text-xs font-bold text-[#64866D]"><FileText className="h-3.5 w-3.5" /> Gerar parecer</button>
         </div>
       </section>
-      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#DCE5E2] pt-5 text-xs text-[#91A09B]">
+
+      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E6ECE6] px-1 pt-4 text-[11px] text-[#A1ADA3]">
         <span>Espaço Saluve · cuidado, desenvolvimento e aprendizagem</span>
-        <button onClick={() => onNavigate('reports_generator')} className="inline-flex items-center gap-2 font-semibold text-[#66877B] hover:text-[#315B50]"><FileText className="h-3.5 w-3.5" /> Gerar parecer</button>
+        <button onClick={() => onNavigate('library')} className="inline-flex items-center gap-1.5 font-semibold text-[#78927D]"><BookOpen className="h-3.5 w-3.5" /> Biblioteca de materiais</button>
       </footer>
     </main>
   );
