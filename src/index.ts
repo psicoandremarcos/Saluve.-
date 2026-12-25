@@ -73,7 +73,7 @@ export default {
       headers.set("Cloudflare-CDN-Cache-Control", "no-store");
       headers.set("Pragma", "no-cache");
       headers.set("Expires", "0");
-      return new Response(assetResponse.body, {
+      return new Response(assetResponse.body as unknown as BodyInit, {
         status: assetResponse.status,
         statusText: assetResponse.statusText,
         headers,
