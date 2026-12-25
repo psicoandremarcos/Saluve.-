@@ -1,4 +1,4 @@
-name: Publicar prévia isolada do Saluve
+name: Publicar prévia isolada do Saluve\n# Workflow limitado ao Worker separado; não publica a aplicação oficial.
 
 on:
   push:
