@@ -53,7 +53,7 @@ export function DashboardView({
   abaSessions = [], pets = [], missionLogs, screenings, evolutions,
   appointments, onOpenProtectedPlay, onNavigate
 }: DashboardProps) {
-  const firstName = userName.trim().split(/\\s+/)[0] || 'Profissional';
+  const firstName = userName.trim().split(/\s+/)[0] || 'Profissional';
   const now = new Date();
   const greeting = now.getHours() < 12 ? 'Bom dia' : now.getHours() < 18 ? 'Boa tarde' : 'Boa noite';
   const todayStr = localDateKey(now);
