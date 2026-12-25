@@ -167,8 +167,8 @@ export function DashboardView({
         })}
       </section>
 
-      <section className="grid gap-4 xl:grid-cols-[1.35fr_1fr]">
-        <div className="grid gap-4 md:grid-cols-[1fr_.9fr]">
+      <section className="grid gap-4">
+        <div className="grid gap-4 md:grid-cols-2">
           <section className="rounded-[1.35rem] border border-[#E0E8F1] bg-white p-4 shadow-[0_4px_16px_rgba(45,67,90,.045)] sm:p-5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#25384D]"><CalendarDays className="h-5 w-5 text-[#237DC2]" /> Agenda Semanal</h2>
