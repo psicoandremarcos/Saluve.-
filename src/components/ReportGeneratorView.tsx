@@ -368,7 +368,7 @@ export function ReportGeneratorView({
 
   if (patients.length === 0) {
     return (
-      <div className="space-y-6 animate-soft-pop">
+      <div className="module-workspace module-workspace--reports space-y-6 animate-soft-pop">
         <ModuleHeader
           theme="teal"
           icon={FileCheck2}
@@ -389,7 +389,7 @@ export function ReportGeneratorView({
   }
 
   return (
-    <div className="space-y-6 animate-soft-pop">
+    <div className="module-workspace module-workspace--reports space-y-6 animate-soft-pop">
       <ModuleHeader
         theme="teal"
         icon={FileCheck2}
