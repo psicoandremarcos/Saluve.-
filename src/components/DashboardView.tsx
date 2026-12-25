@@ -98,7 +98,7 @@ export function DashboardView({
   ];
 
   return (
-    <main data-dashboard-release="2026-12-25-approved-layout-v2" className="space-y-6 pb-10 text-[#30443F] sm:space-y-7">
+    <main data-dashboard-release="2026-12-25-approved-layout-v2" className="saluve-dashboard space-y-6 pb-10 text-[#30443F] sm:space-y-7">
       <header className="flex flex-wrap items-end justify-between gap-4 px-1">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[.16em] text-[#82948B]">
