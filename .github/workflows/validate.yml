@@ -36,7 +36,7 @@ jobs:
 
   deploy-preview:
     name: Publish isolated preview
-    if: github.event_name == 'pull_request' && github.head_ref == 'recovery/dashboard-before-redesign-20261225'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/recovery/dashboard-before-redesign-20261225'
     needs: validate
     runs-on: ubuntu-latest
     steps:
