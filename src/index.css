@@ -1927,3 +1927,36 @@ body { background: var(--workspace-bg); }
 @media (prefers-reduced-motion:reduce) {
   .module-workspace { animation:none; }
 }
+
+
+/* Saluve Play remains a separate, playful world — never inherits the clinical palette. */
+.play-workspace {
+  --play-ink:#244b42;
+  --play-leaf:#39865f;
+  color:var(--play-ink);
+}
+.play-workspace .saluve-card {
+  border:2px solid rgba(255,255,255,.92) !important;
+  box-shadow:0 5px 0 rgba(45,105,74,.055),0 16px 34px -20px rgba(47,112,77,.22) !important;
+}
+.play-workspace .saluve-card-interactive:hover {
+  transform:translateY(-3px) rotate(-.15deg);
+  box-shadow:0 7px 0 rgba(45,105,74,.07),0 22px 38px -20px rgba(47,112,77,.28) !important;
+}
+.play-workspace button {
+  -webkit-tap-highlight-color:transparent;
+}
+.play-workspace button:focus-visible {
+  outline:3px solid rgba(72,153,104,.55);
+  outline-offset:3px;
+}
+.play-workspace button:active:not(:disabled) {
+  transform:scale(.975);
+}
+.play-workspace input,
+.play-workspace select {
+  border-radius:13px;
+}
+@media (prefers-reduced-motion:reduce) {
+  .play-workspace .saluve-card-interactive:hover { transform:none; }
+}
