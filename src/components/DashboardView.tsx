@@ -57,12 +57,15 @@ export function DashboardView({
   const now = new Date();
   const greeting = now.getHours() < 12 ? 'Bom dia' : now.getHours() < 18 ? 'Boa tarde' : 'Boa noite';
   const todayStr = localDateKey(now);
+  const weekEnd = new Date(now);
+  weekEnd.setDate(now.getDate() + 6);
+  const weekEndStr = localDateKey(weekEnd);
   const activePatients = patients.filter(p => p.status === 'active').length;
   const todayAppointments = appointments.filter(a => a.date === todayStr && a.status !== 'cancelled');
   const activeEvaluations = evaluations.filter(e => e.status === 'in_progress').length;
   const activeInterventions = interventions.length + abaPrograms.length;
   const upcomingAppointments = appointments
-    .filter(a => a.status !== 'cancelled' && a.date >= todayStr)
+    .filter(a => a.status !== 'cancelled' && a.date >= todayStr && a.date <= weekEndStr)
     .sort((a, b) => (a.date + ' ' + a.time).localeCompare(b.date + ' ' + b.time))
     .slice(0, 5);
 
@@ -214,7 +217,7 @@ export function DashboardView({
                   );
                 })}
               </div>
-            ) : <p className="mt-4 rounded-xl bg-[#FAF9FD] p-4 text-xs text-[#817D91]">As atividades forem registradas, elas aparecerão aqui.</p>}
+            ) : <p className="mt-4 rounded-xl bg-[#FAF9FD] p-4 text-xs text-[#817D91]">Quando houver atividades registradas, elas aparecerão aqui.</p>}
             <button onClick={() => onNavigate('evolutions')} className="mt-3 text-[11px] font-bold text-[#2676C3] hover:underline">Ver todas as atividades →</button>
           </section>
         </div>
