@@ -4,7 +4,7 @@ import {
   Users, Wallet, Gamepad2, Star
 } from 'lucide-react';
 import {
-  Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis
+  Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis
 } from 'recharts';
 import type {
   AbaProgram, AbaSession, Anamnesis, Appointment, Evaluation, Evolution,
@@ -261,7 +261,7 @@ export function DashboardView({
                 <YAxis allowDecimals={false} tick={{ fill: '#8795A2', fontSize: 10 }} axisLine={false} tickLine={false} />
                 <Tooltip cursor={{ fill: '#F4F8FC' }} contentStyle={{ border: '1px solid #E0E8F0', borderRadius: 12, fontSize: 11 }} />
                 <Bar dataKey="total" radius={[6, 6, 0, 0]} barSize={30}>
-                  {chartData.map((entry) => <cell key={entry.name} fill={entry.fill} />)}
+                  {chartData.map((entry) => <Cell key={entry.name} fill={entry.fill} />)}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
