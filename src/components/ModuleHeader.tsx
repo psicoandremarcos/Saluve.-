@@ -14,7 +14,7 @@ const THEME_STYLES: Record<
   },
   green: {
     bg: 'bg-gradient-to-br from-[#E5F2E6] via-[#EDF6E9] to-[#F7F3DD]',
-    iconBg: 'bg-white/20 text-white border-white/30',
+    iconBg: 'bg-white/75 text-[#397A55] border-white/90',
     accent: 'bg-[#FFC938]/25',
     subtext: 'text-white/90',
   },
@@ -26,21 +26,21 @@ const THEME_STYLES: Record<
   },
   orange: {
     bg: 'bg-gradient-to-br from-[#FBE9D9] via-[#F8EEE2] to-[#F5E7D8]',
-    iconBg: 'bg-white/20 text-white border-white/30',
+    iconBg: 'bg-white/75 text-[#397A55] border-white/90',
     accent: 'bg-[#FFE066]/30',
     subtext: 'text-white/90',
   },
   teal: {
     bg: 'bg-gradient-to-br from-[#DFF0F1] via-[#E6F2F4] to-[#EAF1F6]',
-    iconBg: 'bg-white/20 text-white border-white/30',
+    iconBg: 'bg-white/75 text-[#397A55] border-white/90',
     accent: 'bg-[#7CE8D8]/25',
     subtext: 'text-white/90',
   },
   navy: {
     bg: 'bg-gradient-to-br from-[#E4EBF4] via-[#EAF0F5] to-[#EAF3ED]',
-    iconBg: 'bg-white/20 text-white border-white/30',
+    iconBg: 'bg-white/75 text-[#397A55] border-white/90',
     accent: 'bg-[#FFC938]/20',
-    subtext: 'text-white/88',
+    subtext: 'text-[#64766A]',
   },
 };
 
@@ -62,7 +62,6 @@ export function ModuleHeader({
   meta?: ReactNode;
 }) {
   const st = THEME_STYLES[theme];
-  const isYellow = theme === 'yellow';
 
   return (
     <section
