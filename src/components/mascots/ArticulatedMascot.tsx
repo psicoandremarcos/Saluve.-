@@ -563,6 +563,8 @@ function ArticulatedPuppet({
     activeAction === 'splash' ||
     activeAction === 'call' ||
     activeAction === 'drink';
+  const showSurprisedEyes = activeAction === 'surprise';
+  const showShyEyes = activeAction === 'shy';
   const showChewMouth = activeAction === 'eating';
   const showYawnMouth = activeAction === 'yawn';
   const showBlush =
@@ -571,13 +573,14 @@ function ArticulatedPuppet({
     activeAction === 'binky' ||
     activeAction === 'eating' ||
     activeAction === 'call' ||
+    activeAction === 'shy' ||
     activeAction === 'splash';
   const shadowClass = (() => {
     switch (activeAction) {
       case 'jump':
         return `${pfx}-shadow-jump`;
       case 'binky':
-        return pfx === 'rabbit' ? 'rabbit-shadow-binky' : 'fox-shadow-jump';
+        return `${pfx}-shadow-binky`;
       case 'play':
         return `${pfx}-shadow-play`;
       case 'celebrate':
@@ -849,7 +852,7 @@ function ArticulatedPuppet({
                       />
                     ))}
 
-                  {/* Olhos: fechados (sono), felizes (carinho/festa) ou piscada natural contínua */}
+                  {/* Olhos: fechados (sono), felizes (carinho/festa), surpresa, tímida ou piscada natural contínua */}
                   {manifest.eyes.map((eye, idx) => (
                     <g
                       key={`eye-${idx}`}
@@ -876,6 +879,38 @@ function ArticulatedPuppet({
                             strokeWidth="1.15"
                             strokeLinecap="round"
                           />
+                        </>
+                      ) : showSurprisedEyes ? (
+                        <>
+                          <path
+                            d={`M ${-eye.rx * 0.76} ${-eye.ry * 1.12} Q 0 ${-eye.ry * 1.65} ${eye.rx * 0.76} ${-eye.ry * 1.12}`}
+                            fill="none"
+                            stroke={eye.lashColor}
+                            strokeWidth="0.95"
+                            strokeLinecap="round"
+                          />
+                          <circle cx={-eye.rx * 0.28} cy={-eye.ry * 0.26} r="0.95" fill="#FFFFFF" opacity="0.95" />
+                        </>
+                      ) : showShyEyes ? (
+                        <>
+                          <path
+                            d={`M ${-eye.rx * 0.74} ${-eye.ry * 0.85} Q 0 ${-eye.ry * 0.42} ${eye.rx * 0.74} ${-eye.ry * 0.85}`}
+                            fill="none"
+                            stroke={eye.lashColor}
+                            strokeWidth="0.88"
+                            strokeLinecap="round"
+                            opacity="0.85"
+                          />
+                          <g className={`${pfx}-blink`} style={{ animationDelay: `${idx * 0.04}s` }}>
+                            <ellipse cx={0} cy={0} rx={eye.rx * 1.18} ry={eye.ry * 1.12} fill={`url(#fox-lid-${uid}-${idx})`} />
+                            <path
+                              d={`M ${-eye.rx * 0.74} ${eye.ry * 0.18} Q 0 ${eye.ry * 0.56} ${eye.rx * 0.74} ${eye.ry * 0.18}`}
+                              fill="none"
+                              stroke={eye.lashColor}
+                              strokeWidth="1.02"
+                              strokeLinecap="round"
+                            />
+                          </g>
                         </>
                       ) : (
                         <g className={`${pfx}-blink`} style={{ animationDelay: `${idx * 0.04}s` }}>

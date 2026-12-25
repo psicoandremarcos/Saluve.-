@@ -1057,7 +1057,7 @@ export function FoxPetHome({
                       care: applyCareBoost(p.care, { fun: 6 }),
                     }));
                     triggerFoxAction(
-                      isRabbit ? 'binky' : 'jump',
+                      'binky',
                       config.toyHitLines[toy] || 'Peguei! Que brincadeira legal!',
                       950
                     );
@@ -1289,20 +1289,48 @@ export function FoxPetHome({
         {room === 'playroom' && (
           <div className="space-y-4">
             {/* Toys */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-bold text-[#152836]">Brinquedos interativos</p>
-                <div className="flex items-center gap-1.5">
-                  {config.playroomQuickMoves.map((act) => (
-                    <button
-                      key={act.id}
-                      type="button"
-                      onClick={() => triggerFoxAction(act.id, `${act.label}! Vamos lá!`, 2400)}
-                      className="px-2.5 py-1 rounded-lg bg-[#F8FBFE] border border-[#DCE8F2] text-[11px] font-bold text-[#506575] hover:text-[#152836] cursor-pointer"
-                    >
-                      {act.label}
-                    </button>
-                  ))}
+            <div className="space-y-2.5">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <p className="text-xs font-bold text-[#152836]">Brinquedos e ações</p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {config.playroomQuickMoves.map((act) => {
+                    const isActive = foxAction === act.id && careMode === 'none';
+                    return (
+                      <button
+                        key={act.id}
+                        type="button"
+                        onClick={() => {
+                          foxAudio.unlock();
+                          if (act.id === 'walk') foxAudio.play('step');
+                          else if (act.id === 'run') foxAudio.play('run');
+                          else if (act.id === 'jump' || act.id === 'binky') foxAudio.play('jump');
+                          else if (act.id === 'sniff') foxAudio.play('sniff');
+                          else if (act.id === 'sleep') foxAudio.play('sleep');
+                          else if (act.id === 'shy') foxAudio.play('pet');
+                          else foxAudio.play('chirp');
+                          triggerFoxAction(
+                            act.id,
+                            act.id === 'shy'
+                              ? 'Huum… baixei as orelhinhas devagarinho.'
+                              : act.id === 'surprise'
+                                ? 'Opa! As orelhas ficaram bem em pé!'
+                                : act.id === 'sleep'
+                                  ? 'Hora de fechar os olhos um pouquinho… ZzZ'
+                                  : `${act.label}! Vamos lá!`,
+                            2400
+                          );
+                        }}
+                        className={`min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-all cursor-pointer ${
+                          isActive
+                            ? 'text-white shadow-sm border-transparent'
+                            : 'bg-[#F8FBFE] border-[#DCE8F2] text-[#506575] hover:text-[#152836]'
+                        }`}
+                        style={isActive ? { backgroundColor: config.primaryAccent } : undefined}
+                      >
+                        {act.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">

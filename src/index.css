@@ -1,25 +1,25 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Fredoka", "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-heading: "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Fraunces", Georgia, serif;
+  --font-heading: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-saluve-canvas: #F3F8FC;
+  --color-saluve-canvas: #F6F8FB;
   --color-saluve-surface: #FFFFFF;
-  --color-saluve-ink: #152836;
-  --color-saluve-muted: #506575;
-  --color-saluve-border: #D9E6EF;
+  --color-saluve-ink: #0F172A;
+  --color-saluve-muted: #475569;
+  --color-saluve-border: #E2E8F0;
 
   --color-saluve-blue: #0B74B8;
   --color-saluve-sky: #259BE0;
-  --color-saluve-green: #1F8A5B;
-  --color-saluve-lime: #37B46E;
-  --color-saluve-yellow: #E5A500;
+  --color-saluve-green: #158055;
+  --color-saluve-lime: #28A870;
+  --color-saluve-yellow: #C98A00;
   --color-saluve-sun: #FFC938;
-  --color-saluve-orange: #DC6819;
-  --color-saluve-peach: #FF8C3B;
+  --color-saluve-orange: #C95B12;
+  --color-saluve-peach: #F48B3B;
 }
 
 @layer base {
@@ -28,60 +28,130 @@
     color: var(--color-saluve-ink);
   }
 
-  h1, h2, h3, .font-display {
-    font-family: var(--font-display);
+  h1, h2, h3, .font-heading {
+    font-family: var(--font-heading);
+    letter-spacing: -0.015em;
+    text-wrap: balance;
   }
 
-  .font-heading {
-    font-family: var(--font-heading);
+  .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
   }
 
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+
+  button:focus-visible,
+  a:focus-visible,
+  select:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #0B74B8;
+    outline-offset: 2px;
+  }
 }
 
-/* Sunlit sky-meadow atmospheric background inspired by the official Saluve logo & island */
+/* Crisp daylight SaaS workspace vs joyful storybook Saluve Play backdrop */
 .saluve-bg {
-  background-color: #F2F7FB;
+  background-color: #F6F8FB;
+}
+
+.saluve-play-bg {
+  background-color: #FFF9EE;
   background-image:
-    radial-gradient(at 8% 4%, rgba(255, 209, 82, 0.20) 0px, transparent 42%),
-    radial-gradient(at 92% 6%, rgba(56, 178, 118, 0.16) 0px, transparent 40%),
-    radial-gradient(at 85% 92%, rgba(37, 155, 224, 0.16) 0px, transparent 46%),
-    radial-gradient(at 12% 88%, rgba(255, 140, 59, 0.14) 0px, transparent 42%);
+    radial-gradient(at 8% 4%, rgba(255, 209, 82, 0.34) 0px, transparent 44%),
+    radial-gradient(at 92% 8%, rgba(56, 178, 238, 0.22) 0px, transparent 46%),
+    radial-gradient(at 86% 88%, rgba(61, 189, 120, 0.18) 0px, transparent 48%),
+    radial-gradient(at 12% 90%, rgba(244, 139, 59, 0.15) 0px, transparent 42%);
   background-attachment: fixed;
 }
 
-/* Tactile joyful card surfaces (soft colored lip instead of flat corporate wireframe) */
+/* Rich illustrated horizon canvas for Login & Auth gates */
+.saluve-login-canvas {
+  background-color: #0B253C;
+  background-image:
+    radial-gradient(at 15% 15%, rgba(37, 155, 224, 0.36) 0px, transparent 54%),
+    radial-gradient(at 85% 85%, rgba(21, 128, 85, 0.28) 0px, transparent 52%),
+    linear-gradient(155deg, #07192A 0%, #0B2740 50%, #0F3946 100%);
+}
+
+/* Clean horizontal filter rail on mobile without visible scrollbar clutter */
+.saluve-scroll-x {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.saluve-scroll-x::-webkit-scrollbar {
+  display: none;
+}
+
+/* Daylight Clinical Atelier surface (clean 1px hairline + single crisp elevation) */
+.saluve-card-clinical,
+.saluve-card-blue,
+.saluve-card-green,
+.saluve-card-amber,
+.saluve-card-orange,
+.saluve-card-teal,
+.saluve-card-navy {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 24px -20px rgba(15, 23, 42, 0.14);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Storybook Tactile Card (Reserved for Saluve Play & Child Activities) */
 .saluve-card {
-  background: rgba(255, 255, 255, 0.92);
-  border: 1.5px solid #DCE8F2;
-  box-shadow: 0 3px 0 rgba(21, 40, 54, 0.04), 0 10px 26px -14px rgba(11, 116, 184, 0.18);
+  background: rgba(255, 255, 255, 0.98);
+  border: 1.5px solid #DCE5F0;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 12px 28px -18px rgba(11, 116, 184, 0.16);
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
+.saluve-play-tile {
+  background: #FFFFFF;
+  border: 2px solid #E2EBF4;
+  box-shadow: 0 4px 0 #DCE6F0, 0 14px 28px -18px rgba(11, 64, 104, 0.22);
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.saluve-play-tile:hover {
+  transform: translateY(-3px);
+  border-color: #9BCBE9;
+  box-shadow: 0 6px 0 #C7DCEE, 0 18px 34px -18px rgba(11, 116, 184, 0.28);
+}
+
+.saluve-play-tile:active {
+  transform: translateY(1px);
+  box-shadow: 0 2px 0 #C7DCEE;
+}
+
 .saluve-card-interactive:hover {
-  transform: translateY(-2px);
-  border-color: #B4D4EA;
-  box-shadow: 0 5px 0 rgba(11, 116, 184, 0.08), 0 16px 32px -16px rgba(11, 116, 184, 0.24);
+  border-color: #CBD5E1;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06), 0 16px 30px -18px rgba(11, 116, 184, 0.18);
 }
 
 .saluve-input {
   background-color: #FFFFFF;
-  border: 1.5px solid #D6E4EF;
-  border-radius: 0.95rem;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  border: 1px solid #CBD5E1;
+  border-radius: 0.75rem;
+  color: #0F172A;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.saluve-input:hover:not(:disabled) {
+  border-color: #94A3B8;
 }
 
 .saluve-input:focus {
   outline: none;
   border-color: #0B74B8;
-  box-shadow: 0 0 0 3px rgba(11, 116, 184, 0.15);
+  box-shadow: 0 0 0 3px rgba(11, 116, 184, 0.14);
 }
 
 .saluve-btn-tactile {
-  box-shadow: 0 3px 0 rgba(21, 40, 54, 0.14);
-  transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 4px 12px -4px rgba(11, 116, 184, 0.24);
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.14s ease, filter 0.14s ease;
 }
 
 .saluve-btn-tactile:hover:not(:disabled) {
@@ -90,14 +160,22 @@
 }
 
 .saluve-btn-tactile:active:not(:disabled) {
-  transform: translateY(1px);
-  box-shadow: 0 1px 0 rgba(21, 40, 54, 0.14);
+  transform: translateY(0.5px);
 }
 
-/* Soft polka dot texture for themed module banners */
-.saluve-dots {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.28) 1.5px, transparent 1.5px);
-  background-size: 16px 16px;
+.saluve-play-btn {
+  box-shadow: 0 4px 0 rgba(15, 23, 42, 0.16), 0 10px 20px -10px rgba(11, 64, 104, 0.28);
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.14s ease, filter 0.14s ease;
+}
+
+.saluve-play-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.04);
+}
+
+.saluve-play-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.18);
 }
 
 /* Smooth reduced motion compliance */
@@ -132,14 +210,52 @@
 
 @keyframes soft-pop {
   0% {
-    transform: scale(0.96);
+    transform: scale(0.985) translateY(4px);
     opacity: 0;
   }
   100% {
-    transform: scale(1);
+    transform: scale(1) translateY(0);
     opacity: 1;
   }
 }
+
+/* GPU-composited continuous ambient orbs & floating particles for Login + Play stage */
+@keyframes saluve-orb-drift-a {
+  0%, 100% { transform: translate3d(0px, 0px, 0) scale(1); }
+  50% { transform: translate3d(26px, -22px, 0) scale(1.08); }
+}
+
+@keyframes saluve-orb-drift-b {
+  0%, 100% { transform: translate3d(0px, 0px, 0) scale(1); }
+  50% { transform: translate3d(-24px, 20px, 0) scale(0.94); }
+}
+
+@keyframes saluve-particle-float {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(0.92); opacity: 0.42; }
+  50% { transform: translate3d(10px, -18px, 0) scale(1.15); opacity: 0.88; }
+}
+
+@keyframes saluve-loader-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes saluve-cloud-glide {
+  0%, 100% { transform: translate3d(-12px, 0, 0); }
+  50% { transform: translate3d(18px, -4px, 0); }
+}
+
+@keyframes saluve-sunbeam-pulse {
+  0%, 100% { opacity: 0.25; transform: scale(1) rotate(0deg); }
+  50% { opacity: 0.48; transform: scale(1.06) rotate(4deg); }
+}
+
+.saluve-orb-a { animation: saluve-orb-drift-a 14s ease-in-out infinite; will-change: transform; }
+.saluve-orb-b { animation: saluve-orb-drift-b 18s ease-in-out infinite; will-change: transform; }
+.saluve-particle { animation: saluve-particle-float 7s ease-in-out infinite; will-change: transform, opacity; }
+.saluve-loader-ring { animation: saluve-loader-spin 2.2s linear infinite; will-change: transform; }
+.saluve-cloud-drift { animation: saluve-cloud-glide 16s ease-in-out infinite; will-change: transform; }
+.saluve-sunbeam { animation: saluve-sunbeam-pulse 7s ease-in-out infinite; will-change: transform, opacity; }
 
 /* =====================================================================
    SALUVE PLAY — LIVING MASCOT ANIMATION ENGINE (6 distinct personalities)
@@ -1470,12 +1586,87 @@
 .rabbit-act-shy .rabbit-snout { animation: rabbit-nose-fast 0.55s ease-in-out infinite; }
 .rabbit-act-shy .rabbit-tail { transform: rotate(-12deg); }
 
-.fox-act-surprise { animation: rabbit-surprise-root 1.2s ease-out infinite; }
-.fox-act-surprise .fox-ear-l { transform: rotate(8deg); }
-.fox-act-surprise .fox-ear-r { transform: rotate(-8deg); }
-.fox-act-shy { animation: rabbit-shy-root 2.6s ease-in-out infinite; }
-.fox-act-shy .fox-ear-l { transform: rotate(-14deg); }
-.fox-act-shy .fox-ear-r { transform: rotate(14deg); }
+.fox-shadow-surprise { animation: fox-shadow-call-anim 0.65s ease-out infinite; }
+.fox-shadow-binky { animation: fox-shadow-jump-anim 0.86s cubic-bezier(0.28, 0.08, 0.32, 1) infinite; }
+
+/* FOX BINKY / SALTO ALEGRE (salto parabólico com giro suave, cauda espanando e lenço voando) */
+@keyframes fox-binky-root {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1, 1) rotate(0deg); }
+  16% { transform: translate3d(0, 0, 0) scale(1.08, 0.89) rotate(-2deg); }
+  44% { transform: translate3d(2%, -18%, 0) scale(0.95, 1.08) rotate(7deg); }
+  58% { transform: translate3d(-2%, -13%, 0) scale(0.97, 1.05) rotate(-6deg); }
+  76% { transform: translate3d(0, 0, 0) scale(1.07, 0.91) rotate(2deg); }
+}
+.fox-act-binky { animation: fox-binky-root 0.86s cubic-bezier(0.28, 0.08, 0.32, 1) infinite; }
+.fox-act-binky .fox-ear-l { animation: fox-jump-ear-l 0.86s ease-in-out infinite; }
+.fox-act-binky .fox-ear-r { animation: fox-jump-ear-r 0.86s ease-in-out infinite; }
+.fox-act-binky .fox-tail { animation: fox-tail-wag-fast 0.28s ease-in-out infinite; }
+.fox-act-binky .fox-scarf-tails { animation: fox-scarf-bounce 0.34s ease-in-out infinite; }
+.fox-act-binky .fox-leg-fl { animation: fox-jump-paws 0.43s ease-in-out infinite; }
+.fox-act-binky .fox-leg-fr { animation: fox-jump-paws 0.43s ease-in-out infinite reverse; }
+
+/* FOX EAR TWITCH (orelhas esquerda e direita giram como radar independentemente) */
+@keyframes fox-ear-radar-l {
+  0%, 100% { transform: rotate(-12deg); }
+  38% { transform: rotate(8deg); }
+  70% { transform: rotate(-8deg); }
+}
+@keyframes fox-ear-radar-r {
+  0%, 100% { transform: rotate(6deg); }
+  42% { transform: rotate(-13deg); }
+  76% { transform: rotate(11deg); }
+}
+.fox-act-ear_twitch .fox-ear-l { animation: fox-ear-radar-l 0.92s ease-in-out infinite; }
+.fox-act-ear_twitch .fox-ear-r { animation: fox-ear-radar-r 1.16s ease-in-out infinite 0.14s; }
+.fox-act-ear_twitch .fox-head { animation: fox-idle-head 1.8s ease-in-out infinite; }
+.fox-act-ear_twitch .fox-snout { animation: fox-snout-twitch 0.48s ease-in-out infinite; }
+.fox-act-ear_twitch .fox-torso { animation: fox-idle-torso 2.2s ease-in-out infinite; }
+.fox-act-ear_twitch .fox-tail { animation: fox-idle-tail 1.8s ease-in-out infinite; }
+
+/* FOX SURPRISE (pulinho de espanto curioso, orelhas bem em pé, cauda erguida e lenço agitado) */
+@keyframes fox-surprise-root {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1, 1); }
+  18% { transform: translate3d(0, -10%, 0) scale(0.96, 1.06); }
+  42% { transform: translate3d(0, 0, 0) scale(1.04, 0.96); }
+  68% { transform: translate3d(0, -2%, 0) scale(0.99, 1.02); }
+}
+@keyframes fox-ear-surprise-l {
+  0%, 100% { transform: rotate(8deg); }
+  30% { transform: rotate(14deg); }
+  65% { transform: rotate(9deg); }
+}
+@keyframes fox-ear-surprise-r {
+  0%, 100% { transform: rotate(-8deg); }
+  30% { transform: rotate(-14deg); }
+  65% { transform: rotate(-9deg); }
+}
+.fox-act-surprise { animation: fox-surprise-root 1.15s ease-out infinite; }
+.fox-act-surprise .fox-ear-l { animation: fox-ear-surprise-l 0.6s ease-out infinite; }
+.fox-act-surprise .fox-ear-r { animation: fox-ear-surprise-r 0.6s ease-out infinite; }
+.fox-act-surprise .fox-head { transform: translate3d(0, -2%, 0); }
+.fox-act-surprise .fox-snout { animation: fox-snout-twitch 0.34s ease-in-out infinite; }
+.fox-act-surprise .fox-tail { transform: rotate(-16deg); }
+.fox-act-surprise .fox-scarf-tails { animation: fox-scarf-bounce 0.45s ease-in-out infinite; }
+
+/* FOX SHY / TÍMIDA (postura recolhida, orelhas baixas atrás, cauda enrolada para dentro) */
+@keyframes fox-shy-root {
+  0%, 100% { transform: translate3d(-1.5%, 0, 0) scale(1.04, 0.93); }
+  50% { transform: translate3d(-2.2%, 0, 0) scale(1.05, 0.91); }
+}
+@keyframes fox-ear-shy-l {
+  0%, 100% { transform: rotate(-18deg); }
+  50% { transform: rotate(-24deg); }
+}
+@keyframes fox-ear-shy-r {
+  0%, 100% { transform: rotate(18deg); }
+  50% { transform: rotate(24deg); }
+}
+.fox-act-shy { animation: fox-shy-root 2.6s ease-in-out infinite; }
+.fox-act-shy .fox-ear-l { animation: fox-ear-shy-l 2.2s ease-in-out infinite; }
+.fox-act-shy .fox-ear-r { animation: fox-ear-shy-r 2.6s ease-in-out infinite; }
+.fox-act-shy .fox-head { transform: rotate(-5deg) translate3d(-1.2%, 2.2%, 0); }
+.fox-act-shy .fox-snout { animation: fox-snout-twitch 0.72s ease-in-out infinite; }
+.fox-act-shy .fox-tail { transform: rotate(14deg) translate3d(4%, 0, 0); }
 
 /* Calm mode & prefers-reduced-motion support (TEA/sensory comfort) */
 .mascot-calm-mode .fox-part,
@@ -1489,6 +1680,8 @@
 .mascot-calm-mode .fox-act-walk,
 .mascot-calm-mode .fox-act-run,
 .mascot-calm-mode .fox-act-jump,
+.mascot-calm-mode .fox-act-binky,
+.mascot-calm-mode .fox-act-ear_twitch,
 .mascot-calm-mode .fox-act-play,
 .mascot-calm-mode .fox-act-splash,
 .mascot-calm-mode .fox-act-shake,
@@ -1499,6 +1692,7 @@
 .mascot-calm-mode .rabbit-act-run,
 .mascot-calm-mode .rabbit-act-jump,
 .mascot-calm-mode .rabbit-act-binky,
+.mascot-calm-mode .rabbit-act-ear_twitch,
 .mascot-calm-mode .rabbit-act-play,
 .mascot-calm-mode .rabbit-act-splash,
 .mascot-calm-mode .rabbit-act-shake,
@@ -1513,6 +1707,11 @@
 .mascot-calm-mode .habitat-butterfly-b,
 .mascot-calm-mode .habitat-leaf-drift,
 .mascot-calm-mode .habitat-hotspot,
+.mascot-calm-mode .saluve-orb-a,
+.mascot-calm-mode .saluve-orb-b,
+.mascot-calm-mode .saluve-particle,
+.mascot-calm-mode .saluve-cloud-drift,
+.mascot-calm-mode .saluve-sunbeam,
 .mascot-calm-mode .fox-shower-drop,
 .mascot-calm-mode .fox-shake-drop,
 .mascot-calm-mode .rabbit-shake-drop {
@@ -1520,6 +1719,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .saluve-orb-a,
+  .saluve-orb-b,
+  .saluve-particle,
+  .saluve-loader-ring,
+  .saluve-cloud-drift,
+  .saluve-sunbeam,
   .fox-part,
   .fox-root,
   .fox-ground-shadow,

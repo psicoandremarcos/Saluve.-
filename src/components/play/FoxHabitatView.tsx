@@ -396,8 +396,8 @@ export function FoxHabitatView({
     if (action === 'jump' || action === 'binky') foxAudio.play('jump');
     else if (action === 'sniff') foxAudio.play('sniff');
     else if (action === 'tail_wag') foxAudio.play('tail');
-    else if (action === 'ear_twitch') foxAudio.play('chirp');
-    else if (action === 'pet') foxAudio.play('pet');
+    else if (action === 'ear_twitch' || action === 'surprise') foxAudio.play('chirp');
+    else if (action === 'pet' || action === 'shy') foxAudio.play('pet');
     else if (action === 'celebrate') foxAudio.play('celebrate');
     else if (action === 'yawn') foxAudio.play('sleep');
     else if (action === 'curious' || action === 'stretch') foxAudio.play('chirp');
@@ -484,12 +484,12 @@ export function FoxHabitatView({
     (toy: PetToyId) => {
       foxAudio.unlock();
       foxAudio.play('play');
-      setFoxAction(toy === 'stick' ? 'run' : isRabbit ? 'binky' : 'celebrate');
+      setFoxAction(toy === 'stick' ? 'run' : 'binky');
       say(config.toyHitLines[toy] || 'Oba! Que brincadeira divertida!', 2200);
       updatePrefs((prev) => ({ ...prev, playSessions: prev.playSessions + 1 }));
       scheduleIdle(950, 'play');
     },
-    [config.toyHitLines, isRabbit, say, scheduleIdle, updatePrefs]
+    [config.toyHitLines, say, scheduleIdle, updatePrefs]
   );
 
   const handleAutonomousAction = useCallback(

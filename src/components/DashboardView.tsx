@@ -1,13 +1,16 @@
+import { useMemo } from 'react';
 import {
   Activity,
   ArrowUpRight,
   BookOpen,
   Calendar,
+  ChevronRight,
   ClipboardList,
   Compass,
   FileCheck2,
   FileText,
   Layers,
+  Lock,
   Plus,
   Sparkles,
   Target,
@@ -19,13 +22,12 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
-import { SaluveLogo } from './SaluveLogo';
+import { getSpeciesLabel } from '../lib/missionsCatalog';
 import type {
   AbaProgram,
   AbaSession,
@@ -33,7 +35,9 @@ import type {
   Appointment,
   Evaluation,
   Evolution,
+  FinancialEntry,
   Intervention,
+  LibraryItem,
   MissionLog,
   NavModule,
   Patient,
@@ -43,558 +47,470 @@ import type {
 
 interface DashboardProps {
   userName: string;
+  specialty?: string;
   patients: Patient[];
   anamneses: Anamnesis[];
   evaluations: Evaluation[];
   interventions: Intervention[];
   abaPrograms: AbaProgram[];
-  abaSessions?: AbaSession[];
-  pets?: SaluvePet[];
+  abaSessions: AbaSession[];
+  pets: SaluvePet[];
   missionLogs: MissionLog[];
   screenings: Screening[];
   evolutions: Evolution[];
   appointments: Appointment[];
+  financialEntries: FinancialEntry[];
+  libraryItems: LibraryItem[];
+  onOpenProtectedPlay: () => void;
   onNavigate: (module: NavModule, patientId?: string) => void;
 }
 
-const AVATAR_TONES = [
-  'from-[#0B74B8] to-[#34A8E8]',
-  'from-[#1F8A5B] to-[#3CC281]',
-  'from-[#DC6819] to-[#F79A4A]',
-  'from-[#D99400] to-[#F7C636]',
-];
+const SPECIES_ART: Record<SaluvePet['species'], string> = {
+  fox: '/assets/mascots/raposa_exploradora.png',
+  rabbit: '/assets/mascots/coelho_saltitante.png',
+  turtle: '/assets/mascots/tartaruga_guardia.png',
+  bird: '/assets/mascots/bem_te_vi.png',
+  capybara: '/assets/mascots/capivara_acolhedora.png',
+  hedgehog: '/assets/mascots/ourico_atento.png',
+};
+
+function getGreeting(): string {
+  const h = new Date().getHours();
+  if (h < 12) return 'Bom dia';
+  if (h < 18) return 'Boa tarde';
+  return 'Boa noite';
+}
 
 export function DashboardView({
   userName,
+  specialty,
   patients,
   anamneses,
   evaluations,
   interventions,
   abaPrograms,
-  abaSessions = [],
-  pets = [],
+  abaSessions,
+  pets,
   missionLogs,
   screenings,
   evolutions,
   appointments,
+  financialEntries,
+  libraryItems,
+  onOpenProtectedPlay,
   onNavigate,
 }: DashboardProps) {
   const firstName = userName.split(' ')[0] || 'Profissional';
-  const hour = new Date().getHours();
-  const greeting =
-    hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayDisplay = new Date().toLocaleDateString('pt-BR', {
+    weekday: 'long',
+    day: '2-digit',
+    month: 'long',
+  });
 
   const activePatients = patients.filter((p) => p.status === 'active').length;
-  const openEvaluations = evaluations.filter((e) => e.status === 'in_progress').length;
   const activeInterventions = interventions.filter((i) => i.status === 'active').length;
-  const pendingReports = evolutions.filter(
-    (e) => e.type === 'report' && e.status !== 'finalized'
-  ).length;
-  const avgInterventionProgress =
-    interventions.length > 0
-      ? Math.round(
-          interventions.reduce((acc, i) => acc + (i.progress || 0), 0) / interventions.length
-        )
-      : 0;
-
-  const todayStr = new Date().toISOString().slice(0, 10);
-  const upcomingAppointments = appointments
+  const upcomingAppointments = [...appointments]
     .filter((a) => a.status !== 'cancelled' && a.date >= todayStr)
-    .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))
-    .slice(0, 5);
+    .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+  const todayCount = upcomingAppointments.filter((a) => a.date === todayStr).length;
 
-  const chartData = [
-    { name: 'Anamnese', total: anamneses.length, color: '#1F8A5B' },
-    { name: 'Avaliação', total: evaluations.length, color: '#E5A500' },
-    { name: 'Intervenção', total: interventions.length, color: '#37B46E' },
-    { name: 'ABA', total: abaPrograms.length + abaSessions.length, color: '#0B74B8' },
-    { name: 'Rastreio', total: screenings.length, color: '#DC6819' },
-    { name: 'Missões', total: missionLogs.length, color: '#FF8C3B' },
-  ];
+  const monthlyIncomePaid = financialEntries
+    .filter((f) => f.type === 'income' && f.status === 'paid')
+    .reduce((sum, f) => sum + f.amount, 0);
 
-  const recentFeed = [
-    ...missionLogs.map((m) => ({
-      id: `m_${m.id}`,
-      ts: m.createdAt?.toMillis() || 0,
-      kind: 'Saluve Play',
-      color: '#DC6819',
-      bg: 'bg-[#FFF0E4]',
-      icon: Compass,
-      title: m.missionTitle,
-      subtitle: `${patients.find((p) => p.id === m.patientId)?.name || 'Paciente'} · ${m.correctCount}/${m.attempts} acertos`,
-      target: 'saluve_play' as NavModule,
-      patientId: m.patientId,
-    })),
-    ...evaluations.map((e) => ({
-      id: `e_${e.id}`,
-      ts: e.updatedAt?.toMillis() || e.createdAt?.toMillis() || 0,
-      kind: 'Avaliação',
-      color: '#C98500',
-      bg: 'bg-[#FFF5D6]',
-      icon: Layers,
-      title: e.title,
-      subtitle: `${patients.find((p) => p.id === e.patientId)?.name || 'Paciente'} · ${e.area}`,
-      target: 'evaluations' as NavModule,
-      patientId: e.patientId,
-    })),
-    ...evolutions.map((ev) => ({
-      id: `ev_${ev.id}`,
-      ts: ev.updatedAt?.toMillis() || ev.createdAt?.toMillis() || 0,
-      kind: ev.type === 'report' ? 'Parecer' : 'Evolução',
-      color: '#0E7A9D',
-      bg: 'bg-[#E4F4F9]',
-      icon: FileText,
-      title: ev.title,
-      subtitle: `${patients.find((p) => p.id === ev.patientId)?.name || 'Paciente'} · ${ev.date.split('-').reverse().join('/')}`,
-      target: 'evolutions' as NavModule,
-      patientId: ev.patientId,
-    })),
-  ]
-    .sort((a, b) => b.ts - a.ts)
+  const avgAbaIndep = useMemo(() => {
+    const valid = abaSessions.filter((s) => s.trialsTotal > 0);
+    if (valid.length === 0) return null;
+    const totalTrials = valid.reduce((s, x) => s + x.trialsTotal, 0);
+    const totalIndep = valid.reduce((s, x) => s + x.independentCount, 0);
+    return totalTrials > 0 ? Math.round((totalIndep / totalTrials) * 100) : null;
+  }, [abaSessions]);
+
+  const clinicalActivityData = useMemo(
+    () => [
+      { modulo: 'Anamneses', registros: anamneses.length },
+      { modulo: 'Avaliações', registros: evaluations.length },
+      { modulo: 'Metas', registros: interventions.length },
+      { modulo: 'Sessões ABA', registros: abaSessions.length },
+      { modulo: 'Rastreios', registros: screenings.length },
+      { modulo: 'Evoluções', registros: evolutions.length },
+      { modulo: 'Missões Play', registros: missionLogs.length },
+    ],
+    [
+      anamneses.length,
+      evaluations.length,
+      interventions.length,
+      abaSessions.length,
+      screenings.length,
+      evolutions.length,
+      missionLogs.length,
+    ]
+  );
+
+  const featuredPet = pets[0] || null;
+  const featuredPetPatient = featuredPet
+    ? patients.find((p) => p.id === featuredPet.patientId)
+    : null;
+  const featuredArt = featuredPet
+    ? SPECIES_ART[featuredPet.species]
+    : '/assets/mascots/raposa_exploradora.png';
+
+  const recentPatients = [...patients]
+    .sort((a, b) => (b.updatedAt?.toMillis() || 0) - (a.updatedAt?.toMillis() || 0))
     .slice(0, 5);
 
   return (
-    <div className="dashboard-view space-y-5">
-      {/* Compact Joyful Greeting Ribbon (NOT a giant white card) */}
-      <section className="flex flex-col md:flex-row md:items-center justify-between gap-4 px-1">
-        <div className="flex items-center gap-3.5 min-w-0">
-          <div className="hidden sm:block shrink-0">
-            <SaluveLogo size="sm" />
+    <div className="space-y-6 animate-soft-pop">
+      {/* Executive Atelier Top Split */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-8 bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#0B74B8] capitalize">
+                {todayDisplay}
+                {specialty ? ` · ${specialty}` : ''}
+              </p>
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A] tracking-tight">
+                {getGreeting()}, {firstName}
+              </h1>
+              <p className="text-sm text-[#475569] leading-relaxed max-w-xl">
+                {patients.length === 0
+                  ? 'Cadastre seu primeiro paciente para iniciar a anamnese estruturada, planos de intervenção e a ilha Saluve Play.'
+                  : `Você acompanha ${activePatients} paciente(s) ativo(s), ${activeInterventions} meta(s) de intervenção e ${todayCount} atendimento(s) previsto(s) para hoje.`}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                onClick={() => onNavigate('patients')}
+                className="saluve-btn-tactile inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4" />
+                {patients.length === 0 ? 'Novo paciente' : 'Abrir pacientes'}
+              </button>
+              <button
+                onClick={() => onNavigate('schedule')}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#0F172A] text-xs font-semibold cursor-pointer whitespace-nowrap"
+              >
+                <Calendar className="w-4 h-4 text-[#0B74B8]" />
+                Agenda
+              </button>
+            </div>
           </div>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold text-[#0B74B8] capitalize">
-              {new Date().toLocaleDateString('pt-BR', {
-                weekday: 'long',
-                day: '2-digit',
-                month: 'long',
-              })}
-            </p>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#152836] leading-tight truncate">
-              {greeting}, {firstName}!
-            </h1>
+
+          {/* Clean hairline clinical strip */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0] border-t border-[#E2E8F0] pt-4 tabular-nums">
+            <button
+              onClick={() => onNavigate('patients')}
+              className="text-left pr-3 pb-2 sm:pb-0 group cursor-pointer"
+            >
+              <p className="text-[11px] font-medium text-[#64748B] group-hover:text-[#0B74B8]">
+                Pacientes ativos
+              </p>
+              <p className="font-mono text-2xl font-bold text-[#0F172A] mt-0.5">{activePatients}</p>
+            </button>
+            <button
+              onClick={() => onNavigate('anamnesis')}
+              className="text-left sm:px-4 pb-2 sm:pb-0 group cursor-pointer"
+            >
+              <p className="text-[11px] font-medium text-[#64748B] group-hover:text-[#158055]">
+                Anamneses (16 et.)
+              </p>
+              <p className="font-mono text-2xl font-bold text-[#0F172A] mt-0.5">
+                {anamneses.length}
+              </p>
+            </button>
+            <button
+              onClick={() => onNavigate('aba')}
+              className="text-left sm:px-4 pt-2 sm:pt-0 group cursor-pointer"
+            >
+              <p className="text-[11px] font-medium text-[#64748B] group-hover:text-[#0B74B8]">
+                Independência ABA
+              </p>
+              <p className="font-mono text-2xl font-bold text-[#158055] mt-0.5">
+                {avgAbaIndep !== null ? `${avgAbaIndep}%` : `${abaPrograms.length} prog.`}
+              </p>
+            </button>
+            <button
+              onClick={() => onNavigate('finance')}
+              className="text-left sm:pl-4 pt-2 sm:pt-0 group cursor-pointer"
+            >
+              <p className="text-[11px] font-medium text-[#64748B] group-hover:text-[#158055]">
+                Recebido
+              </p>
+              <p className="font-mono text-xl font-bold text-[#0F172A] mt-0.5 truncate">
+                {monthlyIncomePaid.toLocaleString('pt-BR', {
+                  style: 'currency',
+                  currency: 'BRL',
+                  maximumFractionDigits: 0,
+                })}
+              </p>
+            </button>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            onClick={() => onNavigate('patients')}
-            className="saluve-btn-tactile inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0B74B8] text-white text-xs font-bold whitespace-nowrap"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Novo paciente
-          </button>
-          <button
-            onClick={() => onNavigate('anamnesis')}
-            className="saluve-btn-tactile inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1F8A5B] text-white text-xs font-bold whitespace-nowrap"
-          >
-            <ClipboardList className="w-3.5 h-3.5" />
-            Anamnese
-          </button>
-          <button
-            onClick={() => onNavigate('reports_generator')}
-            className="saluve-btn-tactile inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#E5A500] text-[#152836] text-xs font-bold whitespace-nowrap"
-          >
-            <FileCheck2 className="w-3.5 h-3.5" />
-            Parecer
-          </button>
+        {/* Dedicated Saluve Play Companion Card */}
+        <div className="lg:col-span-4 rounded-2xl bg-[#FFF8EB] border border-[#FDE2B8] p-6 flex flex-col justify-between gap-4 shadow-[0_1px_2px_rgba(180,83,9,0.05)]">
+          <div className="flex items-start justify-between gap-3">
+            <div className="space-y-1 min-w-0">
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#C2410C]">
+                <Sparkles className="w-3.5 h-3.5" />
+                Saluve Play
+              </p>
+              <h2 className="font-display text-xl font-bold text-[#0F172A] leading-snug">
+                {featuredPet ? featuredPet.name : 'Ilha dos Mascotes'}
+              </h2>
+              <p className="text-xs text-[#78350F] leading-relaxed">
+                {featuredPet
+                  ? `${getSpeciesLabel(featuredPet.species)} · ${
+                      featuredPetPatient?.name || 'Paciente'
+                    } · ${featuredPet.missionsCompleted} missão(ões)`
+                  : 'Seis mascotes animados com jogos educativos integrados ao plano clínico.'}
+              </p>
+            </div>
+            <img
+              src={featuredArt}
+              alt={featuredPet?.name || 'Mascote do Saluve Play'}
+              className="w-20 h-20 object-contain shrink-0 drop-shadow-sm"
+            />
+          </div>
+
+          <div className="space-y-2 pt-1">
+            <button
+              onClick={() => onNavigate('saluve_play', featuredPet?.patientId)}
+              className="saluve-play-btn w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#EA580C] hover:bg-[#DC4E09] text-white text-xs font-bold cursor-pointer"
+            >
+              <Compass className="w-4 h-4" />
+              Entrar no Saluve Play
+            </button>
+            <button
+              onClick={onOpenProtectedPlay}
+              className="w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white/90 hover:bg-white border border-[#FCD39D] text-[#9A3412] text-xs font-semibold cursor-pointer transition-colors"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              Abrir em modo criança protegido
+            </button>
+          </div>
         </div>
       </section>
 
-      {/* Bento Hero Row: Color KPI Tiles + Highlighted Island World */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        {/* 2x2 Expressive Color Indicator Grid */}
-        <div className="lg:col-span-6 grid grid-cols-2 gap-3.5">
-          <button
-            onClick={() => onNavigate('patients')}
-            className="dashboard-kpi group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0B74B8] to-[#27A0E3] p-5 text-left text-white shadow-[0_5px_0_rgba(11,116,184,0.22),0_14px_28px_-14px_rgba(11,116,184,0.45)] transition-transform hover:-translate-y-0.5"
-          >
-            <div className="pointer-events-none absolute -right-5 -bottom-6 w-24 h-24 rounded-full bg-white/15" />
-            <div className="flex items-center justify-between">
-              <span className="w-10 h-10 rounded-2xl bg-white/22 flex items-center justify-center">
-                <Users className="w-5 h-5" />
+      {/* Main Analytics + Schedule Grid */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left 8 Columns: Clinical Volume Chart + Active Patients */}
+        <div className="lg:col-span-8 space-y-6">
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 space-y-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F1F5F9] pb-3.5">
+              <div>
+                <h2 className="font-heading text-base font-bold text-[#0F172A]">
+                  Panorama dos prontuários e atividades
+                </h2>
+                <p className="text-xs text-[#64748B] mt-0.5">
+                  Distribuição real de registros salvos entre clínica, ABA e missões infantis.
+                </p>
+              </div>
+              <span className="font-mono text-xs font-semibold text-[#0B74B8] tabular-nums">
+                {patients.length} paciente(s) total
               </span>
-              <ArrowUpRight className="w-4 h-4 opacity-75 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
             </div>
-            <p className="font-display text-3xl sm:text-4xl font-bold tabular-nums mt-4">
-              {activePatients}
-            </p>
-            <p className="text-xs font-semibold text-white/90 mt-0.5">Pacientes ativos</p>
-            <p className="text-[11px] text-white/75 tabular-nums">{patients.length} no total</p>
-          </button>
 
-          <button
-            onClick={() => onNavigate('interventions')}
-            className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#198253] to-[#39B878] p-5 text-left text-white shadow-[0_5px_0_rgba(25,130,83,0.22),0_14px_28px_-14px_rgba(25,130,83,0.45)] transition-transform hover:-translate-y-0.5"
-          >
-            <div className="pointer-events-none absolute -right-5 -bottom-6 w-24 h-24 rounded-full bg-white/15" />
-            <div className="flex items-center justify-between">
-              <span className="w-10 h-10 rounded-2xl bg-white/22 flex items-center justify-center">
-                <Target className="w-5 h-5" />
-              </span>
-              <ArrowUpRight className="w-4 h-4 opacity-75 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+            <div className="h-[230px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={clinicalActivityData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
+                  <XAxis
+                    dataKey="modulo"
+                    tick={{ fill: '#64748B', fontSize: 11, fontWeight: 500 }}
+                    axisLine={{ stroke: '#E2E8F0' }}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    allowDecimals={false}
+                    tick={{ fill: '#64748B', fontSize: 11 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    cursor={{ fill: '#F8FAFC' }}
+                    contentStyle={{
+                      borderRadius: 12,
+                      border: '1px solid #E2E8F0',
+                      boxShadow: '0 8px 20px -10px rgba(15,23,42,0.16)',
+                      fontSize: 12,
+                    }}
+                  />
+                  <Bar
+                    dataKey="registros"
+                    name="Registros"
+                    fill="#0B74B8"
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={42}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
             </div>
-            <p className="font-display text-3xl sm:text-4xl font-bold tabular-nums mt-4">
-              {activeInterventions}
-            </p>
-            <p className="text-xs font-semibold text-white/90 mt-0.5">Planos ativos</p>
-            <p className="text-[11px] text-white/80 tabular-nums">
-              Média: {avgInterventionProgress}% progresso
-            </p>
-          </button>
-
-          <button
-            onClick={() => onNavigate('evaluations')}
-            className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#F6BD21] to-[#E5A500] p-5 text-left text-[#152836] shadow-[0_5px_0_rgba(201,133,0,0.26),0_14px_28px_-14px_rgba(229,165,0,0.45)] transition-transform hover:-translate-y-0.5"
-          >
-            <div className="pointer-events-none absolute -right-5 -bottom-6 w-24 h-24 rounded-full bg-white/30" />
-            <div className="flex items-center justify-between">
-              <span className="w-10 h-10 rounded-2xl bg-white/40 flex items-center justify-center">
-                <Layers className="w-5 h-5" />
-              </span>
-              <ArrowUpRight className="w-4 h-4 opacity-70 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-            </div>
-            <p className="font-display text-3xl sm:text-4xl font-bold tabular-nums mt-4">
-              {openEvaluations}
-            </p>
-            <p className="text-xs font-bold mt-0.5">Avaliações abertas</p>
-            <p className="text-[11px] text-[#152836]/75 tabular-nums">
-              {evaluations.length} registrada(s)
-            </p>
-          </button>
-
-          <button
-            onClick={() => onNavigate('reports_generator')}
-            className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#DC6819] to-[#F5923E] p-5 text-left text-white shadow-[0_5px_0_rgba(196,85,14,0.24),0_14px_28px_-14px_rgba(220,104,25,0.45)] transition-transform hover:-translate-y-0.5"
-          >
-            <div className="pointer-events-none absolute -right-5 -bottom-6 w-24 h-24 rounded-full bg-white/18" />
-            <div className="flex items-center justify-between">
-              <span className="w-10 h-10 rounded-2xl bg-white/22 flex items-center justify-center">
-                <FileCheck2 className="w-5 h-5" />
-              </span>
-              <ArrowUpRight className="w-4 h-4 opacity-75 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-            </div>
-            <p className="font-display text-3xl sm:text-4xl font-bold tabular-nums mt-4">
-              {pendingReports}
-            </p>
-            <p className="text-xs font-semibold text-white/95 mt-0.5">Pareceres pendentes</p>
-            <p className="text-[11px] text-white/80 tabular-nums">
-              {abaSessions.length} sessões ABA
-            </p>
-          </button>
-        </div>
-
-        {/* Highlighted Saluve Play Island Portal */}
-        <button
-          onClick={() => onNavigate('saluve_play')}
-          className="lg:col-span-6 group relative rounded-[1.85rem] overflow-hidden border-2 border-white text-left min-h-[250px] flex flex-col justify-between p-6 sm:p-7 shadow-[0_6px_0_rgba(11,116,184,0.12),0_20px_38px_-18px_rgba(11,116,184,0.4)]"
-        >
-          <img
-            src="/src/assets/images/saluve_island_map_1797863941336.jpg"
-            alt="Ilha interativa Saluve Play"
-            referrerPolicy="no-referrer"
-            className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0D334E]/90 via-[#0D334E]/30 to-transparent" />
-
-          <div className="relative flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white/92 text-[#DC6819] text-xs font-bold shadow-sm">
-              <Sparkles className="w-3.5 h-3.5" />
-              Ilha Interativa
-            </span>
-            <span className="px-3 py-1 rounded-xl bg-[#0D334E]/65 backdrop-blur-sm text-white text-xs font-semibold tabular-nums">
-              {pets.length} companheiro(s) · {missionLogs.length} missões
-            </span>
           </div>
 
-          <div className="relative mt-auto pt-12">
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-white flex items-center gap-2 drop-shadow-sm">
-              Explorar o Saluve Play
-              <ArrowUpRight className="w-6 h-6 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
-            </h2>
-            <p className="text-sm text-white/90 mt-1 max-w-md">
-              10 missões interativas conectadas ao plano de intervenção, companheiro virtual e
-              recompensas alimentares persistentes.
-            </p>
-          </div>
-        </button>
-      </div>
-
-      {/* Expressive Module Launch Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2.5">
-        {[
-          { id: 'patients' as NavModule, label: 'Pacientes', icon: Users, bg: 'bg-[#EAF5FD]', color: '#0B74B8' },
-          { id: 'anamnesis' as NavModule, label: 'Anamnese', icon: ClipboardList, bg: 'bg-[#E6F6EE]', color: '#1F8A5B' },
-          { id: 'evaluations' as NavModule, label: 'Avaliação', icon: Layers, bg: 'bg-[#FFF5D6]', color: '#C98500' },
-          { id: 'interventions' as NavModule, label: 'Intervenção', icon: Target, bg: 'bg-[#E6F6EE]', color: '#1F8A5B' },
-          { id: 'aba' as NavModule, label: 'Módulo ABA', icon: TrendingUp, bg: 'bg-[#EAF5FD]', color: '#0B74B8' },
-          { id: 'screenings' as NavModule, label: 'Rastreio', icon: Activity, bg: 'bg-[#FFF0E4]', color: '#DC6819' },
-          { id: 'finance' as NavModule, label: 'Financeiro', icon: Wallet, bg: 'bg-[#E6F6EE]', color: '#1F8A5B' },
-          { id: 'library' as NavModule, label: 'Biblioteca', icon: BookOpen, bg: 'bg-[#FFF5D6]', color: '#C98500' },
-        ].map((item) => {
-          const Icon = item.icon;
-          return (
-            <button
-              key={item.id}
-              onClick={() => onNavigate(item.id)}
-              className="saluve-card saluve-card-interactive rounded-2xl px-3 py-3.5 flex flex-col items-center justify-center gap-2 text-center"
-            >
-              <span
-                className={`w-10 h-10 rounded-xl flex items-center justify-center ${item.bg}`}
-                style={{ color: item.color }}
-              >
-                <Icon className="w-5 h-5" />
-              </span>
-              <span className="font-display text-xs font-bold text-[#152836] leading-tight">
-                {item.label}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Main Asymmetric Analytical & Care Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        {/* Interactive Chart */}
-        <div className="lg:col-span-7 saluve-card rounded-3xl p-5 sm:p-6 flex flex-col">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <div>
-              <h3 className="font-display text-lg font-bold text-[#152836]">
-                Panorama do ecossistema
-              </h3>
-              <p className="text-xs text-[#506575]">
-                Distribuição real de registros clínicos, sessões ABA e missões da ilha.
-              </p>
-            </div>
-            <span className="px-3 py-1 rounded-xl bg-[#EAF5FD] text-[#0B74B8] text-xs font-bold tabular-nums">
-              {anamneses.length + evaluations.length + interventions.length + abaPrograms.length + abaSessions.length + screenings.length + missionLogs.length} registros
-            </span>
-          </div>
-          <div className="h-[230px] w-full flex-1">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 8, right: 8, left: -24, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2ECF4" vertical={false} />
-                <XAxis
-                  dataKey="name"
-                  tick={{ fill: '#506575', fontSize: 12, fontWeight: 600 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  allowDecimals={false}
-                  tick={{ fill: '#506575', fontSize: 12 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  cursor={{ fill: '#EFF6FC', radius: 10 }}
-                  contentStyle={{
-                    borderRadius: 14,
-                    border: '1.5px solid #D4E4F0',
-                    fontSize: 12,
-                    fontWeight: 600,
-                  }}
-                />
-                <Bar dataKey="total" radius={[12, 12, 6, 6]} maxBarSize={48}>
-                  {chartData.map((entry, idx) => (
-                    <Cell key={idx} fill={entry.color} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Visual Schedule Timeline */}
-        <div className="lg:col-span-5 saluve-card rounded-3xl p-5 sm:p-6 flex flex-col">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2.5">
-              <span className="w-9 h-9 rounded-xl bg-[#EAF5FD] text-[#0B74B8] flex items-center justify-center">
-                <Calendar className="w-4 h-4" />
-              </span>
-              <h3 className="font-display text-lg font-bold text-[#152836]">Agenda próxima</h3>
-            </div>
-            <button
-              onClick={() => onNavigate('schedule')}
-              className="text-xs font-bold text-[#0B74B8] hover:underline"
-            >
-              Ver agenda
-            </button>
-          </div>
-
-          {upcomingAppointments.length === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center py-8 rounded-2xl bg-[#F2F8FD] border border-dashed border-[#C7E0F3]">
-              <Calendar className="w-7 h-7 text-[#0B74B8]/60 mb-2" />
-              <p className="text-sm font-medium text-[#506575]">Nenhum atendimento próximo.</p>
-              <button
-                onClick={() => onNavigate('schedule')}
-                className="mt-3 px-4 py-1.5 rounded-xl bg-[#0B74B8] text-white text-xs font-bold"
-              >
-                Agendar sessão
-              </button>
-            </div>
-          ) : (
-            <div className="space-y-2.5">
-              {upcomingAppointments.map((apt) => {
-                const [, m, d] = apt.date.split('-');
-                return (
-                  <div
-                    key={apt.id}
-                    className="flex items-center gap-3 p-3 rounded-2xl bg-[#F5F9FD] border border-[#DFECF6]"
-                  >
-                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#0B74B8] to-[#2AA2E6] text-white flex flex-col items-center justify-center shrink-0 tabular-nums">
-                      <span className="font-display text-base font-bold leading-none">{d}</span>
-                      <span className="text-[10px] font-semibold opacity-90">/{m}</span>
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-bold text-[#152836] truncate">{apt.patientName}</p>
-                      <p className="text-xs text-[#506575] truncate">
-                        {apt.sessionType} · {apt.durationMin} min
-                      </p>
-                    </div>
-                    <span className="px-2.5 py-1 rounded-lg bg-white border border-[#DCE8F2] text-xs font-bold text-[#0B74B8] tabular-nums shrink-0">
-                      {apt.time}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Bottom Row: Patients Spotlight + Activity Stream */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-6 saluve-card rounded-3xl p-5 sm:p-6">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2.5">
-              <span className="w-9 h-9 rounded-xl bg-[#E6F6EE] text-[#1F8A5B] flex items-center justify-center">
-                <Users className="w-4 h-4" />
-              </span>
-              <h3 className="font-display text-lg font-bold text-[#152836]">
-                Acompanhamento de pacientes
-              </h3>
-            </div>
-            <button
-              onClick={() => onNavigate('patients')}
-              className="text-xs font-bold text-[#1F8A5B] hover:underline"
-            >
-              Ver todos
-            </button>
-          </div>
-
-          {patients.length === 0 ? (
-            <div className="py-8 text-center rounded-2xl bg-[#F0FAF5] border border-dashed border-[#BEE5D0]">
-              <p className="text-sm font-medium text-[#506575]">
-                Cadastre seu primeiro paciente para iniciar os prontuários.
-              </p>
+          {/* Patient Quick Directory Table */}
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+            <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between gap-3">
+              <div>
+                <h2 className="font-heading text-base font-bold text-[#0F172A]">
+                  Pacientes acompanhados recentemente
+                </h2>
+                <p className="text-xs text-[#64748B] mt-0.5">
+                  Acesso direto ao prontuário ou à ilha Saluve Play de cada criança.
+                </p>
+              </div>
               <button
                 onClick={() => onNavigate('patients')}
-                className="mt-3 px-4 py-2 rounded-xl bg-[#1F8A5B] text-white text-xs font-bold"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0B74B8] hover:underline cursor-pointer shrink-0"
               >
-                Cadastrar paciente
+                Ver carteira
+                <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
-          ) : (
-            <div className="space-y-2.5">
-              {patients.slice(0, 5).map((p, idx) => {
-                const pInts = interventions.filter((i) => i.patientId === p.id);
-                const avgPct =
-                  pInts.length > 0
-                    ? Math.round(pInts.reduce((s, i) => s + i.progress, 0) / pInts.length)
-                    : 0;
-                const pHasPet = pets.some((pt) => pt.patientId === p.id);
-                const tone = AVATAR_TONES[idx % AVATAR_TONES.length];
-                return (
-                  <button
-                    key={p.id}
-                    onClick={() => onNavigate('patients', p.id)}
-                    className="w-full p-3 rounded-2xl bg-[#F6FAFD] border border-[#E1ECF5] hover:border-[#0B74B8]/40 hover:bg-[#EEF6FC] transition-all flex items-center gap-3 text-left"
-                  >
+
+            {recentPatients.length === 0 ? (
+              <div className="p-8 text-center space-y-2">
+                <Users className="w-7 h-7 text-[#94A3B8] mx-auto" />
+                <p className="text-sm font-semibold text-[#0F172A]">Nenhum paciente cadastrado</p>
+                <p className="text-xs text-[#64748B]">
+                  Clique em “Novo paciente” para iniciar seu primeiro prontuário clínico.
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-[#F1F5F9]">
+                {recentPatients.map((pat) => {
+                  const patPet = pets.find((pt) => pt.patientId === pat.id);
+                  const patAnam = anamneses.find((a) => a.patientId === pat.id);
+                  return (
                     <div
-                      className={`w-10 h-10 rounded-xl bg-gradient-to-br ${tone} text-white font-display font-bold text-sm flex items-center justify-center shrink-0`}
+                      key={pat.id}
+                      className="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F8FAFC] transition-colors"
                     >
-                      {p.name.slice(0, 2).toUpperCase()}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-bold text-[#152836] truncate">{p.name}</p>
-                      <p className="text-xs text-[#506575] truncate">
-                        {p.schoolStage || 'Etapa não informada'}
-                        {pHasPet ? ' · Saluve Play ativo' : ''}
-                      </p>
-                    </div>
-                    <div className="text-right shrink-0">
-                      {pInts.length > 0 ? (
-                        <div className="flex items-center gap-2">
-                          <div className="w-14 h-2 rounded-full bg-[#DCE8F2] overflow-hidden hidden sm:block">
-                            <div
-                              className="h-full rounded-full bg-[#1F8A5B]"
-                              style={{ width: `${avgPct}%` }}
-                            />
-                          </div>
-                          <span className="text-xs font-bold text-[#1F8A5B] tabular-nums">
-                            {avgPct}%
-                          </span>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-xl bg-[#EFF6FF] text-[#0B74B8] font-heading font-bold text-xs flex items-center justify-center shrink-0">
+                          {pat.name.slice(0, 2).toUpperCase()}
                         </div>
-                      ) : (
-                        <span className="text-xs font-bold text-[#0B74B8]">Abrir</span>
-                      )}
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-[#0F172A] truncate">
+                            {pat.name}
+                          </p>
+                          <p className="text-xs text-[#64748B] truncate">
+                            {pat.school || 'Escola não informada'} · Anamnese:{' '}
+                            {patAnam ? `${patAnam.completedStagesCount}/16 etapas` : 'pendente'}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {patPet && (
+                          <button
+                            onClick={() => onNavigate('saluve_play', pat.id)}
+                            className="px-2.5 py-1.5 rounded-lg bg-[#FFF7ED] hover:bg-[#FFEDD5] text-[#C2410C] text-xs font-semibold cursor-pointer transition-colors"
+                          >
+                            Play ({patPet.name})
+                          </button>
+                        )}
+                        <button
+                          onClick={() => onNavigate('patients', pat.id)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F1F5F9] text-xs font-semibold text-[#0F172A] cursor-pointer transition-colors"
+                        >
+                          Prontuário
+                          <ArrowUpRight className="w-3.5 h-3.5 text-[#64748B]" />
+                        </button>
+                      </div>
                     </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
 
-        <div className="lg:col-span-6 saluve-card rounded-3xl p-5 sm:p-6">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2.5">
-              <span className="w-9 h-9 rounded-xl bg-[#FFF0E4] text-[#DC6819] flex items-center justify-center">
-                <Sparkles className="w-4 h-4" />
-              </span>
-              <h3 className="font-display text-lg font-bold text-[#152836]">
-                Atividades, avaliações e evoluções
-              </h3>
+        {/* Right 4 Columns: Upcoming Agenda + Module Shortcuts */}
+        <div className="lg:col-span-4 space-y-6">
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+            <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
+              <h2 className="font-heading text-sm font-bold text-[#0F172A]">
+                Próximos atendimentos
+              </h2>
+              <button
+                onClick={() => onNavigate('schedule')}
+                className="text-xs font-semibold text-[#0B74B8] hover:underline cursor-pointer"
+              >
+                Abrir agenda
+              </button>
             </div>
+            {upcomingAppointments.length === 0 ? (
+              <div className="p-6 text-center text-xs text-[#64748B]">
+                Nenhuma sessão agendada a partir de hoje.
+              </div>
+            ) : (
+              <div className="divide-y divide-[#F1F5F9]">
+                {upcomingAppointments.slice(0, 5).map((apt) => (
+                  <div
+                    key={apt.id}
+                    className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#F8FAFC]"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-[#0F172A] truncate">{apt.patientName}</p>
+                      <p className="text-[11px] text-[#64748B] truncate mt-0.5">{apt.sessionType}</p>
+                    </div>
+                    <div className="text-right shrink-0 font-mono tabular-nums">
+                      <p className="text-xs font-bold text-[#0B74B8]">{apt.time}</p>
+                      <p className="text-[10px] text-[#64748B]">
+                        {apt.date.split('-').reverse().slice(0, 2).join('/')}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
-          {recentFeed.length === 0 ? (
-            <div className="py-8 text-center rounded-2xl bg-[#FFF7EF] border border-dashed border-[#F3D3B6]">
-              <Compass className="w-7 h-7 text-[#DC6819]/60 mx-auto mb-2" />
-              <p className="text-sm font-medium text-[#506575]">
-                Missões do Saluve Play, avaliações e evoluções aparecerão aqui automaticamente.
-              </p>
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 space-y-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+            <div className="flex items-center justify-between">
+              <h2 className="font-heading text-sm font-bold text-[#0F172A]">Módulos clínicos</h2>
+              <span className="text-[11px] text-[#64748B] font-mono">
+                {libraryItems.length} itens acervo
+              </span>
             </div>
-          ) : (
-            <div className="space-y-2.5">
-              {recentFeed.map((item) => {
-                const Icon = item.icon;
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { id: 'anamnesis' as NavModule, label: 'Anamnese', count: anamneses.length, icon: ClipboardList, tone: 'text-[#158055]' },
+                { id: 'evaluations' as NavModule, label: 'Avaliações', count: evaluations.length, icon: Layers, tone: 'text-[#B45309]' },
+                { id: 'interventions' as NavModule, label: 'Intervenções', count: interventions.length, icon: Target, tone: 'text-[#158055]' },
+                { id: 'aba' as NavModule, label: 'Módulo ABA', count: abaPrograms.length, icon: TrendingUp, tone: 'text-[#0B74B8]' },
+                { id: 'screenings' as NavModule, label: 'DSM-5-TR', count: screenings.length, icon: Activity, tone: 'text-[#C95B12]' },
+                { id: 'evolutions' as NavModule, label: 'Evoluções', count: evolutions.length, icon: FileText, tone: 'text-[#0E7490]' },
+                { id: 'reports_generator' as NavModule, label: 'Pareceres', count: evolutions.filter((e) => e.type === 'report').length, icon: FileCheck2, tone: 'text-[#0E7490]' },
+                { id: 'library' as NavModule, label: 'Biblioteca', count: libraryItems.length, icon: BookOpen, tone: 'text-[#B45309]' },
+                { id: 'finance' as NavModule, label: 'Financeiro', count: financialEntries.length, icon: Wallet, tone: 'text-[#158055]' },
+              ].map((m) => {
+                const Icon = m.icon;
                 return (
                   <button
-                    key={item.id}
-                    onClick={() => onNavigate(item.target, item.patientId)}
-                    className="w-full p-3 rounded-2xl bg-[#FBFDFE] border border-[#E1ECF5] hover:border-[#DC6819]/35 transition-colors flex items-center gap-3 text-left"
+                    key={m.id}
+                    onClick={() => onNavigate(m.id)}
+                    className="p-2.5 rounded-xl border border-[#E2E8F0] hover:border-[#CBD5E1] hover:bg-[#F8FAFC] text-left transition-colors cursor-pointer flex items-center justify-between gap-2"
                   >
-                    <span
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${item.bg}`}
-                      style={{ color: item.color }}
-                    >
-                      <Icon className="w-4 h-4" />
+                    <span className="flex items-center gap-2 min-w-0">
+                      <Icon className={`w-3.5 h-3.5 shrink-0 ${m.tone}`} />
+                      <span className="text-xs font-semibold text-[#0F172A] truncate">
+                        {m.label}
+                      </span>
                     </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-bold" style={{ color: item.color }}>
-                        {item.kind}
-                      </p>
-                      <p className="text-sm font-bold text-[#152836] truncate">{item.title}</p>
-                      <p className="text-xs text-[#506575] truncate">{item.subtitle}</p>
-                    </div>
+                    <span className="font-mono text-[11px] font-semibold text-[#64748B] tabular-nums">
+                      {m.count}
+                    </span>
                   </button>
                 );
               })}
             </div>
-          )}
+          </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

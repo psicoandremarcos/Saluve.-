@@ -162,10 +162,59 @@ export const PET_DECORATIONS = [
   { id: 'lanterns', label: 'Jardim das lanternas', bgClass: 'from-[#FEF3C7] via-[#FFEDD5] to-[#FFFBEB]' },
 ];
 
+export type EducationalCategoryId =
+  | 'linguagem'
+  | 'fonologica'
+  | 'letras_sons'
+  | 'silabas'
+  | 'palavras'
+  | 'leitura'
+  | 'memoria'
+  | 'atencao'
+  | 'logica'
+  | 'percepcao';
+
+export type EducationalCategoryIconName =
+  | 'book'
+  | 'volume'
+  | 'type'
+  | 'puzzle'
+  | 'spell'
+  | 'read'
+  | 'brain'
+  | 'eye'
+  | 'logic'
+  | 'scan';
+
+export interface EducationalCategoryDef {
+  id: EducationalCategoryId;
+  label: string;
+  shortLabel: string;
+  color: string;
+  iconName: EducationalCategoryIconName;
+}
+
+export const EDUCATIONAL_CATEGORIES: EducationalCategoryDef[] = [
+  { id: 'linguagem', label: 'Linguagem e alfabetização', shortLabel: 'Linguagem', color: '#DC6819', iconName: 'book' },
+  { id: 'fonologica', label: 'Consciência fonológica', shortLabel: 'Fonológica', color: '#C4550E', iconName: 'volume' },
+  { id: 'letras_sons', label: 'Letras e sons', shortLabel: 'Letras e sons', color: '#0B74B8', iconName: 'type' },
+  { id: 'silabas', label: 'Formação de sílabas', shortLabel: 'Sílabas', color: '#1F8A5B', iconName: 'puzzle' },
+  { id: 'palavras', label: 'Formação de palavras', shortLabel: 'Palavras', color: '#DC6819', iconName: 'spell' },
+  { id: 'leitura', label: 'Leitura e compreensão', shortLabel: 'Leitura', color: '#B45309', iconName: 'read' },
+  { id: 'memoria', label: 'Memória', shortLabel: 'Memória', color: '#D97706', iconName: 'brain' },
+  { id: 'atencao', label: 'Atenção', shortLabel: 'Atenção', color: '#1F8A5B', iconName: 'eye' },
+  { id: 'logica', label: 'Raciocínio lógico', shortLabel: 'Lógica', color: '#0B74B8', iconName: 'logic' },
+  { id: 'percepcao', label: 'Percepção visual', shortLabel: 'Percepção visual', color: '#0D9488', iconName: 'scan' },
+];
+
 export type MissionGameType =
   | 'memory'
   | 'attention'
   | 'phonology'
+  | 'letters_sounds'
+  | 'syllables'
+  | 'word_building'
+  | 'reading'
   | 'math'
   | 'logic'
   | 'emotion'
@@ -179,6 +228,7 @@ export interface IslandMission {
   title: string;
   zoneLabel: string;
   domain: string;
+  categories?: EducationalCategoryId[];
   objective: string;
   instructions: string;
   gameType: MissionGameType;
@@ -191,10 +241,71 @@ export interface IslandMission {
 
 export const ISLAND_MISSIONS: IslandMission[] = [
   {
+    id: 'missao_letras_sons',
+    title: 'Trilha das Letras e Sons',
+    zoneLabel: 'Vale das Vogais',
+    domain: 'Letras e sons',
+    categories: ['letras_sons', 'linguagem', 'fonologica'],
+    objective: 'Associar grafemas iniciais aos sons correspondentes em palavras familiares.',
+    instructions: 'Observe a letra ou som pedido e toque na opção que combina com a palavra.',
+    gameType: 'letters_sounds',
+    rewardFood: 'apple',
+    rewardQty: 2,
+    mapX: 16,
+    mapY: 52,
+    accentColor: '#0B74B8',
+  },
+  {
+    id: 'missao_formacao_silabas',
+    title: 'Ilha das Sílabas',
+    zoneLabel: 'Ponte Sonora',
+    domain: 'Formação de sílabas',
+    categories: ['silabas', 'linguagem', 'fonologica'],
+    objective: 'Unir consoantes e vogais para construir sílabas simples com segurança.',
+    instructions: 'Junte as letras em destaque e descubra qual sílaba elas formam.',
+    gameType: 'syllables',
+    rewardFood: 'banana',
+    rewardQty: 2,
+    mapX: 36,
+    mapY: 54,
+    accentColor: '#1F8A5B',
+  },
+  {
+    id: 'missao_formacao_palavras',
+    title: 'Construtor de Palavras',
+    zoneLabel: 'Oficina Criativa',
+    domain: 'Formação de palavras',
+    categories: ['palavras', 'silabas', 'linguagem'],
+    objective: 'Combinar sílabas conhecidas para montar palavras completas do cotidiano.',
+    instructions: 'Olhe as sílabas apresentadas e escolha qual palavra completa se forma ao juntá-las.',
+    gameType: 'word_building',
+    rewardFood: 'carrot',
+    rewardQty: 2,
+    mapX: 59,
+    mapY: 36,
+    accentColor: '#DC6819',
+  },
+  {
+    id: 'missao_leitura_compreensao',
+    title: 'Cabana da Leitura',
+    zoneLabel: 'Recanto das Histórias',
+    domain: 'Leitura e compreensão',
+    categories: ['leitura', 'linguagem'],
+    objective: 'Ler pequenas frases ilustradas e compreender informações explícitas da história.',
+    instructions: 'Leia o pequeno trecho com calma e escolha a resposta que combina com a história.',
+    gameType: 'reading',
+    rewardFood: 'seed',
+    rewardQty: 2,
+    mapX: 84,
+    mapY: 75,
+    accentColor: '#D97706',
+  },
+  {
     id: 'missao_foco_bosque',
     title: 'Trilha da Atenção',
     zoneLabel: 'Pomar da Ilha',
     domain: 'Atenção',
+    categories: ['atencao', 'percepcao'],
     objective: 'Identificar o elemento diferente entre estímulos visuais semelhantes.',
     instructions: 'Observe com calma todos os símbolos e toque naquele que é diferente dos outros.',
     gameType: 'attention',
@@ -209,6 +320,7 @@ export const ISLAND_MISSIONS: IslandMission[] = [
     title: 'Eco da Memória',
     zoneLabel: 'Praça Solar',
     domain: 'Memória',
+    categories: ['memoria'],
     objective: 'Fortalecer memória visual e memória de trabalho por pares.',
     instructions: 'Vire duas cartas por vez e encontre todos os pares escondidos no anfiteatro.',
     gameType: 'memory',
@@ -223,6 +335,7 @@ export const ISLAND_MISSIONS: IslandMission[] = [
     title: 'Jardim dos Sons',
     zoneLabel: 'Jardim das Lanternas',
     domain: 'Consciência fonológica',
+    categories: ['fonologica', 'linguagem', 'letras_sons'],
     objective: 'Relacionar palavras pela sílaba inicial e desenvolver leitura inicial.',
     instructions: 'Descubra qual palavra começa com o mesmo som inicial da palavra destacada.',
     gameType: 'phonology',
@@ -237,6 +350,7 @@ export const ISLAND_MISSIONS: IslandMission[] = [
     title: 'Pedras da Enseada',
     zoneLabel: 'Enseada Azul',
     domain: 'Matemática',
+    categories: ['logica', 'atencao'],
     objective: 'Consolidar contagem, comparação e soma simples com apoio visual.',
     instructions: 'Conte as conchas e pedras e escolha o número correto para atravessar a enseada.',
     gameType: 'math',
@@ -251,6 +365,7 @@ export const ISLAND_MISSIONS: IslandMission[] = [
     title: 'Ponte das Sequências',
     zoneLabel: 'Colina Verde',
     domain: 'Raciocínio lógico',
+    categories: ['logica', 'percepcao'],
     objective: 'Reconhecer padrões e antecipar o próximo item da sequência.',
     instructions: 'Observe a ordem das cores e formas e descubra o próximo elemento.',
     gameType: 'logic',
@@ -265,6 +380,7 @@ export const ISLAND_MISSIONS: IslandMission[] = [
     title: 'Varanda das Emoções',
     zoneLabel: 'Refúgio do Companheiro',
     domain: 'Desenvolvimento socioemocional',
+    categories: ['leitura', 'linguagem'],
     objective: 'Reconhecer sentimentos cotidianos e estratégias acolhedoras de cuidado.',
     instructions: 'Leia cada pequena história e escolha qual sentimento melhor combina com o momento.',
     gameType: 'emotion',
@@ -279,6 +395,7 @@ export const ISLAND_MISSIONS: IslandMission[] = [
     title: 'Mirante dos Códigos',
     zoneLabel: 'Mirante Norte',
     domain: 'Memória de trabalho',
+    categories: ['memoria', 'atencao'],
     objective: 'Reter e inverter ou recuperar pequenas sequências de números e palavras.',
     instructions: 'Leia a pista do mirante com atenção e escolha a sequência correta solicitada.',
     gameType: 'working_memory',
@@ -293,6 +410,7 @@ export const ISLAND_MISSIONS: IslandMission[] = [
     title: 'Oficina das Letras',
     zoneLabel: 'Vila das Palavras',
     domain: 'Escrita',
+    categories: ['palavras', 'silabas', 'linguagem'],
     objective: 'Completar sílabas e identificar a grafia adequada de palavras cotidianas.',
     instructions: 'Observe a palavra incompleta e escolha a sílaba ou letra que completa a escrita.',
     gameType: 'writing',
@@ -307,6 +425,7 @@ export const ISLAND_MISSIONS: IslandMission[] = [
     title: 'Farol das Formas',
     zoneLabel: 'Farol da Costa',
     domain: 'Percepção visual',
+    categories: ['percepcao', 'atencao'],
     objective: 'Discriminar orientação espacial, posição e figura-fundo.',
     instructions: 'Compare o modelo exibido no farol com as opções e aponte a correspondência exata.',
     gameType: 'visual_perception',
@@ -321,6 +440,7 @@ export const ISLAND_MISSIONS: IslandMission[] = [
     title: 'Planejando a Mochila',
     zoneLabel: 'Clube dos Exploradores',
     domain: 'Funções executivas',
+    categories: ['logica', 'atencao'],
     objective: 'Estimular planejamento, ordenação de passos e controle inibitório.',
     instructions: 'Escolha o melhor passo seguinte para organizar a aventura com calma e estratégia.',
     gameType: 'executive',
@@ -366,4 +486,9 @@ export function getStageLabel(stage: number): string {
     'Estrela Saluve',
   ];
   return labels[Math.min(Math.max(stage, 1), 5)];
+}
+
+export function getSpeciesLabel(species: PetSpecies | string): string {
+  const normalized = species === 'bunny' ? 'rabbit' : species;
+  return PET_SPECIES_LIST.find((item) => item.id === normalized)?.label || 'Raposa Exploradora';
 }

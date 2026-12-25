@@ -134,15 +134,15 @@ export function EvolutionsView({
             {onOpenReportGenerator && (
               <button
                 onClick={() => onOpenReportGenerator(selectedPatientId || undefined)}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-sm font-semibold backdrop-blur-sm whitespace-nowrap"
+                className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#0F172A] text-sm font-semibold whitespace-nowrap"
               >
-                <FileCheck2 className="w-4 h-4" />
+                <FileCheck2 className="w-4 h-4 text-[#0E7A9D]" />
                 Gerar parecer
               </button>
             )}
             <button
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-sm font-semibold backdrop-blur-sm whitespace-nowrap"
+              className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#334155] text-sm font-semibold whitespace-nowrap"
             >
               <Printer className="w-4 h-4" />
               Imprimir
@@ -150,7 +150,7 @@ export function EvolutionsView({
             <button
               onClick={openNew}
               disabled={patients.length === 0}
-              className="saluve-btn-tactile inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-[#0A5D7A] text-sm font-bold disabled:opacity-50 whitespace-nowrap"
+              className="saluve-btn-tactile min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0E7A9D] hover:bg-[#0B6380] text-white text-sm font-semibold disabled:opacity-50 whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
               Novo registro
@@ -158,17 +158,19 @@ export function EvolutionsView({
           </div>
         }
         meta={
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-white/90 tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[#475569] tabular-nums">
             <span>{visible.length} registro(s)</span>
             <span aria-hidden="true">·</span>
             <span>{visible.filter((v) => v.type === 'report').length} parecer(es)</span>
             <span aria-hidden="true">·</span>
-            <span>{visible.filter((v) => v.status === 'finalized').length} finalizado(s)</span>
+            <span className="font-semibold text-[#158055]">
+              {visible.filter((v) => v.status === 'finalized').length} finalizado(s)
+            </span>
           </div>
         }
       />
 
-      <div className="saluve-card rounded-2xl p-4 flex flex-wrap gap-2.5 no-print">
+      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-4 flex flex-wrap gap-2.5 no-print shadow-xs">
         <select
           value={selectedPatientId}
           onChange={(e) => setSelectedPatientId(e.target.value)}
@@ -203,9 +205,12 @@ export function EvolutionsView({
       </div>
 
       {showForm && (
-        <form onSubmit={handleSave} className="saluve-card rounded-3xl p-6 sm:p-8 space-y-4 no-print">
-          <div className="flex items-center justify-between border-b border-[#DCE8F2] pb-3">
-            <h2 className="font-display text-xl font-bold text-[#152836]">
+        <form
+          onSubmit={handleSave}
+          className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-5 no-print shadow-xs"
+        >
+          <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3.5">
+            <h2 className="font-display text-xl font-bold text-[#0F172A]">
               {editing ? 'Editar registro' : 'Novo registro de evolução / relatório'}
             </h2>
             <button
@@ -214,14 +219,14 @@ export function EvolutionsView({
                 setShowForm(false);
                 setEditing(null);
               }}
-              className="text-xs font-semibold text-[#506575]"
+              className="text-xs font-semibold text-[#475569] hover:text-[#0F172A]"
             >
               Fechar
             </button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Paciente *</span>
+              <span className="text-xs font-semibold text-[#475569]">Paciente *</span>
               <select
                 required
                 value={form.patientId}
@@ -236,7 +241,7 @@ export function EvolutionsView({
               </select>
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Tipo</span>
+              <span className="text-xs font-semibold text-[#475569]">Tipo</span>
               <select
                 value={form.type}
                 onChange={(e) => setForm({ ...form, type: e.target.value as Evolution['type'] })}
@@ -247,7 +252,7 @@ export function EvolutionsView({
               </select>
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Título *</span>
+              <span className="text-xs font-semibold text-[#475569]">Título *</span>
               <input
                 required
                 value={form.title}
@@ -256,13 +261,13 @@ export function EvolutionsView({
               />
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Data / Status</span>
+              <span className="text-xs font-semibold text-[#475569]">Data / Status</span>
               <div className="flex gap-2">
                 <input
                   type="date"
                   value={form.date}
                   onChange={(e) => setForm({ ...form, date: e.target.value })}
-                  className="saluve-input flex-1 px-3 py-2.5 text-sm"
+                  className="saluve-input flex-1 px-3 py-2.5 text-sm font-mono tabular-nums"
                 />
                 <select
                   value={form.status}
@@ -279,7 +284,7 @@ export function EvolutionsView({
             </label>
           </div>
           <label className="space-y-1.5 block">
-            <span className="text-xs font-semibold text-[#506575]">Conteúdo descritivo *</span>
+            <span className="text-xs font-semibold text-[#475569]">Conteúdo descritivo *</span>
             <textarea
               required
               rows={6}
@@ -293,7 +298,7 @@ export function EvolutionsView({
             <button
               type="submit"
               disabled={saving}
-              className="saluve-btn-tactile px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#0E7A9D] to-[#1D9FBD] text-white text-sm font-bold disabled:opacity-50"
+              className="saluve-btn-tactile min-h-[44px] px-6 py-2.5 rounded-xl bg-[#0E7A9D] hover:bg-[#0B6380] text-white text-sm font-semibold disabled:opacity-50"
             >
               {saving ? 'Salvando…' : editing ? 'Salvar alterações' : 'Salvar registro'}
             </button>
@@ -303,7 +308,7 @@ export function EvolutionsView({
                 setShowForm(false);
                 setEditing(null);
               }}
-              className="px-4 py-2.5 rounded-xl border border-[#DCE8F2] bg-white text-sm font-medium text-[#506575]"
+              className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#CBD5E1] bg-white text-sm font-medium text-[#334155] hover:bg-[#F8FAFC]"
             >
               Cancelar
             </button>
@@ -312,11 +317,16 @@ export function EvolutionsView({
       )}
 
       {visible.length === 0 ? (
-        <div className="saluve-card rounded-3xl p-12 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-[#E7F6F9] text-[#0E7A9D] flex items-center justify-center mx-auto mb-3">
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-12 text-center shadow-xs">
+          <div className="w-14 h-14 rounded-2xl bg-[#EBF8FB] border border-[#C6E8F0] text-[#0E7A9D] flex items-center justify-center mx-auto mb-3">
             <FileText className="w-7 h-7" />
           </div>
-          <p className="text-sm text-[#506575]">Nenhuma evolução ou relatório encontrado.</p>
+          <p className="font-display font-bold text-lg text-[#0F172A] mb-1">
+            Nenhuma evolução ou relatório encontrado
+          </p>
+          <p className="text-sm text-[#475569]">
+            Registre a evolução de sessão ou compile um parecer completo.
+          </p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -325,27 +335,28 @@ export function EvolutionsView({
             return (
               <article
                 key={ev.id}
-                className="saluve-card rounded-3xl overflow-hidden"
+                className="bg-white border border-[#E2E8F0] hover:border-[#CBD5E1] rounded-2xl overflow-hidden shadow-xs transition-colors"
               >
-                <div
-                  className={`px-5 py-3.5 border-b flex items-center justify-between gap-2 ${
-                    isReport
-                      ? 'bg-[#EFF7FD] border-[#CFE3F4]'
-                      : 'bg-[#EBF8FB] border-[#C6E8F0]'
-                  }`}
-                >
-                  <p className="text-xs font-bold text-[#0E7A9D]">
-                    {isReport ? 'Relatório / Parecer técnico' : 'Evolução de sessão'} ·{' '}
-                    {ev.status === 'finalized'
-                      ? 'Finalizado'
-                      : ev.status === 'pending_review'
-                        ? 'Em revisão'
-                        : 'Rascunho'}
-                  </p>
+                <div className="px-5 py-3.5 bg-[#F8FAFC] border-b border-[#F1F5F9] flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className={`w-2 h-2 rounded-full shrink-0 ${
+                        isReport ? 'bg-[#0B74B8]' : 'bg-[#0E7A9D]'
+                      }`}
+                    />
+                    <p className="text-xs font-semibold text-[#334155]">
+                      {isReport ? 'Relatório / Parecer técnico' : 'Evolução de sessão'} ·{' '}
+                      {ev.status === 'finalized'
+                        ? 'Finalizado'
+                        : ev.status === 'pending_review'
+                          ? 'Em revisão'
+                          : 'Rascunho'}
+                    </p>
+                  </div>
                   <div className="flex items-center gap-1 shrink-0 no-print">
                     <button
                       onClick={() => openEdit(ev)}
-                      className="p-1.5 rounded-lg text-[#506575] hover:text-[#0B74B8] hover:bg-white/80"
+                      className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0B74B8] hover:bg-white transition-colors"
                       title="Editar"
                     >
                       <Edit3 className="w-4 h-4" />
@@ -355,7 +366,7 @@ export function EvolutionsView({
                         await deleteRecord('evolutions', ev.id);
                         await onRefresh();
                       }}
-                      className="p-1.5 rounded-lg text-[#506575] hover:text-red-700 hover:bg-red-50"
+                      className="p-1.5 rounded-lg text-[#64748B] hover:text-red-700 hover:bg-red-50 transition-colors"
                       title="Excluir"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -364,13 +375,18 @@ export function EvolutionsView({
                 </div>
                 <div className="p-5 sm:p-6 space-y-2.5">
                   <div>
-                    <h3 className="font-display font-bold text-lg text-[#152836]">{ev.title}</h3>
-                    <p className="text-xs text-[#506575] tabular-nums mt-0.5">
-                      {patients.find((p) => p.id === ev.patientId)?.name || 'Paciente'} ·{' '}
-                      {ev.date.split('-').reverse().join('/')}
+                    <h3 className="font-display font-bold text-lg text-[#0F172A]">{ev.title}</h3>
+                    <p className="text-xs text-[#64748B] mt-1">
+                      <span className="font-medium text-[#334155]">
+                        {patients.find((p) => p.id === ev.patientId)?.name || 'Paciente'}
+                      </span>
+                      {' · '}
+                      <span className="font-mono tabular-nums">
+                        {ev.date.split('-').reverse().join('/')}
+                      </span>
                     </p>
                   </div>
-                  <p className="text-sm text-[#506575] whitespace-pre-wrap leading-relaxed pt-2 border-t border-[#E9F1F7]">
+                  <p className="text-sm text-[#475569] whitespace-pre-wrap leading-relaxed pt-2.5 border-t border-[#F1F5F9]">
                     {ev.content}
                   </p>
                 </div>
@@ -384,7 +400,20 @@ export function EvolutionsView({
 }
 
 // ---------- 2. SCHEDULE ----------
-const DAY_SHORT_MONTHS = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+const DAY_SHORT_MONTHS = [
+  'JAN',
+  'FEV',
+  'MAR',
+  'ABR',
+  'MAI',
+  'JUN',
+  'JUL',
+  'AGO',
+  'SET',
+  'OUT',
+  'NOV',
+  'DEZ',
+];
 
 function dateParts(isoDate: string): { day: string; mon: string } {
   const parts = isoDate.split('-');
@@ -488,24 +517,28 @@ export function ScheduleView({
           <button
             onClick={openNew}
             disabled={patients.length === 0}
-            className="saluve-btn-tactile inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-[#0B74B8] text-sm font-bold disabled:opacity-50 whitespace-nowrap"
+            className="saluve-btn-tactile min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0B74B8] hover:bg-[#09609A] text-white text-sm font-semibold disabled:opacity-50 whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             Agendar sessão
           </button>
         }
         meta={
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-white/90 tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[#475569] tabular-nums">
             <span>{sorted.length} sessão(ões) listada(s)</span>
             <span aria-hidden="true">·</span>
-            <span>{appointments.filter((a) => a.status === 'confirmed').length} confirmada(s)</span>
+            <span className="font-semibold text-[#0B74B8]">
+              {appointments.filter((a) => a.status === 'confirmed').length} confirmada(s)
+            </span>
             <span aria-hidden="true">·</span>
-            <span>{appointments.filter((a) => a.status === 'completed').length} realizada(s)</span>
+            <span className="font-semibold text-[#158055]">
+              {appointments.filter((a) => a.status === 'completed').length} realizada(s)
+            </span>
           </div>
         }
       />
 
-      <div className="saluve-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
@@ -518,21 +551,19 @@ export function ScheduleView({
           <option value="cancelled">Cancelados</option>
         </select>
 
-        <div className="inline-flex p-1 bg-[#E3EDF5] rounded-2xl">
+        <div className="inline-flex p-1 bg-[#F1F5F9] border border-[#E2E8F0] rounded-2xl">
           <button
             onClick={() => setViewMode('grouped')}
-            className={`px-3.5 py-1.5 text-xs font-semibold rounded-xl transition-all ${
-              viewMode === 'grouped'
-                ? 'bg-white text-[#0B74B8] shadow-sm'
-                : 'text-[#506575]'
+            className={`min-h-[40px] px-3.5 py-1.5 text-xs font-semibold rounded-xl transition-all ${
+              viewMode === 'grouped' ? 'bg-white text-[#0B74B8] shadow-xs' : 'text-[#475569]'
             }`}
           >
             Por dia
           </button>
           <button
             onClick={() => setViewMode('list')}
-            className={`px-3.5 py-1.5 text-xs font-semibold rounded-xl transition-all ${
-              viewMode === 'list' ? 'bg-white text-[#0B74B8] shadow-sm' : 'text-[#506575]'
+            className={`min-h-[40px] px-3.5 py-1.5 text-xs font-semibold rounded-xl transition-all ${
+              viewMode === 'list' ? 'bg-white text-[#0B74B8] shadow-xs' : 'text-[#475569]'
             }`}
           >
             Lista
@@ -541,9 +572,12 @@ export function ScheduleView({
       </div>
 
       {showForm && (
-        <form onSubmit={handleSave} className="saluve-card rounded-3xl p-6 sm:p-8 space-y-4">
-          <div className="flex items-center justify-between border-b border-[#DCE8F2] pb-3">
-            <h2 className="font-display text-xl font-bold text-[#152836]">
+        <form
+          onSubmit={handleSave}
+          className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-5 shadow-xs"
+        >
+          <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3.5">
+            <h2 className="font-display text-xl font-bold text-[#0F172A]">
               {editing ? 'Editar agendamento' : 'Novo agendamento'}
             </h2>
             <button
@@ -552,14 +586,14 @@ export function ScheduleView({
                 setShowForm(false);
                 setEditing(null);
               }}
-              className="text-xs font-semibold text-[#506575]"
+              className="text-xs font-semibold text-[#475569] hover:text-[#0F172A]"
             >
               Fechar
             </button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Paciente *</span>
+              <span className="text-xs font-semibold text-[#475569]">Paciente *</span>
               <select
                 required
                 value={form.patientId}
@@ -574,27 +608,27 @@ export function ScheduleView({
               </select>
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Data *</span>
+              <span className="text-xs font-semibold text-[#475569]">Data *</span>
               <input
                 required
                 type="date"
                 value={form.date}
                 onChange={(e) => setForm({ ...form, date: e.target.value })}
-                className="saluve-input w-full px-3.5 py-2.5 text-sm"
+                className="saluve-input w-full px-3.5 py-2.5 text-sm font-mono tabular-nums"
               />
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Horário *</span>
+              <span className="text-xs font-semibold text-[#475569]">Horário *</span>
               <input
                 required
                 type="time"
                 value={form.time}
                 onChange={(e) => setForm({ ...form, time: e.target.value })}
-                className="saluve-input w-full px-3.5 py-2.5 text-sm"
+                className="saluve-input w-full px-3.5 py-2.5 text-sm font-mono tabular-nums"
               />
             </label>
             <label className="space-y-1.5 block md:col-span-2">
-              <span className="text-xs font-semibold text-[#506575]">Tipo de sessão</span>
+              <span className="text-xs font-semibold text-[#475569]">Tipo de sessão</span>
               <input
                 value={form.sessionType}
                 onChange={(e) => setForm({ ...form, sessionType: e.target.value })}
@@ -602,14 +636,14 @@ export function ScheduleView({
               />
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Duração (min)</span>
+              <span className="text-xs font-semibold text-[#475569]">Duração (min)</span>
               <input
                 type="number"
                 min={15}
                 max={240}
                 value={form.durationMin}
                 onChange={(e) => setForm({ ...form, durationMin: Number(e.target.value) })}
-                className="saluve-input w-full px-3.5 py-2.5 text-sm tabular-nums"
+                className="saluve-input w-full px-3.5 py-2.5 text-sm font-mono tabular-nums"
               />
             </label>
           </div>
@@ -624,7 +658,7 @@ export function ScheduleView({
             <button
               type="submit"
               disabled={saving}
-              className="saluve-btn-tactile px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#0B74B8] to-[#259BE0] text-white text-sm font-bold disabled:opacity-50"
+              className="saluve-btn-tactile min-h-[44px] px-6 py-2.5 rounded-xl bg-[#0B74B8] hover:bg-[#09609A] text-white text-sm font-semibold disabled:opacity-50"
             >
               {saving ? 'Salvando…' : editing ? 'Salvar alterações' : 'Confirmar agendamento'}
             </button>
@@ -634,7 +668,7 @@ export function ScheduleView({
                 setShowForm(false);
                 setEditing(null);
               }}
-              className="px-4 py-2.5 rounded-xl border border-[#DCE8F2] bg-white text-sm font-medium text-[#506575]"
+              className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#CBD5E1] bg-white text-sm font-medium text-[#334155] hover:bg-[#F8FAFC]"
             >
               Cancelar
             </button>
@@ -643,47 +677,59 @@ export function ScheduleView({
       )}
 
       {sorted.length === 0 ? (
-        <div className="saluve-card rounded-3xl p-12 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-[#E8F4FC] text-[#0B74B8] flex items-center justify-center mx-auto mb-3">
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-12 text-center shadow-xs">
+          <div className="w-14 h-14 rounded-2xl bg-[#F0F7FD] border border-[#CBE4F6] text-[#0B74B8] flex items-center justify-center mx-auto mb-3">
             <Calendar className="w-7 h-7" />
           </div>
-          <p className="text-sm text-[#506575]">Nenhum atendimento encontrado.</p>
+          <p className="font-display font-bold text-lg text-[#0F172A] mb-1">
+            Nenhum atendimento encontrado
+          </p>
+          <p className="text-sm text-[#475569]">
+            Agende novas sessões para organizar os horários de atendimento.
+          </p>
         </div>
       ) : viewMode === 'grouped' ? (
         <div className="space-y-4">
           {groupedByDate.map(([dateStr, dayList]) => {
             const dp = dateParts(dateStr);
             return (
-              <div key={dateStr} className="saluve-card rounded-3xl overflow-hidden">
-                <div className="px-5 py-3.5 bg-[#EFF7FD] border-b border-[#CFE3F4] flex items-center justify-between">
+              <div
+                key={dateStr}
+                className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden shadow-xs"
+              >
+                <div className="px-5 py-3.5 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#0B74B8] to-[#34A8E8] text-white flex flex-col items-center justify-center leading-none shadow-sm">
-                      <span className="font-display text-base font-bold tabular-nums">{dp.day}</span>
-                      <span className="text-[9px] font-bold tracking-wider">{dp.mon}</span>
+                    <div className="w-11 h-11 rounded-xl bg-[#0F172A] text-white flex flex-col items-center justify-center leading-none">
+                      <span className="font-editorial text-base font-bold tabular-nums">
+                        {dp.day}
+                      </span>
+                      <span className="text-[9px] font-bold tracking-wider text-[#94A3B8]">
+                        {dp.mon}
+                      </span>
                     </div>
-                    <span className="font-display font-bold text-base text-[#152836] tabular-nums">
+                    <span className="font-mono font-bold text-sm text-[#0F172A] tabular-nums">
                       {dateStr.split('-').reverse().join('/')}
                     </span>
                   </div>
-                  <span className="text-xs font-semibold text-[#0B74B8] tabular-nums">
+                  <span className="text-xs font-semibold text-[#0B74B8] font-mono tabular-nums">
                     {dayList.length} sessão(ões)
                   </span>
                 </div>
-                <div className="divide-y divide-[#E9F1F7]">
+                <div className="divide-y divide-[#F1F5F9]">
                   {dayList.map((apt) => (
                     <div
                       key={apt.id}
-                      className="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F7FBFF]"
+                      className="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F8FAFC] transition-colors"
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
-                        <span className="font-mono text-sm font-bold text-[#0B74B8] bg-[#E8F4FC] px-3 py-1.5 rounded-xl tabular-nums shrink-0">
+                        <span className="font-mono text-sm font-bold text-[#0B74B8] bg-[#F0F7FD] border border-[#CBE4F6] px-3 py-1.5 rounded-xl tabular-nums shrink-0">
                           {apt.time}
                         </span>
                         <div className="min-w-0">
-                          <p className="font-display font-bold text-base text-[#152836] truncate">
+                          <p className="font-display font-bold text-base text-[#0F172A] truncate">
                             {apt.patientName}
                           </p>
-                          <p className="text-xs text-[#506575]">
+                          <p className="text-xs text-[#64748B]">
                             {apt.sessionType} · {apt.durationMin} min
                           </p>
                         </div>
@@ -708,7 +754,7 @@ export function ScheduleView({
                         </select>
                         <button
                           onClick={() => openEdit(apt)}
-                          className="p-2 rounded-lg text-[#506575] hover:text-[#0B74B8] hover:bg-[#E8F4FC]"
+                          className="p-2 rounded-lg text-[#64748B] hover:text-[#0B74B8] hover:bg-[#F0F7FD]"
                         >
                           <Edit3 className="w-4 h-4" />
                         </button>
@@ -717,7 +763,7 @@ export function ScheduleView({
                             await deleteRecord('appointments', apt.id);
                             await onRefresh();
                           }}
-                          className="p-2 rounded-lg text-[#506575] hover:text-red-700 hover:bg-red-50"
+                          className="p-2 rounded-lg text-[#64748B] hover:text-red-700 hover:bg-red-50"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -730,26 +776,26 @@ export function ScheduleView({
           })}
         </div>
       ) : (
-        <div className="saluve-card rounded-3xl divide-y divide-[#E9F1F7] overflow-hidden">
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl divide-y divide-[#F1F5F9] overflow-hidden shadow-xs">
           {sorted.map((apt) => {
             const dp = dateParts(apt.date);
             return (
               <div
                 key={apt.id}
-                className="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F7FBFF]"
+                className="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F8FAFC] transition-colors"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-11 h-11 rounded-2xl bg-[#E8F4FC] text-[#0B74B8] flex flex-col items-center justify-center leading-none shrink-0">
-                    <span className="font-display text-sm font-bold tabular-nums">{dp.day}</span>
+                  <div className="w-11 h-11 rounded-xl bg-[#F0F7FD] border border-[#CBE4F6] text-[#0B74B8] flex flex-col items-center justify-center leading-none shrink-0">
+                    <span className="font-editorial text-sm font-bold tabular-nums">{dp.day}</span>
                     <span className="text-[9px] font-bold">{dp.mon}</span>
                   </div>
                   <div className="min-w-0">
-                    <p className="font-display font-bold text-base text-[#152836] truncate">
+                    <p className="font-display font-bold text-base text-[#0F172A] truncate">
                       {apt.patientName}
                     </p>
-                    <p className="text-xs text-[#506575] tabular-nums">
-                      {apt.date.split('-').reverse().join('/')} às {apt.time} ({apt.durationMin} min)
-                      · {apt.sessionType}
+                    <p className="text-xs text-[#64748B] font-mono tabular-nums">
+                      {apt.date.split('-').reverse().join('/')} às {apt.time} ({apt.durationMin}{' '}
+                      min) · {apt.sessionType}
                     </p>
                   </div>
                 </div>
@@ -773,7 +819,7 @@ export function ScheduleView({
                   </select>
                   <button
                     onClick={() => openEdit(apt)}
-                    className="p-2 rounded-lg text-[#506575] hover:text-[#0B74B8] hover:bg-[#E8F4FC]"
+                    className="p-2 rounded-lg text-[#64748B] hover:text-[#0B74B8] hover:bg-[#F0F7FD]"
                     title="Editar"
                   >
                     <Edit3 className="w-4 h-4" />
@@ -783,7 +829,7 @@ export function ScheduleView({
                       await deleteRecord('appointments', apt.id);
                       await onRefresh();
                     }}
-                    className="p-2 rounded-lg text-[#506575] hover:text-red-700 hover:bg-red-50"
+                    className="p-2 rounded-lg text-[#64748B] hover:text-red-700 hover:bg-red-50"
                     title="Excluir"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -914,7 +960,7 @@ export function FinanceView({
         actions={
           <button
             onClick={openNew}
-            className="saluve-btn-tactile inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-[#16794E] text-sm font-bold whitespace-nowrap"
+            className="saluve-btn-tactile min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#158055] hover:bg-[#116845] text-white text-sm font-semibold whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             Novo lançamento
@@ -922,61 +968,70 @@ export function FinanceView({
         }
       />
 
-      {/* Bold Color KPI Strip */}
+      {/* Crisp Daylight Financial KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-3xl bg-gradient-to-br from-[#16794E] to-[#34B171] p-5 sm:p-6 text-white shadow-[0_5px_0_rgba(21,40,54,0.09)]">
-          <p className="text-xs font-semibold text-white/85">Recebido</p>
-          <p className="font-display text-2xl sm:text-3xl font-bold tabular-nums mt-1.5">
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 sm:p-6 shadow-xs">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-[#158055]" />
+            <p className="text-xs font-semibold text-[#475569]">Recebido</p>
+          </div>
+          <p className="font-editorial text-2xl sm:text-3xl font-bold text-[#158055] tabular-nums mt-2">
             {fmt(totalIncome)}
           </p>
         </div>
-        <div className="rounded-3xl bg-gradient-to-br from-[#C98500] to-[#F5BD28] p-5 sm:p-6 text-[#152836] shadow-[0_5px_0_rgba(21,40,54,0.09)]">
-          <p className="text-xs font-semibold text-[#152836]/80">A receber / pendente</p>
-          <p className="font-display text-2xl sm:text-3xl font-bold tabular-nums mt-1.5">
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 sm:p-6 shadow-xs">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-[#D97706]" />
+            <p className="text-xs font-semibold text-[#475569]">A receber / pendente</p>
+          </div>
+          <p className="font-editorial text-2xl sm:text-3xl font-bold text-[#B45309] tabular-nums mt-2">
             {fmt(totalPending)}
           </p>
         </div>
-        <div className="rounded-3xl bg-gradient-to-br from-[#C4550E] to-[#F48B3B] p-5 sm:p-6 text-white shadow-[0_5px_0_rgba(21,40,54,0.09)]">
-          <p className="text-xs font-semibold text-white/85">Despesas</p>
-          <p className="font-display text-2xl sm:text-3xl font-bold tabular-nums mt-1.5">
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 sm:p-6 shadow-xs">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-[#C95B12]" />
+            <p className="text-xs font-semibold text-[#475569]">Despesas</p>
+          </div>
+          <p className="font-editorial text-2xl sm:text-3xl font-bold text-[#C95B12] tabular-nums mt-2">
             {fmt(totalExpense)}
           </p>
         </div>
       </div>
 
       {monthlyChartData.length > 0 && (
-        <div className="saluve-card rounded-3xl p-6">
-          <h3 className="font-display text-lg font-bold text-[#152836] mb-4">
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 shadow-xs">
+          <h3 className="font-display text-lg font-bold text-[#0F172A] mb-4">
             Receitas vs. despesas por mês
           </h3>
           <div className="h-[240px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={monthlyChartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#DCE8F2" />
-                <XAxis dataKey="mes" tick={{ fill: '#506575', fontSize: 12 }} />
-                <YAxis tick={{ fill: '#506575', fontSize: 12 }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                <XAxis dataKey="mes" tick={{ fill: '#64748B', fontSize: 12 }} />
+                <YAxis tick={{ fill: '#64748B', fontSize: 12 }} />
                 <Tooltip
                   contentStyle={{
-                    borderRadius: 16,
-                    border: '1.5px solid #DCE8F2',
+                    borderRadius: 12,
+                    border: '1px solid #E2E8F0',
                     fontSize: 12,
                   }}
                 />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
-                <Bar dataKey="receitas" name="Receitas (R$)" fill="#1F8A5B" radius={[10, 10, 0, 0]} />
-                <Bar dataKey="despesas" name="Despesas (R$)" fill="#DC6819" radius={[10, 10, 0, 0]} />
+                <Bar dataKey="receitas" name="Receitas (R$)" fill="#158055" radius={[8, 8, 0, 0]} />
+                <Bar dataKey="despesas" name="Despesas (R$)" fill="#C95B12" radius={[8, 8, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
       )}
 
-      <div className="saluve-card rounded-2xl p-4 flex flex-wrap items-center gap-2.5">
+      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-4 flex flex-wrap items-center gap-2.5 shadow-xs">
         <input
           type="month"
           value={monthFilter}
           onChange={(e) => setMonthFilter(e.target.value)}
-          className="saluve-input px-3.5 py-2 text-sm"
+          className="saluve-input px-3.5 py-2 text-sm font-mono tabular-nums"
         />
         <select
           value={statusFilter}
@@ -1002,9 +1057,12 @@ export function FinanceView({
       </div>
 
       {showForm && (
-        <form onSubmit={handleSave} className="saluve-card rounded-3xl p-6 sm:p-8 space-y-4">
-          <div className="flex items-center justify-between border-b border-[#DCE8F2] pb-3">
-            <h2 className="font-display text-xl font-bold text-[#152836]">
+        <form
+          onSubmit={handleSave}
+          className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-5 shadow-xs"
+        >
+          <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3.5">
+            <h2 className="font-display text-xl font-bold text-[#0F172A]">
               {editing ? 'Editar lançamento financeiro' : 'Novo lançamento financeiro'}
             </h2>
             <button
@@ -1013,14 +1071,14 @@ export function FinanceView({
                 setShowForm(false);
                 setEditing(null);
               }}
-              className="text-xs font-semibold text-[#506575]"
+              className="text-xs font-semibold text-[#475569] hover:text-[#0F172A]"
             >
               Fechar
             </button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Tipo</span>
+              <span className="text-xs font-semibold text-[#475569]">Tipo</span>
               <select
                 value={form.type}
                 onChange={(e) =>
@@ -1033,7 +1091,7 @@ export function FinanceView({
               </select>
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Valor (R$) *</span>
+              <span className="text-xs font-semibold text-[#475569]">Valor (R$) *</span>
               <input
                 required
                 type="number"
@@ -1041,11 +1099,11 @@ export function FinanceView({
                 min={0}
                 value={form.amount}
                 onChange={(e) => setForm({ ...form, amount: Number(e.target.value) })}
-                className="saluve-input w-full px-3.5 py-2.5 text-sm tabular-nums"
+                className="saluve-input w-full px-3.5 py-2.5 text-sm font-mono tabular-nums"
               />
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Status</span>
+              <span className="text-xs font-semibold text-[#475569]">Status</span>
               <select
                 value={form.status}
                 onChange={(e) =>
@@ -1059,7 +1117,7 @@ export function FinanceView({
               </select>
             </label>
             <label className="space-y-1.5 block md:col-span-2">
-              <span className="text-xs font-semibold text-[#506575]">Descrição *</span>
+              <span className="text-xs font-semibold text-[#475569]">Descrição *</span>
               <input
                 required
                 value={form.description}
@@ -1068,16 +1126,16 @@ export function FinanceView({
               />
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Data</span>
+              <span className="text-xs font-semibold text-[#475569]">Data</span>
               <input
                 type="date"
                 value={form.date}
                 onChange={(e) => setForm({ ...form, date: e.target.value })}
-                className="saluve-input w-full px-3.5 py-2.5 text-sm"
+                className="saluve-input w-full px-3.5 py-2.5 text-sm font-mono tabular-nums"
               />
             </label>
             <label className="space-y-1.5 block md:col-span-2">
-              <span className="text-xs font-semibold text-[#506575]">Paciente (opcional)</span>
+              <span className="text-xs font-semibold text-[#475569]">Paciente (opcional)</span>
               <select
                 value={form.patientId}
                 onChange={(e) => setForm({ ...form, patientId: e.target.value })}
@@ -1092,7 +1150,7 @@ export function FinanceView({
               </select>
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Categoria</span>
+              <span className="text-xs font-semibold text-[#475569]">Categoria</span>
               <input
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
@@ -1104,7 +1162,7 @@ export function FinanceView({
             <button
               type="submit"
               disabled={saving}
-              className="saluve-btn-tactile px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#1F8A5B] to-[#36AF73] text-white text-sm font-bold disabled:opacity-50"
+              className="saluve-btn-tactile min-h-[44px] px-6 py-2.5 rounded-xl bg-[#158055] hover:bg-[#116845] text-white text-sm font-semibold disabled:opacity-50"
             >
               {saving ? 'Salvando…' : editing ? 'Salvar alterações' : 'Salvar lançamento'}
             </button>
@@ -1114,7 +1172,7 @@ export function FinanceView({
                 setShowForm(false);
                 setEditing(null);
               }}
-              className="px-4 py-2.5 rounded-xl border border-[#DCE8F2] bg-white text-sm font-medium text-[#506575]"
+              className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#CBD5E1] bg-white text-sm font-medium text-[#334155] hover:bg-[#F8FAFC]"
             >
               Cancelar
             </button>
@@ -1123,23 +1181,29 @@ export function FinanceView({
       )}
 
       {filtered.length === 0 ? (
-        <div className="saluve-card rounded-3xl p-12 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-[#E8F7F0] text-[#1F8A5B] flex items-center justify-center mx-auto mb-3">
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-12 text-center shadow-xs">
+          <div className="w-14 h-14 rounded-2xl bg-[#ECFDF5] border border-[#BBF7D0] text-[#158055] flex items-center justify-center mx-auto mb-3">
             <Wallet className="w-7 h-7" />
           </div>
-          <p className="text-sm text-[#506575]">Nenhum lançamento financeiro encontrado.</p>
+          <p className="font-display font-bold text-lg text-[#0F172A] mb-1">
+            Nenhum lançamento financeiro encontrado
+          </p>
+          <p className="text-sm text-[#475569]">
+            Registre receitas e despesas para acompanhar o fluxo do consultório.
+          </p>
         </div>
       ) : (
-        <div className="saluve-card rounded-3xl divide-y divide-[#E9F1F7] overflow-hidden">
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl divide-y divide-[#F1F5F9] overflow-hidden shadow-xs">
           {filtered.map((en) => (
             <div
               key={en.id}
-              className="p-4 sm:px-6 flex items-center justify-between gap-3 hover:bg-[#F7FBFF]"
+              className="p-4 sm:px-6 flex items-center justify-between gap-3 hover:bg-[#F8FAFC] transition-colors"
             >
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-[#152836] truncate">{en.description}</p>
-                <p className="text-xs text-[#506575] tabular-nums mt-0.5">
-                  {en.date.split('-').reverse().join('/')} · {en.category}
+                <p className="text-sm font-semibold text-[#0F172A] truncate">{en.description}</p>
+                <p className="text-xs text-[#64748B] tabular-nums mt-0.5">
+                  <span className="font-mono">{en.date.split('-').reverse().join('/')}</span> ·{' '}
+                  {en.category}
                   {en.patientName ? ` · ${en.patientName}` : ''} ·{' '}
                   {en.status === 'paid'
                     ? 'Pago'
@@ -1150,15 +1214,15 @@ export function FinanceView({
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <span
-                  className={`font-display font-bold text-base tabular-nums ${
-                    en.type === 'income' ? 'text-[#1F8A5B]' : 'text-[#C4550E]'
+                  className={`font-mono font-bold text-sm sm:text-base tabular-nums ${
+                    en.type === 'income' ? 'text-[#158055]' : 'text-[#C95B12]'
                   }`}
                 >
                   {en.type === 'income' ? '+' : '-'} {fmt(en.amount)}
                 </span>
                 <button
                   onClick={() => openEdit(en)}
-                  className="p-2 rounded-lg text-[#506575] hover:text-[#0B74B8] hover:bg-[#E8F4FC]"
+                  className="p-2 rounded-lg text-[#64748B] hover:text-[#0B74B8] hover:bg-[#F0F7FD]"
                   title="Editar"
                 >
                   <Edit3 className="w-4 h-4" />
@@ -1168,7 +1232,7 @@ export function FinanceView({
                     await deleteRecord('financial_entries', en.id);
                     await onRefresh();
                   }}
-                  className="p-2 rounded-lg text-[#506575] hover:text-red-700 hover:bg-red-50"
+                  className="p-2 rounded-lg text-[#64748B] hover:text-red-700 hover:bg-red-50"
                   title="Excluir"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -1191,12 +1255,12 @@ const LIB_CATEGORIES = [
   'Material para família / escola',
 ];
 
-const LIB_HEADER_STYLES = [
-  'bg-[#EFF7FD] border-[#CFE3F4] text-[#0B74B8]',
-  'bg-[#EFFAF4] border-[#CBEAD9] text-[#16794E]',
-  'bg-[#FFF9E6] border-[#F3E2A6] text-[#B88200]',
-  'bg-[#FFF3E8] border-[#F3D2B6] text-[#C4550E]',
-  'bg-[#EBF8FB] border-[#C6E8F0] text-[#0E7A9D]',
+const LIB_DOT_STYLES = [
+  { dot: 'bg-[#0B74B8]', text: 'text-[#0B74B8]' },
+  { dot: 'bg-[#158055]', text: 'text-[#158055]' },
+  { dot: 'bg-[#D97706]', text: 'text-[#B45309]' },
+  { dot: 'bg-[#C95B12]', text: 'text-[#C95B12]' },
+  { dot: 'bg-[#0E7A9D]', text: 'text-[#0E7A9D]' },
 ];
 
 export function LibraryView({
@@ -1280,14 +1344,14 @@ export function LibraryView({
         actions={
           <button
             onClick={openNew}
-            className="saluve-btn-tactile inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#152836] text-white text-sm font-bold whitespace-nowrap"
+            className="saluve-btn-tactile min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-sm font-semibold whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             Adicionar referência
           </button>
         }
         meta={
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[#152836]/80 font-medium tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[#475569] font-medium tabular-nums">
             <span>{items.length} item(ns) no acervo</span>
             <span aria-hidden="true">·</span>
             <span>{LIB_CATEGORIES.length} categorias</span>
@@ -1297,7 +1361,7 @@ export function LibraryView({
 
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-[#C98500] absolute left-4 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#64748B] absolute left-4 top-1/2 -translate-y-1/2" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -1320,9 +1384,12 @@ export function LibraryView({
       </div>
 
       {showForm && (
-        <form onSubmit={handleSave} className="saluve-card rounded-3xl p-6 sm:p-8 space-y-4">
-          <div className="flex items-center justify-between border-b border-[#DCE8F2] pb-3">
-            <h2 className="font-display text-xl font-bold text-[#152836]">
+        <form
+          onSubmit={handleSave}
+          className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-5 shadow-xs"
+        >
+          <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3.5">
+            <h2 className="font-display text-xl font-bold text-[#0F172A]">
               {editing ? 'Editar referência' : 'Adicionar referência técnica'}
             </h2>
             <button
@@ -1331,14 +1398,14 @@ export function LibraryView({
                 setShowForm(false);
                 setEditing(null);
               }}
-              className="text-xs font-semibold text-[#506575]"
+              className="text-xs font-semibold text-[#475569] hover:text-[#0F172A]"
             >
               Fechar
             </button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Título *</span>
+              <span className="text-xs font-semibold text-[#475569]">Título *</span>
               <input
                 required
                 value={form.title}
@@ -1347,7 +1414,7 @@ export function LibraryView({
               />
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Categoria</span>
+              <span className="text-xs font-semibold text-[#475569]">Categoria</span>
               <select
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
@@ -1361,7 +1428,7 @@ export function LibraryView({
               </select>
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Autor / Instituição</span>
+              <span className="text-xs font-semibold text-[#475569]">Autor / Instituição</span>
               <input
                 value={form.author}
                 onChange={(e) => setForm({ ...form, author: e.target.value })}
@@ -1369,7 +1436,7 @@ export function LibraryView({
               />
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Link externo (opcional)</span>
+              <span className="text-xs font-semibold text-[#475569]">Link externo (opcional)</span>
               <input
                 type="url"
                 value={form.referenceUrl}
@@ -1380,7 +1447,7 @@ export function LibraryView({
             </label>
           </div>
           <label className="space-y-1.5 block">
-            <span className="text-xs font-semibold text-[#506575]">Notas de estudo</span>
+            <span className="text-xs font-semibold text-[#475569]">Notas de estudo</span>
             <textarea
               rows={3}
               value={form.notes}
@@ -1392,7 +1459,7 @@ export function LibraryView({
             <button
               type="submit"
               disabled={saving}
-              className="saluve-btn-tactile px-6 py-2.5 rounded-xl bg-[#E5A500] text-[#152836] text-sm font-bold disabled:opacity-50"
+              className="saluve-btn-tactile min-h-[44px] px-6 py-2.5 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-sm font-semibold disabled:opacity-50"
             >
               {saving ? 'Salvando…' : editing ? 'Salvar alterações' : 'Salvar item'}
             </button>
@@ -1402,7 +1469,7 @@ export function LibraryView({
                 setShowForm(false);
                 setEditing(null);
               }}
-              className="px-4 py-2.5 rounded-xl border border-[#DCE8F2] bg-white text-sm font-medium text-[#506575]"
+              className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#CBD5E1] bg-white text-sm font-medium text-[#334155] hover:bg-[#F8FAFC]"
             >
               Cancelar
             </button>
@@ -1411,32 +1478,36 @@ export function LibraryView({
       )}
 
       {visible.length === 0 ? (
-        <div className="saluve-card rounded-3xl p-12 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-[#FFF6DC] text-[#C98500] flex items-center justify-center mx-auto mb-3">
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-12 text-center shadow-xs">
+          <div className="w-14 h-14 rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] text-[#B45309] flex items-center justify-center mx-auto mb-3">
             <BookOpen className="w-7 h-7" />
           </div>
-          <p className="text-sm text-[#506575]">
-            Nenhuma referência encontrada na biblioteca técnica.
+          <p className="font-display font-bold text-lg text-[#0F172A] mb-1">
+            Nenhuma referência encontrada na biblioteca técnica
+          </p>
+          <p className="text-sm text-[#475569]">
+            Adicione artigos, diretrizes DSM-5-TR ou materiais para família e escola.
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {visible.map((it) => {
             const catIdx = Math.max(0, LIB_CATEGORIES.indexOf(it.category));
-            const headerCls = LIB_HEADER_STYLES[catIdx % LIB_HEADER_STYLES.length];
+            const st = LIB_DOT_STYLES[catIdx % LIB_DOT_STYLES.length];
             return (
               <div
                 key={it.id}
-                className="saluve-card saluve-card-interactive rounded-3xl overflow-hidden flex flex-col"
+                className="bg-white border border-[#E2E8F0] hover:border-[#CBD5E1] rounded-2xl overflow-hidden flex flex-col shadow-xs transition-colors"
               >
-                <div
-                  className={`px-5 py-3 border-b flex items-center justify-between gap-2 ${headerCls}`}
-                >
-                  <p className="text-xs font-bold truncate">{it.category}</p>
+                <div className="px-5 py-3 bg-[#F8FAFC] border-b border-[#F1F5F9] flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className={`w-2 h-2 rounded-full shrink-0 ${st.dot}`} />
+                    <p className={`text-xs font-semibold truncate ${st.text}`}>{it.category}</p>
+                  </div>
                   <div className="flex items-center gap-1 shrink-0">
                     <button
                       onClick={() => openEdit(it)}
-                      className="p-1.5 rounded-lg text-[#506575] hover:text-[#0B74B8] hover:bg-white/80"
+                      className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0B74B8] hover:bg-white transition-colors"
                       title="Editar"
                     >
                       <Edit3 className="w-4 h-4" />
@@ -1446,7 +1517,7 @@ export function LibraryView({
                         await deleteRecord('library_items', it.id);
                         await onRefresh();
                       }}
-                      className="p-1.5 rounded-lg text-[#506575] hover:text-red-700 hover:bg-red-50"
+                      className="p-1.5 rounded-lg text-[#64748B] hover:text-red-700 hover:bg-red-50 transition-colors"
                       title="Excluir"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -1455,10 +1526,10 @@ export function LibraryView({
                 </div>
                 <div className="p-5 space-y-2 flex-1 flex flex-col justify-between">
                   <div className="space-y-1">
-                    <h3 className="font-display font-bold text-lg text-[#152836]">{it.title}</h3>
-                    {it.author && <p className="text-xs font-medium text-[#506575]">{it.author}</p>}
+                    <h3 className="font-display font-bold text-lg text-[#0F172A]">{it.title}</h3>
+                    {it.author && <p className="text-xs font-medium text-[#64748B]">{it.author}</p>}
                     {it.notes && (
-                      <p className="text-sm text-[#506575] leading-relaxed pt-1">{it.notes}</p>
+                      <p className="text-sm text-[#475569] leading-relaxed pt-1">{it.notes}</p>
                     )}
                   </div>
                   {it.referenceUrl && (
@@ -1466,7 +1537,7 @@ export function LibraryView({
                       href={it.referenceUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B74B8] hover:underline pt-2"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B74B8] hover:underline pt-2"
                     >
                       Abrir referência externa
                       <ExternalLink className="w-3.5 h-3.5" />

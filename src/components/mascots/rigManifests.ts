@@ -30,7 +30,7 @@ export type ArticulatedAction =
   | 'shy'
   | 'celebrate';
 
-export type FoxHitZone = 'ears' | 'head' | 'scarf' | 'tail' | 'belly';
+export type FoxHitZone = 'ears' | 'head' | 'snout' | 'scarf' | 'tail' | 'belly' | 'paws';
 export type MascotHitZone = FoxHitZone;
 
 export interface EyeRigSpec {
@@ -174,8 +174,8 @@ export const FOX_RIG_MANIFEST: ArticulatedRigManifest = {
   shadowBottom: '5.5%',
   floorAnchor: { x: 60.8, y: 92.6 },
   hasPaintedScarf: true,
-  ariaHint: 'Toque nas orelhas, cauda ou arraste para carinho.',
-  idlePool: ['sniff', 'tail_wag', 'curious', 'stretch', 'yawn'],
+  ariaHint: 'Toque nas orelhas, focinho, rosto, lenço, cauda ou patas — ou arraste para carinho.',
+  idlePool: ['ear_twitch', 'sniff', 'tail_wag', 'curious', 'stretch', 'yawn'],
   pivots: {
     torso: '60% 88%',
     head: '60.5% 53.5%',
@@ -276,11 +276,25 @@ export const FOX_RIG_MANIFEST: ArticulatedRigManifest = {
       y: 6,
       w: 59,
       h: 24,
+      action: 'ear_twitch',
+      messages: [
+        'Mexi as orelhas! Ouvi uma pista nova na trilha!',
+        'Adoro carinho bem atrás das orelhas!',
+        'Orelhas em pé, pronta para explorar!',
+      ],
+    },
+    {
+      id: 'snout',
+      label: 'Focinho',
+      x: 52,
+      y: 41,
+      w: 18,
+      h: 13,
       action: 'sniff',
       messages: [
-        'Minhas orelhas mexeram! Ouvi uma pista nova!',
-        'Adoro carinho bem atrás das orelhas!',
-        'Orelhas em pé, pronto para explorar!',
+        'Snif snif! Que cheirinho bom de fruta fresquinha!',
+        'Cócegas no focinho! Estou farejando novidades!',
+        'Meu narizinho detectou uma aventura!',
       ],
     },
     {
@@ -325,17 +339,31 @@ export const FOX_RIG_MANIFEST: ArticulatedRigManifest = {
       ],
     },
     {
-      id: 'belly',
-      label: 'Barriga e patas',
-      x: 46,
-      y: 64,
-      w: 32,
-      h: 29,
+      id: 'paws',
+      label: 'Patas',
+      x: 44,
+      y: 76,
+      w: 34,
+      h: 18,
       action: 'jump',
       messages: [
-        'Hihi! Pulinho de alegria!',
-        'Patas prontas para caminhar e brincar!',
+        'Hihi! Pulinho de alegria com as quatro patas!',
+        'Patas firmes e prontas para correr e saltitar!',
         'Vamos dar um salto bem alto juntos?',
+      ],
+    },
+    {
+      id: 'belly',
+      label: 'Barriga',
+      x: 46,
+      y: 64,
+      w: 30,
+      h: 14,
+      action: 'pet',
+      messages: [
+        'Hihi! Cócegas gostosas na barriguinha!',
+        'Adoro carinho bem macio na barriga!',
+        'Fiquei toda feliz e acolhida!',
       ],
     },
   ],
@@ -496,17 +524,29 @@ export const RABBIT_RIG_MANIFEST: ArticulatedRigManifest = {
       ],
     },
     {
+      id: 'snout',
+      label: 'Focinho',
+      x: 52,
+      y: 38,
+      w: 16,
+      h: 13,
+      action: 'sniff',
+      messages: [
+        'Snif snif! Senti cheirinho de cenoura fresquinha!',
+        'Meu focinho não para de mexer de felicidade!',
+      ],
+    },
+    {
       id: 'head',
-      label: 'Rosto e focinho',
+      label: 'Rosto',
       x: 34,
       y: 31,
       w: 39,
       h: 21,
-      action: 'sniff',
+      action: 'pet',
       messages: [
-        'Snif snif! Senti cheirinho de cenoura fresquinha!',
-        'Que cafuné bom no meu focinho!',
-        'Hihi, cócegas nas bochechas!',
+        'Que cafuné bom nas minhas bochechas!',
+        'Hihi, cócegas gostosas no rosto!',
       ],
     },
     {
@@ -536,16 +576,28 @@ export const RABBIT_RIG_MANIFEST: ArticulatedRigManifest = {
       ],
     },
     {
-      id: 'belly',
-      label: 'Barriga e pernas',
-      x: 36,
-      y: 55,
-      w: 34,
-      h: 36,
+      id: 'paws',
+      label: 'Patas',
+      x: 24,
+      y: 74,
+      w: 54,
+      h: 19,
       action: 'jump',
       messages: [
         'Boing! Pronto para saltar pelas pedras do jardim!',
         'Pernas fortes para pular bem alto!',
+      ],
+    },
+    {
+      id: 'belly',
+      label: 'Barriga',
+      x: 36,
+      y: 55,
+      w: 32,
+      h: 20,
+      action: 'pet',
+      messages: [
+        'Hihi! Que carinho fofinho na barriga!',
         'Vamos dar um pulinho juntos?',
       ],
     },

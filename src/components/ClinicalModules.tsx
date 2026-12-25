@@ -111,30 +111,32 @@ export function EvaluationsView({
         icon={Layers}
         eyebrow="Investigação clínica"
         title="Avaliação psicopedagógica"
-        description="Áreas avaliadas, desempenho observado e hipóteses de aprendizagem organizadas visualmente."
+        description="Áreas avaliadas, desempenho observado e hipóteses de aprendizagem organizadas por prontuário."
         actions={
           <button
             onClick={openNew}
             disabled={patients.length === 0}
-            className="saluve-btn-tactile inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#152836] text-white text-sm font-bold disabled:opacity-50 whitespace-nowrap"
+            className="saluve-btn-tactile min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-sm font-semibold disabled:opacity-50 whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             Nova avaliação
           </button>
         }
         meta={
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[#152836]/80 font-medium tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[#475569] font-medium tabular-nums">
             <span>{visible.length} avaliação(ões)</span>
             <span aria-hidden="true">·</span>
-            <span>{completedCount} concluída(s)</span>
+            <span className="text-[#158055] font-semibold">{completedCount} concluída(s)</span>
             <span aria-hidden="true">·</span>
             <span>{visible.length - completedCount} em andamento</span>
           </div>
         }
       />
 
-      <div className="saluve-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
-        <label className="text-xs font-semibold text-[#B88200] shrink-0">Filtrar por paciente:</label>
+      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-3 shadow-xs">
+        <label className="text-xs font-semibold text-[#475569] shrink-0">
+          Filtrar por paciente:
+        </label>
         <select
           value={selectedPatientId}
           onChange={(e) => setSelectedPatientId(e.target.value)}
@@ -150,9 +152,12 @@ export function EvaluationsView({
       </div>
 
       {showForm && (
-        <form onSubmit={handleSave} className="saluve-card rounded-3xl p-6 sm:p-8 space-y-4">
-          <div className="flex items-center justify-between border-b border-[#DCE8F2] pb-3">
-            <h2 className="font-display text-xl font-bold text-[#152836]">
+        <form
+          onSubmit={handleSave}
+          className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-5 shadow-xs"
+        >
+          <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3.5">
+            <h2 className="font-display text-xl font-bold text-[#0F172A]">
               {editing ? 'Editar avaliação psicopedagógica' : 'Nova avaliação psicopedagógica'}
             </h2>
             <button
@@ -161,14 +166,14 @@ export function EvaluationsView({
                 setShowForm(false);
                 setEditing(null);
               }}
-              className="text-xs font-semibold text-[#506575] hover:text-[#152836]"
+              className="text-xs font-semibold text-[#475569] hover:text-[#0F172A]"
             >
               Fechar
             </button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Paciente *</span>
+              <span className="text-xs font-semibold text-[#475569]">Paciente *</span>
               <select
                 required
                 value={form.patientId}
@@ -183,7 +188,7 @@ export function EvaluationsView({
               </select>
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Título *</span>
+              <span className="text-xs font-semibold text-[#475569]">Título *</span>
               <input
                 required
                 value={form.title}
@@ -193,7 +198,7 @@ export function EvaluationsView({
               />
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Área</span>
+              <span className="text-xs font-semibold text-[#475569]">Área</span>
               <select
                 value={form.area}
                 onChange={(e) => setForm({ ...form, area: e.target.value })}
@@ -207,7 +212,7 @@ export function EvaluationsView({
               </select>
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Recurso / Instrumento</span>
+              <span className="text-xs font-semibold text-[#475569]">Recurso / Instrumento</span>
               <input
                 value={form.instrument}
                 onChange={(e) => setForm({ ...form, instrument: e.target.value })}
@@ -215,7 +220,7 @@ export function EvaluationsView({
               />
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Desempenho observado</span>
+              <span className="text-xs font-semibold text-[#475569]">Desempenho observado</span>
               <select
                 value={form.performanceLevel}
                 onChange={(e) => setForm({ ...form, performanceLevel: e.target.value })}
@@ -233,13 +238,13 @@ export function EvaluationsView({
               </select>
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Data / Status</span>
+              <span className="text-xs font-semibold text-[#475569]">Data / Status</span>
               <div className="flex gap-2">
                 <input
                   type="date"
                   value={form.date}
                   onChange={(e) => setForm({ ...form, date: e.target.value })}
-                  className="saluve-input flex-1 px-3.5 py-2.5 text-sm"
+                  className="saluve-input flex-1 px-3.5 py-2.5 text-sm font-mono tabular-nums"
                 />
                 <select
                   value={form.status}
@@ -253,7 +258,7 @@ export function EvaluationsView({
             </label>
           </div>
           <label className="space-y-1.5 block">
-            <span className="text-xs font-semibold text-[#506575]">Síntese avaliativa</span>
+            <span className="text-xs font-semibold text-[#475569]">Síntese avaliativa</span>
             <textarea
               rows={2}
               value={form.summary}
@@ -262,7 +267,7 @@ export function EvaluationsView({
             />
           </label>
           <label className="space-y-1.5 block">
-            <span className="text-xs font-semibold text-[#506575]">Hipóteses de aprendizagem</span>
+            <span className="text-xs font-semibold text-[#475569]">Hipóteses de aprendizagem</span>
             <textarea
               rows={2}
               value={form.hypotheses}
@@ -272,7 +277,7 @@ export function EvaluationsView({
             />
           </label>
           <label className="space-y-1.5 block">
-            <span className="text-xs font-semibold text-[#506575]">Observações complementares</span>
+            <span className="text-xs font-semibold text-[#475569]">Observações complementares</span>
             <textarea
               rows={2}
               value={form.observations}
@@ -284,7 +289,7 @@ export function EvaluationsView({
             <button
               type="submit"
               disabled={saving}
-              className="saluve-btn-tactile px-6 py-2.5 rounded-xl bg-[#E5A500] text-[#152836] text-sm font-bold disabled:opacity-50"
+              className="saluve-btn-tactile min-h-[44px] px-6 py-2.5 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-sm font-semibold disabled:opacity-50"
             >
               {saving ? 'Salvando…' : editing ? 'Salvar alterações' : 'Salvar avaliação'}
             </button>
@@ -294,7 +299,7 @@ export function EvaluationsView({
                 setShowForm(false);
                 setEditing(null);
               }}
-              className="px-4 py-2.5 rounded-xl border border-[#DCE8F2] bg-white text-sm font-medium text-[#506575]"
+              className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#CBD5E1] bg-white text-sm font-medium text-[#334155] hover:bg-[#F8FAFC]"
             >
               Cancelar
             </button>
@@ -303,80 +308,102 @@ export function EvaluationsView({
       )}
 
       {visible.length === 0 ? (
-        <div className="saluve-card rounded-3xl p-12 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-[#FFF6DC] text-[#C98500] flex items-center justify-center mx-auto mb-3">
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-12 text-center shadow-xs">
+          <div className="w-14 h-14 rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] text-[#B45309] flex items-center justify-center mx-auto mb-3">
             <Layers className="w-7 h-7" />
           </div>
-          <p className="text-sm text-[#506575]">Nenhuma avaliação registrada.</p>
+          <p className="font-display font-bold text-lg text-[#0F172A] mb-1">
+            Nenhuma avaliação registrada
+          </p>
+          <p className="text-sm text-[#475569]">
+            Use o botão “Nova avaliação” para iniciar a investigação clínica.
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {visible.map((ev) => (
-            <div
-              key={ev.id}
-              className="saluve-card saluve-card-interactive rounded-3xl overflow-hidden flex flex-col"
-            >
-              <div className="px-5 py-3.5 bg-[#FFF9E6] border-b border-[#F3E2A6] flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-[#B88200] truncate">
-                    {ev.area} · {ev.status === 'completed' ? 'Concluída' : 'Em andamento'}
-                  </p>
-                </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  {ev.status !== 'completed' && (
+          {visible.map((ev) => {
+            const isDone = ev.status === 'completed';
+            return (
+              <div
+                key={ev.id}
+                className="bg-white border border-[#E2E8F0] hover:border-[#CBD5E1] rounded-2xl overflow-hidden flex flex-col shadow-xs transition-colors"
+              >
+                <div className="px-5 py-3.5 bg-[#F8FAFC] border-b border-[#F1F5F9] flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className={`w-2 h-2 rounded-full shrink-0 ${
+                        isDone ? 'bg-[#158055]' : 'bg-[#D97706]'
+                      }`}
+                    />
+                    <p className="text-xs font-semibold text-[#334155] truncate">
+                      {ev.area} · {isDone ? 'Concluída' : 'Em andamento'}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {!isDone && (
+                      <button
+                        onClick={async () => {
+                          await saveEvaluation(ownerUid, { ...ev, status: 'completed' }, ev.id);
+                          await onRefresh();
+                        }}
+                        className="p-1.5 rounded-lg text-[#158055] hover:bg-white transition-colors"
+                        title="Marcar como concluída"
+                      >
+                        <CheckCircle2 className="w-4 h-4" />
+                      </button>
+                    )}
+                    <button
+                      onClick={() => openEdit(ev)}
+                      className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0B74B8] hover:bg-white transition-colors"
+                      title="Editar"
+                    >
+                      <Edit3 className="w-4 h-4" />
+                    </button>
                     <button
                       onClick={async () => {
-                        await saveEvaluation(ownerUid, { ...ev, status: 'completed' }, ev.id);
+                        await deleteRecord('evaluations', ev.id);
                         await onRefresh();
                       }}
-                      className="p-1.5 rounded-lg text-[#1F8A5B] hover:bg-white/80"
-                      title="Marcar como concluída"
+                      className="p-1.5 rounded-lg text-[#64748B] hover:text-red-700 hover:bg-red-50 transition-colors"
+                      title="Excluir"
                     >
-                      <CheckCircle2 className="w-4 h-4" />
+                      <Trash2 className="w-4 h-4" />
                     </button>
-                  )}
-                  <button
-                    onClick={() => openEdit(ev)}
-                    className="p-1.5 rounded-lg text-[#506575] hover:text-[#0B74B8] hover:bg-white/80"
-                    title="Editar"
-                  >
-                    <Edit3 className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={async () => {
-                      await deleteRecord('evaluations', ev.id);
-                      await onRefresh();
-                    }}
-                    className="p-1.5 rounded-lg text-[#506575] hover:text-red-700 hover:bg-red-50"
-                    title="Excluir"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-
-              <div className="p-5 space-y-2.5 flex-1">
-                <div>
-                  <h3 className="font-display font-bold text-lg text-[#152836]">{ev.title}</h3>
-                  <p className="text-xs text-[#506575] tabular-nums mt-0.5">
-                    {patients.find((p) => p.id === ev.patientId)?.name || 'Paciente'} ·{' '}
-                    {ev.date.split('-').reverse().join('/')}
-                    {ev.instrument ? ` · ${ev.instrument}` : ''}
-                  </p>
-                </div>
-                {ev.performanceLevel && (
-                  <p className="text-xs font-semibold text-[#0B74B8]">{ev.performanceLevel}</p>
-                )}
-                {ev.summary && <p className="text-sm text-[#506575] leading-relaxed">{ev.summary}</p>}
-                {ev.hypotheses && (
-                  <div className="rounded-2xl bg-[#F4F9FD] px-3.5 py-2.5 text-xs text-[#152836]">
-                    <span className="font-bold text-[#0B74B8]">Hipóteses: </span>
-                    {ev.hypotheses}
                   </div>
-                )}
+                </div>
+
+                <div className="p-5 space-y-3 flex-1">
+                  <div>
+                    <h3 className="font-display font-bold text-lg text-[#0F172A] leading-snug">
+                      {ev.title}
+                    </h3>
+                    <p className="text-xs text-[#64748B] mt-1">
+                      <span className="font-medium text-[#334155]">
+                        {patients.find((p) => p.id === ev.patientId)?.name || 'Paciente'}
+                      </span>
+                      {' · '}
+                      <span className="font-mono tabular-nums">
+                        {ev.date.split('-').reverse().join('/')}
+                      </span>
+                      {ev.instrument ? ` · ${ev.instrument}` : ''}
+                    </p>
+                  </div>
+                  {ev.performanceLevel && (
+                    <p className="text-xs font-semibold text-[#0B74B8]">{ev.performanceLevel}</p>
+                  )}
+                  {ev.summary && (
+                    <p className="text-sm text-[#475569] leading-relaxed">{ev.summary}</p>
+                  )}
+                  {ev.hypotheses && (
+                    <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-3.5 py-2.5 text-xs text-[#334155] leading-relaxed">
+                      <span className="font-semibold text-[#0F172A]">Hipóteses: </span>
+                      {ev.hypotheses}
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
@@ -492,25 +519,27 @@ export function InterventionsView({
           <button
             onClick={openNew}
             disabled={patients.length === 0}
-            className="saluve-btn-tactile inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-[#16794E] text-sm font-bold disabled:opacity-50 whitespace-nowrap"
+            className="saluve-btn-tactile min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#158055] hover:bg-[#116845] text-white text-sm font-semibold disabled:opacity-50 whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             Novo objetivo
           </button>
         }
         meta={
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-white/90 tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[#475569] tabular-nums">
             <span>{visible.length} objetivo(s)</span>
             <span aria-hidden="true">·</span>
-            <span>Progresso médio: {avgProgress}%</span>
+            <span className="font-semibold text-[#158055]">Progresso médio: {avgProgress}%</span>
             <span aria-hidden="true">·</span>
             <span>{visible.filter((i) => i.status === 'achieved').length} alcançado(s)</span>
           </div>
         }
       />
 
-      <div className="saluve-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
-        <label className="text-xs font-semibold text-[#1F8A5B] shrink-0">Filtrar por paciente:</label>
+      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-3 shadow-xs">
+        <label className="text-xs font-semibold text-[#475569] shrink-0">
+          Filtrar por paciente:
+        </label>
         <select
           value={selectedPatientId}
           onChange={(e) => setSelectedPatientId(e.target.value)}
@@ -526,9 +555,12 @@ export function InterventionsView({
       </div>
 
       {showForm && (
-        <form onSubmit={handleSave} className="saluve-card rounded-3xl p-6 sm:p-8 space-y-4">
-          <div className="flex items-center justify-between border-b border-[#DCE8F2] pb-3">
-            <h2 className="font-display text-xl font-bold text-[#152836]">
+        <form
+          onSubmit={handleSave}
+          className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-5 shadow-xs"
+        >
+          <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3.5">
+            <h2 className="font-display text-xl font-bold text-[#0F172A]">
               {editing ? 'Editar objetivo de intervenção' : 'Novo objetivo de intervenção'}
             </h2>
             <button
@@ -537,14 +569,14 @@ export function InterventionsView({
                 setShowForm(false);
                 setEditing(null);
               }}
-              className="text-xs font-semibold text-[#506575] hover:text-[#152836]"
+              className="text-xs font-semibold text-[#475569] hover:text-[#0F172A]"
             >
               Fechar
             </button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Paciente *</span>
+              <span className="text-xs font-semibold text-[#475569]">Paciente *</span>
               <select
                 required
                 value={form.patientId}
@@ -559,7 +591,9 @@ export function InterventionsView({
               </select>
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Área de desenvolvimento *</span>
+              <span className="text-xs font-semibold text-[#475569]">
+                Área de desenvolvimento *
+              </span>
               <select
                 value={form.domain}
                 onChange={(e) => setForm({ ...form, domain: e.target.value })}
@@ -573,7 +607,7 @@ export function InterventionsView({
               </select>
             </label>
             <label className="space-y-1.5 block md:col-span-2">
-              <span className="text-xs font-semibold text-[#506575]">Título do objetivo *</span>
+              <span className="text-xs font-semibold text-[#475569]">Título do objetivo *</span>
               <input
                 required
                 value={form.title}
@@ -583,16 +617,16 @@ export function InterventionsView({
               />
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Prazo-alvo (opcional)</span>
+              <span className="text-xs font-semibold text-[#475569]">Prazo-alvo (opcional)</span>
               <input
                 type="date"
                 value={form.targetDate}
                 onChange={(e) => setForm({ ...form, targetDate: e.target.value })}
-                className="saluve-input w-full px-3.5 py-2.5 text-sm"
+                className="saluve-input w-full px-3.5 py-2.5 text-sm font-mono tabular-nums"
               />
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Frequência semanal</span>
+              <span className="text-xs font-semibold text-[#475569]">Frequência semanal</span>
               <input
                 value={form.weeklyFrequency}
                 onChange={(e) => setForm({ ...form, weeklyFrequency: e.target.value })}
@@ -602,7 +636,7 @@ export function InterventionsView({
             </label>
           </div>
           <label className="space-y-1.5 block">
-            <span className="text-xs font-semibold text-[#506575]">Descrição do objetivo *</span>
+            <span className="text-xs font-semibold text-[#475569]">Descrição do objetivo *</span>
             <textarea
               required
               rows={2}
@@ -612,7 +646,7 @@ export function InterventionsView({
             />
           </label>
           <label className="space-y-1.5 block">
-            <span className="text-xs font-semibold text-[#506575]">Estratégias e recursos</span>
+            <span className="text-xs font-semibold text-[#475569]">Estratégias e recursos</span>
             <textarea
               rows={2}
               value={form.strategies}
@@ -621,7 +655,9 @@ export function InterventionsView({
             />
           </label>
           <label className="space-y-1.5 block">
-            <span className="text-xs font-semibold text-[#506575]">Critério de revisão / alcance</span>
+            <span className="text-xs font-semibold text-[#475569]">
+              Critério de revisão / alcance
+            </span>
             <input
               value={form.reviewCriteria}
               onChange={(e) => setForm({ ...form, reviewCriteria: e.target.value })}
@@ -631,8 +667,8 @@ export function InterventionsView({
           </label>
 
           {suggestedMissions.length > 0 && (
-            <div className="p-4 rounded-2xl bg-[#FFF6EE] space-y-2">
-              <p className="text-xs font-bold text-[#C4550E]">
+            <div className="p-4 rounded-xl bg-[#FFF9EE] border border-[#F3DEC0] space-y-2.5">
+              <p className="text-xs font-semibold text-[#9A420C]">
                 Missões do Saluve Play compatíveis com {form.domain}:
               </p>
               <div className="flex flex-wrap gap-2">
@@ -650,10 +686,10 @@ export function InterventionsView({
                             : [...f.linkedMissionIds, m.id],
                         }))
                       }
-                      className={`px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all ${
+                      className={`px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors ${
                         active
-                          ? 'bg-gradient-to-r from-[#DC6819] to-[#F48B3B] border-[#DC6819] text-white'
-                          : 'bg-white border-[#F3D2B6] text-[#152836]'
+                          ? 'bg-[#C95B12] border-[#C95B12] text-white'
+                          : 'bg-white border-[#F3DEC0] text-[#0F172A] hover:border-[#C95B12]/50'
                       }`}
                     >
                       {m.title}
@@ -668,7 +704,7 @@ export function InterventionsView({
             <button
               type="submit"
               disabled={saving}
-              className="saluve-btn-tactile px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#1F8A5B] to-[#36AF73] text-white text-sm font-bold disabled:opacity-50"
+              className="saluve-btn-tactile min-h-[44px] px-6 py-2.5 rounded-xl bg-[#158055] hover:bg-[#116845] text-white text-sm font-semibold disabled:opacity-50"
             >
               {saving ? 'Salvando…' : editing ? 'Salvar alterações' : 'Salvar objetivo'}
             </button>
@@ -678,7 +714,7 @@ export function InterventionsView({
                 setShowForm(false);
                 setEditing(null);
               }}
-              className="px-4 py-2.5 rounded-xl border border-[#DCE8F2] bg-white text-sm font-medium text-[#506575]"
+              className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#CBD5E1] bg-white text-sm font-medium text-[#334155] hover:bg-[#F8FAFC]"
             >
               Cancelar
             </button>
@@ -687,113 +723,131 @@ export function InterventionsView({
       )}
 
       {visible.length === 0 ? (
-        <div className="saluve-card rounded-3xl p-12 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-[#E8F7F0] text-[#1F8A5B] flex items-center justify-center mx-auto mb-3">
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-12 text-center shadow-xs">
+          <div className="w-14 h-14 rounded-2xl bg-[#ECFDF5] border border-[#BBF7D0] text-[#158055] flex items-center justify-center mx-auto mb-3">
             <Target className="w-7 h-7" />
           </div>
-          <p className="text-sm text-[#506575]">Nenhum plano de intervenção cadastrado.</p>
+          <p className="font-display font-bold text-lg text-[#0F172A] mb-1">
+            Nenhum plano de intervenção cadastrado
+          </p>
+          <p className="text-sm text-[#475569]">
+            Crie um novo objetivo para acompanhar metas clínicas e conectar missões do Saluve Play.
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {visible.map((item) => (
-            <div
-              key={item.id}
-              className="saluve-card saluve-card-interactive rounded-3xl overflow-hidden flex flex-col"
-            >
-              <div className="px-5 py-3.5 bg-[#EFFAF4] border-b border-[#CBEAD9] flex items-center justify-between gap-2">
-                <p className="text-xs font-bold text-[#16794E] truncate">
-                  {item.domain} ·{' '}
-                  {item.status === 'achieved'
-                    ? 'Alcançado'
-                    : item.status === 'paused'
-                      ? 'Pausa'
-                      : 'Ativo'}
-                </p>
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    onClick={() => openEdit(item)}
-                    className="p-1.5 rounded-lg text-[#506575] hover:text-[#0B74B8] hover:bg-white/80"
-                    title="Editar"
-                  >
-                    <Edit3 className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={async () => {
-                      await deleteRecord('interventions', item.id);
-                      await onRefresh();
-                    }}
-                    className="p-1.5 rounded-lg text-[#506575] hover:text-red-700 hover:bg-red-50"
-                    title="Excluir"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-
-              <div className="p-5 space-y-3.5 flex-1 flex flex-col justify-between">
-                <div className="space-y-2">
-                  <div>
-                    <h3 className="font-display font-bold text-lg text-[#152836]">
-                      {item.title}
-                    </h3>
-                    <p className="text-xs text-[#506575] mt-0.5 tabular-nums">
-                      {patients.find((p) => p.id === item.patientId)?.name || 'Paciente'}
-                      {item.weeklyFrequency ? ` · ${item.weeklyFrequency}` : ''}
-                      {item.targetDate
-                        ? ` · Meta: ${item.targetDate.split('-').reverse().join('/')}`
-                        : ''}
+          {visible.map((item) => {
+            const isAchieved = item.status === 'achieved';
+            const isPaused = item.status === 'paused';
+            return (
+              <div
+                key={item.id}
+                className="bg-white border border-[#E2E8F0] hover:border-[#CBD5E1] rounded-2xl overflow-hidden flex flex-col shadow-xs transition-colors"
+              >
+                <div className="px-5 py-3.5 bg-[#F8FAFC] border-b border-[#F1F5F9] flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className={`w-2 h-2 rounded-full shrink-0 ${
+                        isAchieved
+                          ? 'bg-[#158055]'
+                          : isPaused
+                            ? 'bg-[#94A3B8]'
+                            : 'bg-[#0B74B8]'
+                      }`}
+                    />
+                    <p className="text-xs font-semibold text-[#334155] truncate">
+                      {item.domain} ·{' '}
+                      {isAchieved ? 'Alcançado' : isPaused ? 'Pausa' : 'Ativo'}
                     </p>
                   </div>
-                  <p className="text-sm text-[#506575] leading-relaxed">{item.objective}</p>
-                  {item.reviewCriteria && (
-                    <p className="text-xs text-[#152836]">
-                      <span className="font-semibold text-[#16794E]">Critério:</span>{' '}
-                      {item.reviewCriteria}
-                    </p>
-                  )}
-                </div>
-
-                <div className="space-y-3 pt-2">
-                  <div className="rounded-2xl bg-[#F4F9FD] px-4 py-3 space-y-1.5">
-                    <div className="flex justify-between text-xs tabular-nums">
-                      <span className="font-medium text-[#506575]">Evolução do objetivo</span>
-                      <span className="font-display font-bold text-base text-[#1F8A5B]">
-                        {item.progress}%
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      step={5}
-                      value={item.progress}
-                      onChange={async (e) => {
-                        const progress = Number(e.target.value);
-                        await saveIntervention(
-                          ownerUid,
-                          {
-                            ...item,
-                            progress,
-                            status: progress >= 100 ? 'achieved' : 'active',
-                          },
-                          item.id
-                        );
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      onClick={() => openEdit(item)}
+                      className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0B74B8] hover:bg-white transition-colors"
+                      title="Editar"
+                    >
+                      <Edit3 className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={async () => {
+                        await deleteRecord('interventions', item.id);
                         await onRefresh();
                       }}
-                      className="w-full accent-[#1F8A5B] cursor-pointer"
-                    />
+                      className="p-1.5 rounded-lg text-[#64748B] hover:text-red-700 hover:bg-red-50 transition-colors"
+                      title="Excluir"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
-                  <button
-                    onClick={() => onOpenPlay(item.patientId)}
-                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-[#FFF3E8] text-[#C4550E] text-xs font-bold hover:bg-[#FFE6CF] transition-colors"
-                  >
-                    <Compass className="w-4 h-4" />
-                    Abrir missões compatíveis no Saluve Play
-                  </button>
+                </div>
+
+                <div className="p-5 space-y-4 flex-1 flex flex-col justify-between">
+                  <div className="space-y-2">
+                    <div>
+                      <h3 className="font-display font-bold text-lg text-[#0F172A] leading-snug">
+                        {item.title}
+                      </h3>
+                      <p className="text-xs text-[#64748B] mt-1 tabular-nums">
+                        <span className="font-medium text-[#334155]">
+                          {patients.find((p) => p.id === item.patientId)?.name || 'Paciente'}
+                        </span>
+                        {item.weeklyFrequency ? ` · ${item.weeklyFrequency}` : ''}
+                        {item.targetDate
+                          ? ` · Meta: ${item.targetDate.split('-').reverse().join('/')}`
+                          : ''}
+                      </p>
+                    </div>
+                    <p className="text-sm text-[#475569] leading-relaxed">{item.objective}</p>
+                    {item.reviewCriteria && (
+                      <p className="text-xs text-[#334155]">
+                        <span className="font-semibold text-[#158055]">Critério:</span>{' '}
+                        {item.reviewCriteria}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-3 pt-2">
+                    <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-4 py-3 space-y-2">
+                      <div className="flex justify-between text-xs tabular-nums">
+                        <span className="font-medium text-[#475569]">Evolução do objetivo</span>
+                        <span className="font-mono font-bold text-sm text-[#158055]">
+                          {item.progress}%
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={5}
+                        value={item.progress}
+                        onChange={async (e) => {
+                          const progress = Number(e.target.value);
+                          await saveIntervention(
+                            ownerUid,
+                            {
+                              ...item,
+                              progress,
+                              status: progress >= 100 ? 'achieved' : 'active',
+                            },
+                            item.id
+                          );
+                          await onRefresh();
+                        }}
+                        className="w-full accent-[#158055] cursor-pointer"
+                      />
+                    </div>
+                    <button
+                      onClick={() => onOpenPlay(item.patientId)}
+                      className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-[#FFF9EE] hover:bg-[#FFF3DC] border border-[#F3DEC0] text-[#9A420C] text-xs font-semibold transition-colors"
+                    >
+                      <Compass className="w-4 h-4" />
+                      Abrir missões compatíveis no Saluve Play
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

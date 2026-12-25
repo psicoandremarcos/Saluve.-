@@ -310,19 +310,19 @@ export function AbaView({
           <button
             onClick={openNewProgram}
             disabled={patients.length === 0}
-            className="saluve-btn-tactile inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-[#0B74B8] text-sm font-bold disabled:opacity-50 whitespace-nowrap"
+            className="saluve-btn-tactile min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0B74B8] hover:bg-[#09609A] text-white text-sm font-semibold disabled:opacity-50 whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             Novo programa
           </button>
         }
         meta={
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-white/90 tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[#475569] tabular-nums">
             <span>{visiblePrograms.length} programa(s)</span>
             <span aria-hidden="true">·</span>
             <span>{visibleSessions.length} sessão(ões) registrada(s)</span>
             <span aria-hidden="true">·</span>
-            <span>
+            <span className="font-semibold text-[#158055]">
               {visiblePrograms.filter((p) => p.status === 'mastered').length} com critério atingido
             </span>
           </div>
@@ -330,7 +330,7 @@ export function AbaView({
       />
 
       {/* Filters & Tabs */}
-      <div className="saluve-card rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-xs">
         <div className="flex flex-wrap gap-2 flex-1">
           <select
             value={selectedPatientId}
@@ -361,7 +361,7 @@ export function AbaView({
           </select>
         </div>
 
-        <div className="inline-flex items-center gap-1 p-1 bg-[#E3EDF5] rounded-2xl self-start lg:self-auto">
+        <div className="inline-flex items-center gap-1 p-1 bg-[#F1F5F9] border border-[#E2E8F0] rounded-2xl self-start lg:self-auto">
           {[
             { id: 'programs' as const, label: `Programas (${visiblePrograms.length})` },
             { id: 'session' as const, label: 'Registrar sessão' },
@@ -370,10 +370,10 @@ export function AbaView({
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
-              className={`px-3.5 py-2 text-xs font-semibold rounded-xl whitespace-nowrap transition-all ${
+              className={`min-h-[40px] px-3.5 py-2 text-xs font-semibold rounded-xl whitespace-nowrap transition-all ${
                 tab === t.id
-                  ? 'bg-white text-[#0B74B8] shadow-sm'
-                  : 'text-[#506575] hover:text-[#152836]'
+                  ? 'bg-white text-[#0B74B8] shadow-xs'
+                  : 'text-[#475569] hover:text-[#0F172A]'
               }`}
             >
               {t.label}
@@ -384,9 +384,12 @@ export function AbaView({
 
       {/* Program Form */}
       {showProgramForm && tab === 'programs' && (
-        <form onSubmit={handleSaveProgram} className="saluve-card rounded-3xl p-6 sm:p-8 space-y-4">
-          <div className="flex items-center justify-between border-b border-[#DCE8F2] pb-3">
-            <h2 className="font-display text-xl font-bold text-[#152836]">
+        <form
+          onSubmit={handleSaveProgram}
+          className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-5 shadow-xs"
+        >
+          <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3.5">
+            <h2 className="font-display text-xl font-bold text-[#0F172A]">
               {editingProgram ? 'Editar programa ABA' : 'Cadastrar programa ABA'}
             </h2>
             <button
@@ -395,14 +398,14 @@ export function AbaView({
                 setShowProgramForm(false);
                 setEditingProgram(null);
               }}
-              className="text-xs font-semibold text-[#506575]"
+              className="text-xs font-semibold text-[#475569] hover:text-[#0F172A]"
             >
               Fechar
             </button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Paciente *</span>
+              <span className="text-xs font-semibold text-[#475569]">Paciente *</span>
               <select
                 required
                 value={progForm.patientId}
@@ -417,7 +420,7 @@ export function AbaView({
               </select>
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Nome do programa *</span>
+              <span className="text-xs font-semibold text-[#475569]">Nome do programa *</span>
               <input
                 required
                 value={progForm.programName}
@@ -427,7 +430,7 @@ export function AbaView({
               />
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Domínio</span>
+              <span className="text-xs font-semibold text-[#475569]">Domínio</span>
               <select
                 value={progForm.domain}
                 onChange={(e) => setProgForm({ ...progForm, domain: e.target.value })}
@@ -441,7 +444,7 @@ export function AbaView({
               </select>
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Nível de ajuda inicial</span>
+              <span className="text-xs font-semibold text-[#475569]">Nível de ajuda inicial</span>
               <select
                 value={progForm.promptLevel}
                 onChange={(e) => setProgForm({ ...progForm, promptLevel: e.target.value })}
@@ -455,7 +458,9 @@ export function AbaView({
               </select>
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Critério de aquisição (%)</span>
+              <span className="text-xs font-semibold text-[#475569]">
+                Critério de aquisição (%)
+              </span>
               <input
                 type="number"
                 min={10}
@@ -464,11 +469,11 @@ export function AbaView({
                 onChange={(e) =>
                   setProgForm({ ...progForm, criterionPercent: Number(e.target.value) })
                 }
-                className="saluve-input w-full px-3.5 py-2.5 text-sm tabular-nums"
+                className="saluve-input w-full px-3.5 py-2.5 text-sm font-mono tabular-nums"
               />
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Status</span>
+              <span className="text-xs font-semibold text-[#475569]">Status</span>
               <select
                 value={progForm.status}
                 onChange={(e) =>
@@ -483,7 +488,7 @@ export function AbaView({
             </label>
           </div>
           <label className="space-y-1.5 block">
-            <span className="text-xs font-semibold text-[#506575]">
+            <span className="text-xs font-semibold text-[#475569]">
               Comportamento-alvo / descrição operacional
             </span>
             <textarea
@@ -494,7 +499,7 @@ export function AbaView({
             />
           </label>
           <label className="space-y-1.5 block">
-            <span className="text-xs font-semibold text-[#506575]">
+            <span className="text-xs font-semibold text-[#475569]">
               Observações e critérios de reforçamento
             </span>
             <textarea
@@ -508,7 +513,7 @@ export function AbaView({
             <button
               type="submit"
               disabled={savingProgram}
-              className="saluve-btn-tactile px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#0B74B8] to-[#259BE0] text-white text-sm font-bold disabled:opacity-50"
+              className="saluve-btn-tactile min-h-[44px] px-6 py-2.5 rounded-xl bg-[#0B74B8] hover:bg-[#09609A] text-white text-sm font-semibold disabled:opacity-50"
             >
               {savingProgram
                 ? 'Salvando…'
@@ -522,7 +527,7 @@ export function AbaView({
                 setShowProgramForm(false);
                 setEditingProgram(null);
               }}
-              className="px-4 py-2.5 rounded-xl border border-[#DCE8F2] bg-white text-sm font-medium text-[#506575]"
+              className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#CBD5E1] bg-white text-sm font-medium text-[#334155] hover:bg-[#F8FAFC]"
             >
               Cancelar
             </button>
@@ -533,11 +538,17 @@ export function AbaView({
       {/* TAB 1: PROGRAMS */}
       {tab === 'programs' &&
         (visiblePrograms.length === 0 ? (
-          <div className="saluve-card rounded-3xl p-12 text-center">
-            <div className="w-14 h-14 rounded-2xl bg-[#E8F4FC] text-[#0B74B8] flex items-center justify-center mx-auto mb-3">
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-12 text-center shadow-xs">
+            <div className="w-14 h-14 rounded-2xl bg-[#F0F7FD] border border-[#CBE4F6] text-[#0B74B8] flex items-center justify-center mx-auto mb-3">
               <Activity className="w-7 h-7" />
             </div>
-            <p className="text-sm text-[#506575]">Nenhum programa ABA cadastrado.</p>
+            <p className="font-display font-bold text-lg text-[#0F172A] mb-1">
+              Nenhum programa ABA cadastrado
+            </p>
+            <p className="text-sm text-[#475569]">
+              Adicione programas de ensino para registrar tentativas discretas e acompanhar a curva
+              de aquisição.
+            </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -547,24 +558,32 @@ export function AbaView({
                   ? Math.round((prog.independentCount / prog.trialsCount) * 100)
                   : 0;
               const progSessionsCount = sessions.filter((s) => s.programId === prog.id).length;
+              const isMastered = prog.status === 'mastered';
               return (
                 <div
                   key={prog.id}
-                  className="saluve-card saluve-card-interactive rounded-3xl overflow-hidden flex flex-col justify-between"
+                  className="bg-white border border-[#E2E8F0] hover:border-[#CBD5E1] rounded-2xl overflow-hidden flex flex-col justify-between shadow-xs transition-colors"
                 >
-                  <div className="px-5 py-3.5 bg-[#EFF7FD] border-b border-[#CFE3F4] flex items-center justify-between gap-2">
-                    <p className="text-xs font-bold text-[#0B74B8] truncate">
-                      {prog.domain} ·{' '}
-                      {prog.status === 'mastered'
-                        ? 'Critério atingido'
-                        : prog.status === 'maintenance'
-                          ? 'Manutenção'
-                          : 'Ativo'}
-                    </p>
+                  <div className="px-5 py-3.5 bg-[#F8FAFC] border-b border-[#F1F5F9] flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className={`w-2 h-2 rounded-full shrink-0 ${
+                          isMastered ? 'bg-[#158055]' : 'bg-[#0B74B8]'
+                        }`}
+                      />
+                      <p className="text-xs font-semibold text-[#334155] truncate">
+                        {prog.domain} ·{' '}
+                        {isMastered
+                          ? 'Critério atingido'
+                          : prog.status === 'maintenance'
+                            ? 'Manutenção'
+                            : 'Ativo'}
+                      </p>
+                    </div>
                     <div className="flex items-center gap-1 shrink-0">
                       <button
                         onClick={() => openEditProgram(prog)}
-                        className="p-1.5 rounded-lg text-[#506575] hover:text-[#0B74B8] hover:bg-white/80"
+                        className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0B74B8] hover:bg-white transition-colors"
                         title="Editar programa"
                       >
                         <Edit3 className="w-4 h-4" />
@@ -574,7 +593,7 @@ export function AbaView({
                           await deleteRecord('aba_programs', prog.id);
                           await onRefresh();
                         }}
-                        className="p-1.5 rounded-lg text-[#506575] hover:text-red-700 hover:bg-red-50"
+                        className="p-1.5 rounded-lg text-[#64748B] hover:text-red-700 hover:bg-red-50 transition-colors"
                         title="Excluir programa"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -584,15 +603,19 @@ export function AbaView({
 
                   <div className="p-5 space-y-4 flex-1 flex flex-col justify-between">
                     <div className="space-y-1.5">
-                      <h3 className="font-display font-bold text-lg text-[#152836]">
+                      <h3 className="font-display font-bold text-lg text-[#0F172A] leading-snug">
                         {prog.programName}
                       </h3>
-                      <p className="text-xs text-[#506575]">
-                        {patients.find((p) => p.id === prog.patientId)?.name || 'Paciente'} · Ajuda:{' '}
-                        {prog.promptLevel} · {progSessionsCount} sessão(ões)
+                      <p className="text-xs text-[#64748B]">
+                        <span className="font-medium text-[#334155]">
+                          {patients.find((p) => p.id === prog.patientId)?.name || 'Paciente'}
+                        </span>
+                        {' · Ajuda: '}
+                        {prog.promptLevel} · <span className="font-mono tabular-nums">{progSessionsCount}</span>{' '}
+                        sessão(ões)
                       </p>
                       {prog.targetBehavior && (
-                        <p className="text-xs text-[#506575] leading-relaxed pt-1">
+                        <p className="text-xs text-[#475569] leading-relaxed pt-1">
                           {prog.targetBehavior}
                         </p>
                       )}
@@ -601,16 +624,16 @@ export function AbaView({
                     <div className="space-y-3">
                       <div className="space-y-1.5">
                         <div className="flex justify-between text-xs tabular-nums">
-                          <span className="text-[#506575]">
+                          <span className="text-[#475569] font-mono">
                             {prog.independentCount} independentes / {prog.trialsCount} tentativas
                           </span>
-                          <span className="font-bold text-[#1F8A5B]">
+                          <span className="font-bold text-[#158055] font-mono">
                             {pct}% (meta {prog.criterionPercent}%)
                           </span>
                         </div>
-                        <div className="w-full h-2.5 rounded-full bg-[#DCE8F2] overflow-hidden">
+                        <div className="w-full h-2 rounded-full bg-[#E2E8F0] overflow-hidden">
                           <div
-                            className="h-full rounded-full bg-gradient-to-r from-[#0B74B8] to-[#36AF73] transition-all"
+                            className="h-full rounded-full bg-[#158055] transition-all"
                             style={{ width: `${pct}%` }}
                           />
                         </div>
@@ -619,7 +642,7 @@ export function AbaView({
                       <div className="flex gap-2">
                         <button
                           onClick={() => startSessionFor(prog)}
-                          className="saluve-btn-tactile flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#0B74B8] to-[#259BE0] text-white text-xs font-bold"
+                          className="saluve-btn-tactile min-h-[44px] flex-1 py-2.5 rounded-xl bg-[#0B74B8] hover:bg-[#09609A] text-white text-xs font-semibold"
                         >
                           Iniciar sessão
                         </button>
@@ -628,7 +651,7 @@ export function AbaView({
                             setSelectedProgramId(prog.id);
                             setTab('evolution');
                           }}
-                          className="py-2.5 px-4 rounded-xl border border-[#DCE8F2] bg-white text-[#152836] text-xs font-semibold hover:bg-[#F3F8FC]"
+                          className="min-h-[44px] py-2.5 px-4 rounded-xl border border-[#CBD5E1] bg-white text-[#0F172A] text-xs font-semibold hover:bg-[#F8FAFC]"
                         >
                           Ver curva
                         </button>
@@ -641,30 +664,34 @@ export function AbaView({
           </div>
         ))}
 
-      {/* TAB 2: DETAILED SESSION LOGGER */}
+      {/* TAB 2: DETAILED SESSION LOGGER — Tactile Behavior Data Studio */}
       {tab === 'session' &&
         (visiblePrograms.length === 0 ? (
-          <div className="saluve-card rounded-3xl p-10 text-center text-sm text-[#506575]">
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-10 text-center text-sm text-[#475569] shadow-xs">
             Crie um programa ABA antes de registrar sessões detalhadas.
           </div>
         ) : (
-          <form onSubmit={handleSaveSession} className="saluve-card rounded-3xl p-6 sm:p-8 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DCE8F2] pb-5">
+          <form
+            onSubmit={handleSaveSession}
+            className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-6 shadow-xs"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#F1F5F9] pb-5">
               <div>
-                <h2 className="font-display text-xl sm:text-2xl font-bold text-[#152836]">
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0F172A]">
                   Registro estruturado de sessão ABA
                 </h2>
-                <p className="text-xs text-[#506575] mt-0.5">
-                  Toque nos painéis coloridos para registrar tentativas, cronometrar e documentar ABC.
+                <p className="text-xs text-[#475569] mt-0.5">
+                  Toque nos painéis de resposta para registrar tentativas, cronometrar e documentar
+                  ABC.
                 </p>
               </div>
-              <div className="rounded-2xl bg-[#EFFAF4] px-5 py-3 text-right shrink-0">
-                <p className="text-[11px] font-semibold text-[#16794E]">
+              <div className="rounded-2xl bg-[#ECFDF5] border border-[#BBF7D0] px-5 py-3 text-right shrink-0">
+                <p className="text-[11px] font-semibold text-[#158055]">
                   Independência nesta sessão
                 </p>
-                <p className="font-display text-3xl font-bold text-[#1F8A5B] tabular-nums leading-tight">
+                <p className="font-editorial text-3xl font-bold text-[#158055] tabular-nums leading-tight mt-0.5">
                   {sessionIndepPct}%
-                  <span className="text-sm font-medium text-[#506575] ml-1.5">
+                  <span className="text-sm font-mono font-medium text-[#475569] ml-1.5">
                     ({sessionForm.independentCount}/{totalTrialsAll})
                   </span>
                 </p>
@@ -672,14 +699,14 @@ export function AbaView({
             </div>
 
             {sessionMsg && (
-              <div className="px-4 py-3 rounded-2xl bg-[#EFFAF4] border border-[#CBEAD9] text-sm font-medium text-[#16794E]">
+              <div className="px-4 py-3 rounded-xl bg-[#ECFDF5] border border-[#BBF7D0] text-sm font-medium text-[#158055]">
                 {sessionMsg}
               </div>
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <label className="space-y-1.5 block md:col-span-2">
-                <span className="text-xs font-semibold text-[#506575]">Programa ABA *</span>
+                <span className="text-xs font-semibold text-[#475569]">Programa ABA *</span>
                 <select
                   required
                   value={sessionForm.programId || activeProgram?.id || ''}
@@ -695,52 +722,52 @@ export function AbaView({
                 </select>
               </label>
               <label className="space-y-1.5 block">
-                <span className="text-xs font-semibold text-[#506575]">Data da sessão *</span>
+                <span className="text-xs font-semibold text-[#475569]">Data da sessão *</span>
                 <input
                   required
                   type="date"
                   value={sessionForm.date}
                   onChange={(e) => setSessionForm({ ...sessionForm, date: e.target.value })}
-                  className="saluve-input w-full px-3.5 py-2.5 text-sm"
+                  className="saluve-input w-full px-3.5 py-2.5 text-sm font-mono tabular-nums"
                 />
               </label>
             </div>
 
-            {/* Tactile Oversized Trial Tally Pads */}
+            {/* Crisp High-Contrast Tactile Trial Tally Pads */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
               {[
                 {
                   key: 'independentCount' as const,
                   label: 'Independente',
-                  bg: 'bg-gradient-to-br from-[#16794E] to-[#34B171] text-white',
-                  btnText: 'text-[#16794E]',
+                  surface: 'bg-[#158055] border-[#116845] text-white',
+                  btnText: 'text-[#158055]',
                 },
                 {
                   key: 'promptedCount' as const,
                   label: 'Com ajuda',
-                  bg: 'bg-gradient-to-br from-[#0B74B8] to-[#34A8E8] text-white',
+                  surface: 'bg-[#0B74B8] border-[#095E96] text-white',
                   btnText: 'text-[#0B74B8]',
                 },
                 {
                   key: 'errorCount' as const,
                   label: 'Erro',
-                  bg: 'bg-gradient-to-br from-[#C4550E] to-[#F48B3B] text-white',
-                  btnText: 'text-[#C4550E]',
+                  surface: 'bg-[#C95B12] border-[#A74A0D] text-white',
+                  btnText: 'text-[#C95B12]',
                 },
                 {
                   key: 'noResponseCount' as const,
                   label: 'Sem resposta',
-                  bg: 'bg-gradient-to-br from-[#475E70] to-[#6B8294] text-white',
-                  btnText: 'text-[#475E70]',
+                  surface: 'bg-[#475569] border-[#334155] text-white',
+                  btnText: 'text-[#334155]',
                 },
               ].map((t) => (
                 <div
                   key={t.key}
-                  className={`rounded-3xl p-4 sm:p-5 space-y-4 shadow-[0_5px_0_rgba(21,40,54,0.1)] ${t.bg}`}
+                  className={`rounded-2xl border p-4 sm:p-5 space-y-4 shadow-xs ${t.surface}`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-xs font-bold leading-snug">{t.label}</span>
-                    <span className="font-display text-4xl font-bold tabular-nums leading-none">
+                    <span className="text-xs font-semibold leading-snug">{t.label}</span>
+                    <span className="font-editorial text-4xl font-bold tabular-nums leading-none">
                       {sessionForm[t.key]}
                     </span>
                   </div>
@@ -750,14 +777,14 @@ export function AbaView({
                       onClick={() =>
                         setSessionForm((f) => ({ ...f, [t.key]: Math.max(0, f[t.key] - 1) }))
                       }
-                      className="px-3 py-2 rounded-xl bg-white/25 hover:bg-white/35 text-xs font-bold text-white transition-colors"
+                      className="min-h-[40px] px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-xs font-bold text-white transition-colors"
                     >
                       −1
                     </button>
                     <button
                       type="button"
                       onClick={() => setSessionForm((f) => ({ ...f, [t.key]: f[t.key] + 1 }))}
-                      className={`saluve-btn-tactile flex-1 py-2 rounded-xl bg-white text-xs font-bold ${t.btnText}`}
+                      className={`saluve-btn-tactile min-h-[40px] flex-1 py-2 rounded-xl bg-white text-xs font-bold ${t.btnText}`}
                     >
                       +1
                     </button>
@@ -767,11 +794,13 @@ export function AbaView({
             </div>
 
             {/* Duration, Frequency & Prompt Level */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-[#DCE8F2]">
-              <div className="rounded-2xl bg-[#F2F8FD] border border-[#CFE3F4] p-4 space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-[#F1F5F9]">
+              <div className="rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#0B74B8]">Duração (cronômetro)</span>
-                  <span className="font-mono text-2xl font-bold text-[#152836] tabular-nums">
+                  <span className="text-xs font-semibold text-[#0B74B8]">
+                    Duração (cronômetro)
+                  </span>
+                  <span className="font-mono text-2xl font-bold text-[#0F172A] tabular-nums">
                     {formatSeconds(timerSec)}
                   </span>
                 </div>
@@ -779,7 +808,7 @@ export function AbaView({
                   <button
                     type="button"
                     onClick={() => setTimerRunning((r) => !r)}
-                    className="saluve-btn-tactile flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#0B74B8] text-white text-xs font-bold"
+                    className="saluve-btn-tactile min-h-[40px] flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl bg-[#0B74B8] text-white text-xs font-semibold"
                   >
                     {timerRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                     {timerRunning ? 'Pausar' : 'Iniciar'}
@@ -790,7 +819,7 @@ export function AbaView({
                       setTimerRunning(false);
                       setTimerSec(0);
                     }}
-                    className="px-3 py-2.5 rounded-xl border border-[#DCE8F2] bg-white text-[#506575]"
+                    className="min-h-[40px] px-3 py-2 rounded-xl border border-[#CBD5E1] bg-white text-[#475569] hover:text-[#0F172A]"
                     title="Zerar cronômetro"
                   >
                     <RotateCcw className="w-4 h-4" />
@@ -803,14 +832,16 @@ export function AbaView({
                   value={timerSec}
                   onChange={(e) => setTimerSec(Math.max(0, Number(e.target.value)))}
                   placeholder="Segundos manuais"
-                  className="saluve-input w-full px-3 py-1.5 text-xs tabular-nums"
+                  className="saluve-input w-full px-3 py-1.5 text-xs font-mono tabular-nums"
                 />
               </div>
 
-              <div className="rounded-2xl bg-[#FFF9E6] border border-[#F3E2A6] p-4 space-y-3">
+              <div className="rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#B88200]">Frequência observada</span>
-                  <span className="font-display text-2xl font-bold text-[#152836] tabular-nums">
+                  <span className="text-xs font-semibold text-[#B45309]">
+                    Frequência observada
+                  </span>
+                  <span className="font-editorial text-2xl font-bold text-[#0F172A] tabular-nums">
                     {sessionForm.frequencyCount}x
                   </span>
                 </div>
@@ -823,7 +854,7 @@ export function AbaView({
                         frequencyCount: Math.max(0, f.frequencyCount - 1),
                       }))
                     }
-                    className="px-3 py-2.5 rounded-xl border border-[#F3E2A6] bg-white text-xs font-bold text-[#152836]"
+                    className="min-h-[40px] px-3 py-2 rounded-xl border border-[#FCD34D] bg-white text-xs font-bold text-[#0F172A]"
                   >
                     −1
                   </button>
@@ -832,18 +863,20 @@ export function AbaView({
                     onClick={() =>
                       setSessionForm((f) => ({ ...f, frequencyCount: f.frequencyCount + 1 }))
                     }
-                    className="saluve-btn-tactile flex-1 py-2.5 rounded-xl bg-[#E5A500] text-[#152836] text-xs font-bold"
+                    className="saluve-btn-tactile min-h-[40px] flex-1 py-2 rounded-xl bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-semibold"
                   >
                     +1 Ocorrência
                   </button>
                 </div>
-                <p className="text-[11px] text-[#506575]">
+                <p className="text-[11px] text-[#78350F]">
                   Para comportamentos contínuos ou emissões espontâneas.
                 </p>
               </div>
 
-              <label className="rounded-2xl bg-[#EFFAF4] border border-[#CBEAD9] p-4 space-y-2.5 block">
-                <span className="text-xs font-bold text-[#16794E]">Nível de ajuda predominante</span>
+              <label className="rounded-2xl bg-[#ECFDF5] border border-[#BBF7D0] p-4 space-y-2.5 block">
+                <span className="text-xs font-semibold text-[#158055]">
+                  Nível de ajuda predominante
+                </span>
                 <select
                   value={sessionForm.dominantPromptLevel}
                   onChange={(e) =>
@@ -857,15 +890,17 @@ export function AbaView({
                     </option>
                   ))}
                 </select>
-                <p className="text-[11px] text-[#506575]">
+                <p className="text-[11px] text-[#14532D]">
                   Atualiza automaticamente o programa ao salvar a sessão.
                 </p>
               </label>
             </div>
 
             {/* ABC Record */}
-            <div className="rounded-2xl bg-[#F8FBFE] border border-[#DCE8F2] p-4 sm:p-5 space-y-3">
-              <p className="text-xs font-bold text-[#152836]">Registro funcional ABC (opcional)</p>
+            <div className="rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] p-4 sm:p-5 space-y-3">
+              <p className="text-xs font-semibold text-[#0F172A]">
+                Registro funcional ABC (opcional)
+              </p>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <input
                   value={sessionForm.abcAntecedent}
@@ -903,14 +938,14 @@ export function AbaView({
               <button
                 type="submit"
                 disabled={savingSession}
-                className="saluve-btn-tactile px-6 py-3 rounded-xl bg-gradient-to-r from-[#1F8A5B] to-[#36AF73] text-white text-sm font-bold disabled:opacity-50"
+                className="saluve-btn-tactile min-h-[44px] px-6 py-3 rounded-xl bg-[#158055] hover:bg-[#116845] text-white text-sm font-semibold disabled:opacity-50"
               >
                 {savingSession ? 'Salvando sessão…' : 'Salvar sessão e atualizar programa'}
               </button>
               <button
                 type="button"
                 onClick={() => setTab('programs')}
-                className="px-4 py-3 rounded-xl border border-[#DCE8F2] bg-white text-sm font-medium text-[#506575]"
+                className="min-h-[44px] px-4 py-3 rounded-xl border border-[#CBD5E1] bg-white text-sm font-medium text-[#334155] hover:bg-[#F8FAFC]"
               >
                 Voltar aos programas
               </button>
@@ -921,24 +956,24 @@ export function AbaView({
       {/* TAB 3: EVOLUTION CHART & HISTORY */}
       {tab === 'evolution' && (
         <div className="space-y-6">
-          <div className="saluve-card rounded-3xl p-6 sm:p-8 space-y-4">
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-4 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="font-display text-xl font-bold text-[#152836] flex items-center gap-2">
-                  <TrendingUp className="w-5 h-5 text-[#1F8A5B]" />
+                <h2 className="font-display text-xl font-bold text-[#0F172A] flex items-center gap-2">
+                  <TrendingUp className="w-5 h-5 text-[#158055]" />
                   Curva de aquisição (% de independência)
                 </h2>
-                <p className="text-xs text-[#506575] mt-0.5">
+                <p className="text-xs text-[#64748B] mt-0.5">
                   A linha tracejada laranja indica o critério de aquisição do programa filtrado.
                 </p>
               </div>
-              <span className="text-xs font-semibold text-[#0B74B8] tabular-nums">
+              <span className="text-xs font-semibold text-[#0B74B8] font-mono tabular-nums">
                 {visibleSessions.length} sessão(ões) registrada(s)
               </span>
             </div>
 
             {chartData.length === 0 ? (
-              <p className="text-sm text-[#506575] py-10 text-center">
+              <p className="text-sm text-[#475569] py-10 text-center">
                 Registre sessões na aba “Registrar sessão” para visualizar a evolução gráfica real.
               </p>
             ) : (
@@ -947,24 +982,24 @@ export function AbaView({
                   <AreaChart data={chartData} margin={{ top: 10, right: 16, left: -16, bottom: 0 }}>
                     <defs>
                       <linearGradient id="abaGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#1F8A5B" stopOpacity={0.35} />
-                        <stop offset="100%" stopColor="#0B74B8" stopOpacity={0.04} />
+                        <stop offset="0%" stopColor="#158055" stopOpacity={0.28} />
+                        <stop offset="100%" stopColor="#0B74B8" stopOpacity={0.02} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#DCE8F2" />
-                    <XAxis dataKey="sessao" tick={{ fill: '#506575', fontSize: 12 }} />
-                    <YAxis domain={[0, 100]} tick={{ fill: '#506575', fontSize: 12 }} unit="%" />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                    <XAxis dataKey="sessao" tick={{ fill: '#64748B', fontSize: 12 }} />
+                    <YAxis domain={[0, 100]} tick={{ fill: '#64748B', fontSize: 12 }} unit="%" />
                     <Tooltip
                       contentStyle={{
-                        borderRadius: 16,
-                        border: '1.5px solid #DCE8F2',
+                        borderRadius: 12,
+                        border: '1px solid #E2E8F0',
                         fontSize: 12,
                       }}
                     />
                     {selectedProgramId && (
                       <ReferenceLine
                         y={programs.find((p) => p.id === selectedProgramId)?.criterionPercent || 80}
-                        stroke="#DC6819"
+                        stroke="#C95B12"
                         strokeDasharray="5 4"
                         strokeWidth={2}
                       />
@@ -973,8 +1008,8 @@ export function AbaView({
                       type="monotone"
                       dataKey="independencia"
                       name="Independência (%)"
-                      stroke="#1F8A5B"
-                      strokeWidth={3}
+                      stroke="#158055"
+                      strokeWidth={2.5}
                       fill="url(#abaGrad)"
                     />
                   </AreaChart>
@@ -983,18 +1018,18 @@ export function AbaView({
             )}
           </div>
 
-          <div className="saluve-card rounded-3xl p-6 overflow-x-auto">
-            <h3 className="font-display text-lg font-bold text-[#152836] mb-4">
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 overflow-x-auto shadow-xs">
+            <h3 className="font-display text-lg font-bold text-[#0F172A] mb-4">
               Histórico de sessões ABA
             </h3>
             {visibleSessions.length === 0 ? (
-              <p className="text-sm text-[#506575] py-6 text-center">
+              <p className="text-sm text-[#475569] py-6 text-center">
                 Nenhuma sessão encontrada para este filtro.
               </p>
             ) : (
               <table className="w-full text-left border-collapse min-w-[780px]">
                 <thead>
-                  <tr className="border-b border-[#DCE8F2] text-xs font-semibold text-[#506575]">
+                  <tr className="border-b border-[#E2E8F0] text-xs font-semibold text-[#475569]">
                     <th className="py-2.5 pr-3">Data</th>
                     <th className="py-2.5 px-3">Programa</th>
                     <th className="py-2.5 px-3">Ajuda</th>
@@ -1005,36 +1040,36 @@ export function AbaView({
                     <th className="py-2.5 pl-3 text-right">Ações</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E9F1F7] text-sm tabular-nums">
+                <tbody className="divide-y divide-[#F1F5F9] text-sm tabular-nums">
                   {[...visibleSessions].reverse().map((s) => {
                     const pct =
                       s.trialsTotal > 0 ? Math.round((s.independentCount / s.trialsTotal) * 100) : 0;
                     return (
-                      <tr key={s.id} className="align-top hover:bg-[#F5FAFE]">
-                        <td className="py-3 pr-3 whitespace-nowrap text-xs text-[#506575] font-mono">
+                      <tr key={s.id} className="align-top hover:bg-[#F8FAFC]">
+                        <td className="py-3 pr-3 whitespace-nowrap text-xs text-[#64748B] font-mono">
                           {s.date.split('-').reverse().join('/')}
                         </td>
                         <td className="py-3 px-3">
-                          <p className="font-semibold text-[#152836]">{s.programName}</p>
+                          <p className="font-semibold text-[#0F172A]">{s.programName}</p>
                           {(s.abcAntecedent || s.abcBehavior || s.abcConsequence) && (
-                            <p className="text-xs text-[#506575] mt-0.5">
+                            <p className="text-xs text-[#64748B] mt-0.5">
                               ABC: {s.abcAntecedent || '—'} → {s.abcBehavior || '—'} →{' '}
                               {s.abcConsequence || '—'}
                             </p>
                           )}
-                          {s.notes && <p className="text-xs text-[#506575] mt-0.5">{s.notes}</p>}
+                          {s.notes && <p className="text-xs text-[#475569] mt-0.5">{s.notes}</p>}
                         </td>
-                        <td className="py-3 px-3 text-xs text-[#506575]">{s.dominantPromptLevel}</td>
-                        <td className="py-3 px-3 text-right font-bold text-[#1F8A5B]">
+                        <td className="py-3 px-3 text-xs text-[#475569]">{s.dominantPromptLevel}</td>
+                        <td className="py-3 px-3 text-right font-bold text-[#158055] font-mono">
                           {s.independentCount}/{s.trialsTotal} ({pct}%)
                         </td>
-                        <td className="py-3 px-3 text-right text-xs text-[#506575]">
+                        <td className="py-3 px-3 text-right text-xs text-[#64748B] font-mono">
                           {s.promptedCount} / {s.errorCount} / {s.noResponseCount}
                         </td>
-                        <td className="py-3 px-3 text-right text-xs font-medium">
+                        <td className="py-3 px-3 text-right text-xs font-medium font-mono">
                           {s.frequencyCount}x
                         </td>
-                        <td className="py-3 px-3 text-right text-xs text-[#506575] font-mono">
+                        <td className="py-3 px-3 text-right text-xs text-[#64748B] font-mono">
                           {formatSeconds(s.durationSec)}
                         </td>
                         <td className="py-3 pl-3 text-right">
@@ -1043,7 +1078,7 @@ export function AbaView({
                               await deleteRecord('aba_sessions', s.id);
                               await onRefresh();
                             }}
-                            className="p-1.5 rounded-lg text-[#506575] hover:text-red-700 hover:bg-red-50"
+                            className="p-1.5 rounded-lg text-[#64748B] hover:text-red-700 hover:bg-red-50"
                             title="Excluir sessão"
                           >
                             <Trash2 className="w-3.5 h-3.5" />

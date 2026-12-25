@@ -376,11 +376,11 @@ export function ReportGeneratorView({
           title="Gerador de pareceres técnicos"
           description="Consolida automaticamente os registros reais do prontuário em 9 seções prontas para revisão e impressão."
         />
-        <div className="saluve-card rounded-3xl p-12 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-[#E7F6F9] text-[#0E7A9D] flex items-center justify-center mx-auto mb-3">
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-12 text-center shadow-xs">
+          <div className="w-14 h-14 rounded-2xl bg-[#EBF8FB] border border-[#C6E8F0] text-[#0E7A9D] flex items-center justify-center mx-auto mb-3">
             <FileCheck2 className="w-7 h-7" />
           </div>
-          <p className="text-sm text-[#506575]">
+          <p className="text-sm text-[#475569]">
             Cadastre um paciente e preencha seus módulos para gerar pareceres técnico-psicopedagógicos.
           </p>
         </div>
@@ -399,14 +399,14 @@ export function ReportGeneratorView({
         actions={
           <button
             onClick={generateDraft}
-            className="saluve-btn-tactile inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-[#0A5D7A] text-sm font-bold whitespace-nowrap"
+            className="saluve-btn-tactile min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0E7A9D] hover:bg-[#0B6380] text-white text-sm font-semibold whitespace-nowrap"
           >
             <FilePlus2 className="w-4 h-4" />
             Gerar rascunho com dados reais
           </button>
         }
         meta={
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-white/90 tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[#475569] tabular-nums">
             <span>Anamneses: {pAnam.length}</span>
             <span aria-hidden="true">·</span>
             <span>Avaliações: {pEval.length}</span>
@@ -425,9 +425,9 @@ export function ReportGeneratorView({
       />
 
       {/* Patient Picker & Saved Reports */}
-      <div className="saluve-card rounded-2xl p-4 sm:p-5 space-y-3 no-print">
+      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-5 space-y-3 no-print shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-          <label className="text-xs font-semibold text-[#0E7A9D] shrink-0">Paciente:</label>
+          <label className="text-xs font-semibold text-[#475569] shrink-0">Paciente:</label>
           <select
             value={selectedPatientId}
             onChange={(e) => {
@@ -448,19 +448,22 @@ export function ReportGeneratorView({
         </div>
 
         {patientReports.length > 0 && (
-          <div className="pt-3 border-t border-[#E9F1F7] flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-[#506575]">Pareceres salvos:</span>
+          <div className="pt-3 border-t border-[#F1F5F9] flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-[#64748B]">Pareceres salvos:</span>
             {patientReports.map((rep) => (
               <button
                 key={rep.id}
                 onClick={() => loadExistingReport(rep)}
-                className={`px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all ${
+                className={`px-3 py-1.5 rounded-xl border text-xs font-semibold transition-colors ${
                   editingReportId === rep.id
-                    ? 'bg-gradient-to-r from-[#0E7A9D] to-[#1D9FBD] border-[#0E7A9D] text-white'
-                    : 'border-[#DCE8F2] text-[#152836] bg-[#F4F9FD] hover:bg-white'
+                    ? 'bg-[#0F172A] border-[#0F172A] text-white'
+                    : 'border-[#E2E8F0] text-[#334155] bg-[#F8FAFC] hover:bg-white'
                 }`}
               >
-                {rep.date.split('-').reverse().join('/')} ·{' '}
+                <span className="font-mono tabular-nums">
+                  {rep.date.split('-').reverse().join('/')}
+                </span>
+                {' · '}
                 {rep.status === 'finalized'
                   ? 'Finalizado'
                   : rep.status === 'pending_review'
@@ -473,21 +476,21 @@ export function ReportGeneratorView({
       </div>
 
       {feedback && (
-        <div className="px-4 py-3 rounded-2xl bg-[#EFFAF4] border border-[#CBEAD9] text-sm font-medium text-[#16794E] no-print">
+        <div className="px-4 py-3 rounded-xl bg-[#ECFDF5] border border-[#BBF7D0] text-sm font-medium text-[#158055] no-print">
           {feedback}
         </div>
       )}
 
       {/* Editor vs Editorial Printable Preview */}
       {!content ? (
-        <div className="saluve-card rounded-3xl p-12 text-center space-y-3 no-print">
-          <div className="w-16 h-16 rounded-2xl bg-[#E7F6F9] text-[#0E7A9D] flex items-center justify-center mx-auto">
-            <FileCheck2 className="w-8 h-8" />
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-12 text-center space-y-3 no-print shadow-xs">
+          <div className="w-14 h-14 rounded-2xl bg-[#EBF8FB] border border-[#C6E8F0] text-[#0E7A9D] flex items-center justify-center mx-auto">
+            <FileCheck2 className="w-7 h-7" />
           </div>
-          <p className="font-display text-lg font-bold text-[#152836]">
+          <p className="font-display text-lg font-bold text-[#0F172A]">
             Pronto para compilar o parecer
           </p>
-          <p className="text-sm text-[#506575] max-w-md mx-auto">
+          <p className="text-sm text-[#475569] max-w-md mx-auto">
             Clique em <strong className="text-[#0E7A9D]">“Gerar rascunho com dados reais”</strong>{' '}
             para reunir automaticamente as informações registradas de {activePatient?.name}.
           </p>
@@ -497,29 +500,29 @@ export function ReportGeneratorView({
           <div className="flex flex-wrap gap-2 no-print">
             <button
               onClick={() => setPreviewPrint(false)}
-              className="px-4 py-2.5 rounded-xl border border-[#DCE8F2] bg-white text-xs font-semibold text-[#152836] hover:bg-[#F3F8FC]"
+              className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
             >
               Voltar à edição
             </button>
             <button
               onClick={() => window.print()}
-              className="saluve-btn-tactile inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0E7A9D] to-[#1D9FBD] text-white text-xs font-bold"
+              className="saluve-btn-tactile min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-semibold"
             >
               <Printer className="w-4 h-4" />
               Imprimir / Salvar PDF
             </button>
           </div>
 
-          <article className="saluve-card rounded-3xl p-8 sm:p-12 space-y-6 bg-white">
-            <header className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b-2 border-[#0E7A9D]/20 pb-6">
+          <article className="bg-white border border-[#E2E8F0] rounded-2xl p-8 sm:p-12 space-y-6 shadow-xs">
+            <header className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-[#E2E8F0] pb-6">
               <div>
                 <p className="text-[11px] font-bold text-[#0E7A9D] uppercase tracking-wider">
                   Documento Técnico para Revisão Profissional
                 </p>
-                <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#152836] mt-1.5">
+                <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-[#0F172A] mt-1.5 leading-tight">
                   {title}
                 </h2>
-                <p className="text-xs text-[#506575] mt-2 tabular-nums">
+                <p className="text-xs text-[#64748B] mt-2 tabular-nums font-mono">
                   Emissão: {date.split('-').reverse().join('/')} · Status:{' '}
                   {status === 'finalized'
                     ? 'Finalizado'
@@ -533,14 +536,14 @@ export function ReportGeneratorView({
               </div>
             </header>
 
-            <div className="text-sm text-[#152836] whitespace-pre-wrap leading-relaxed">
+            <div className="text-sm text-[#1E293B] whitespace-pre-wrap leading-relaxed">
               {content}
             </div>
 
-            <footer className="pt-10 border-t border-[#DCE8F2] grid grid-cols-1 sm:grid-cols-2 gap-8 text-xs text-[#506575]">
+            <footer className="pt-10 border-t border-[#E2E8F0] grid grid-cols-1 sm:grid-cols-2 gap-8 text-xs text-[#475569]">
               <div>
-                <div className="border-t border-[#152836] pt-2.5 mt-8">
-                  <p className="font-bold text-[#152836]">{professionalName}</p>
+                <div className="border-t border-[#0F172A] pt-2.5 mt-8">
+                  <p className="font-bold text-[#0F172A]">{professionalName}</p>
                   <p>{professionalSpecialty || 'Profissional responsável'}</p>
                 </div>
               </div>
@@ -554,10 +557,10 @@ export function ReportGeneratorView({
           </article>
         </div>
       ) : (
-        <div className="saluve-card rounded-3xl p-6 sm:p-8 space-y-5 no-print">
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-5 no-print shadow-xs">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <label className="space-y-1.5 block md:col-span-2">
-              <span className="text-xs font-semibold text-[#506575]">Título do parecer *</span>
+              <span className="text-xs font-semibold text-[#475569]">Título do parecer *</span>
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -565,16 +568,16 @@ export function ReportGeneratorView({
               />
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Data</span>
+              <span className="text-xs font-semibold text-[#475569]">Data</span>
               <input
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="saluve-input w-full px-3.5 py-2.5 text-sm"
+                className="saluve-input w-full px-3.5 py-2.5 text-sm font-mono tabular-nums"
               />
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#506575]">Status</span>
+              <span className="text-xs font-semibold text-[#475569]">Status</span>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as Evolution['status'])}
@@ -588,9 +591,11 @@ export function ReportGeneratorView({
           </div>
 
           <label className="space-y-1.5 block">
-            <div className="flex items-center justify-between text-xs text-[#506575]">
-              <span className="font-semibold">Corpo do parecer (editável — 9 seções estruturadas)</span>
-              <span className="tabular-nums font-mono">{content.length}/16000</span>
+            <div className="flex items-center justify-between text-xs text-[#475569]">
+              <span className="font-semibold">
+                Corpo do parecer (editável — 9 seções estruturadas)
+              </span>
+              <span className="tabular-nums font-mono text-[#64748B]">{content.length}/16000</span>
             </div>
             <textarea
               rows={20}
@@ -605,7 +610,7 @@ export function ReportGeneratorView({
             <button
               onClick={() => handleSave(status)}
               disabled={saving}
-              className="saluve-btn-tactile inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0B74B8] to-[#259BE0] text-white text-sm font-bold disabled:opacity-50"
+              className="saluve-btn-tactile min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0B74B8] hover:bg-[#09609A] text-white text-sm font-semibold disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
               {saving ? 'Salvando…' : editingReportId ? 'Atualizar parecer' : 'Salvar rascunho'}
@@ -613,21 +618,21 @@ export function ReportGeneratorView({
             <button
               onClick={() => handleSave('finalized')}
               disabled={saving}
-              className="saluve-btn-tactile inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#1F8A5B] to-[#36AF73] text-white text-sm font-bold disabled:opacity-50"
+              className="saluve-btn-tactile min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#158055] hover:bg-[#116845] text-white text-sm font-semibold disabled:opacity-50"
             >
               <FileCheck2 className="w-4 h-4" />
               Finalizar parecer
             </button>
             <button
               onClick={() => setPreviewPrint(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#DCE8F2] bg-white text-sm font-semibold text-[#152836] hover:bg-[#F3F8FC]"
+              className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#CBD5E1] bg-white text-sm font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
             >
               <Printer className="w-4 h-4 text-[#0E7A9D]" />
               Visualizar / PDF
             </button>
             <button
               onClick={generateDraft}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#DCE8F2] bg-white text-xs font-semibold text-[#506575] hover:bg-[#F3F8FC]"
+              className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#CBD5E1] bg-white text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC]"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Recarregar dados
