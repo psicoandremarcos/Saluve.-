@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Apple,
   Award,
+  BookOpen,
+  Brain,
   Carrot,
   Check,
   Cherry,
@@ -10,20 +12,29 @@ import {
   Compass,
   Crown,
   Droplets,
+  Eye,
   Gift,
   Heart,
   Leaf,
+  Lock,
   MapPin,
   Moon,
+  Puzzle,
   Ribbon,
+  Scan,
   Smile,
+  Sparkles,
   Sprout,
   Star,
   Sun,
+  Type,
+  Unlock,
+  Volume2,
   Wind,
 } from 'lucide-react';
 import {
   computePetStage,
+  EDUCATIONAL_CATEGORIES,
   FOOD_CATALOG,
   getStageLabel,
   ISLAND_MISSIONS,
@@ -32,6 +43,8 @@ import {
   PET_SPECIES_LIST,
   resolveLegacyPetDisplay,
   type AccessoryIconName,
+  type EducationalCategoryIconName,
+  type EducationalCategoryId,
   type FoodIconName,
   type IslandMission,
 } from '../lib/missionsCatalog';
@@ -41,6 +54,7 @@ import {
   logPetFeed,
   updatePetState,
 } from '../lib/firestoreService';
+import { foxAudio } from '../lib/foxAudio';
 import { MissionRunner, type MissionResult } from './MissionRunner';
 import { ModuleHeader } from './ModuleHeader';
 import {
@@ -105,6 +119,36 @@ function AccessoryIcon({
   }
 }
 
+function CategoryIcon({
+  name,
+  className = 'w-4 h-4',
+}: {
+  name: EducationalCategoryIconName;
+  className?: string;
+}) {
+  switch (name) {
+    case 'book':
+    case 'read':
+    case 'spell':
+      return <BookOpen className={className} />;
+    case 'volume':
+      return <Volume2 className={className} />;
+    case 'type':
+      return <Type className={className} />;
+    case 'puzzle':
+      return <Puzzle className={className} />;
+    case 'brain':
+      return <Brain className={className} />;
+    case 'eye':
+      return <Eye className={className} />;
+    case 'scan':
+      return <Scan className={className} />;
+    case 'logic':
+    default:
+      return <Sparkles className={className} />;
+  }
+}
+
 function toLegacyMascotMood(mood: MascotMood | ArticulatedAction): MascotMood {
   if (mood === 'bath' || mood === 'wet' || mood === 'splash' || mood === 'shake' || mood === 'drink') {
     return 'happy';
@@ -126,8 +170,44 @@ interface SaluvePlayViewProps {
   missionLogs: MissionLog[];
   petFeeds: PetFeedLog[];
   initialPatientId: string | null;
+  isChildLocked?: boolean;
+  onToggleChildLock?: () => void;
   onRefresh: () => Promise<void>;
 }
+
+const LEARNING_WORLDS: {
+  id: string;
+  title: string;
+  subtitle: string;
+  image: string;
+  accent: string;
+  categoryIds: EducationalCategoryId[];
+}[] = [
+  {
+    id: 'literacy',
+    title: 'Vale das Letras & Histórias',
+    subtitle: 'Fonologia, sílabas, leitura e palavras',
+    image: '/src/assets/images/saluve_play_cat_literacy_1798154498688.jpg',
+    accent: '#C95B12',
+    categoryIds: ['linguagem', 'fonologica', 'letras_sons', 'silabas', 'palavras', 'leitura'],
+  },
+  {
+    id: 'attention',
+    title: 'Bosque da Atenção & Memória',
+    subtitle: 'Foco visual, memória de trabalho e pares',
+    image: '/src/assets/images/saluve_play_cat_attention_1798154497404.jpg',
+    accent: '#158055',
+    categoryIds: ['atencao', 'memoria', 'percepcao'],
+  },
+  {
+    id: 'logic',
+    title: 'Colina da Lógica & Descobertas',
+    subtitle: 'Sequências, números, planejamento e emoções',
+    image: '/src/assets/images/saluve_play_cat_logic_1798154499758.jpg',
+    accent: '#0B74B8',
+    categoryIds: ['logica', 'percepcao'],
+  },
+];
 
 export function SaluvePlayView({
   ownerUid,
@@ -137,12 +217,15 @@ export function SaluvePlayView({
   missionLogs,
   petFeeds,
   initialPatientId,
+  isChildLocked = false,
+  onToggleChildLock,
   onRefresh,
 }: SaluvePlayViewProps) {
   const [selectedPatientId, setSelectedPatientId] = useState<string>(
     initialPatientId || patients[0]?.id || ''
   );
   const [activeMission, setActiveMission] = useState<IslandMission | null>(null);
+  const [activeCategory, setActiveCategory] = useState<'all' | EducationalCategoryId>('all');
   const [petMood, setPetMood] = useState<MascotMood | ArticulatedAction>('idle');
   const [restingMood, setRestingMood] = useState<'idle' | 'happy' | 'rest' | 'sleep'>('idle');
   const [eatingFoodKey, setEatingFoodKey] = useState<FoodKey | null>(null);
@@ -171,6 +254,7 @@ export function SaluvePlayView({
   };
 
   const triggerMascotTap = (mascotId: PetSpecies) => {
+    foxAudio.play('click');
     const rig = MASCOT_RIGS[mascotId];
     const msg = rig.tapMessages[tapCounter % rig.tapMessages.length];
     setTapCounter((n) => n + 1);
@@ -187,6 +271,7 @@ export function SaluvePlayView({
     suggestedAction: ArticulatedAction,
     message: string
   ) => {
+    foxAudio.play('click');
     if (moodTimerRef.current) window.clearTimeout(moodTimerRef.current);
     if (speechTimerRef.current) window.clearTimeout(speechTimerRef.current);
     setEatingFoodKey(null);
@@ -198,6 +283,7 @@ export function SaluvePlayView({
   };
 
   const triggerFoxStrokePet = () => {
+    foxAudio.play('pet');
     if (moodTimerRef.current) window.clearTimeout(moodTimerRef.current);
     if (speechTimerRef.current) window.clearTimeout(speechTimerRef.current);
     setEatingFoodKey(null);
@@ -212,6 +298,7 @@ export function SaluvePlayView({
     speech: string,
     durationMs = 2800
   ) => {
+    foxAudio.play('click');
     if (moodTimerRef.current) window.clearTimeout(moodTimerRef.current);
     if (speechTimerRef.current) window.clearTimeout(speechTimerRef.current);
     setEatingFoodKey(null);
@@ -231,6 +318,7 @@ export function SaluvePlayView({
   };
 
   const startFoxBath = (species: PetSpecies = 'fox') => {
+    foxAudio.play('water');
     if (moodTimerRef.current) window.clearTimeout(moodTimerRef.current);
     if (speechTimerRef.current) window.clearTimeout(speechTimerRef.current);
     setEatingFoodKey(null);
@@ -245,6 +333,7 @@ export function SaluvePlayView({
   };
 
   const startFoxPlay = (species: PetSpecies = 'fox') => {
+    foxAudio.play('play');
     if (moodTimerRef.current) window.clearTimeout(moodTimerRef.current);
     if (speechTimerRef.current) window.clearTimeout(speechTimerRef.current);
     setEatingFoodKey(null);
@@ -258,6 +347,7 @@ export function SaluvePlayView({
   };
 
   const triggerSpeciesAction = (def: SpeciesActionDef) => {
+    foxAudio.play('click');
     if (moodTimerRef.current) window.clearTimeout(moodTimerRef.current);
     if (speechTimerRef.current) window.clearTimeout(speechTimerRef.current);
     setEatingFoodKey(null);
@@ -265,7 +355,6 @@ export function SaluvePlayView({
     setRestingMood('idle');
     setPetMood(def.id);
     setTapSpeech(def.speech);
-    // Poses calmas/protetoras retornam suavemente após o tempo configurado; podem ser desfeitas imediatamente.
     scheduleMoodReturn(def.durationMs, 'idle');
     speechTimerRef.current = window.setTimeout(() => setTapSpeech(null), def.durationMs + 700);
   };
@@ -298,7 +387,7 @@ export function SaluvePlayView({
 
   if (patients.length === 0) {
     return (
-      <div className="play-workspace space-y-6 animate-soft-pop">
+      <div className="space-y-6 animate-soft-pop">
         <ModuleHeader
           theme="orange"
           icon={Compass}
@@ -306,14 +395,14 @@ export function SaluvePlayView({
           title="Saluve Play"
           description="Cada paciente possui seu próprio companheiro virtual persistente, mochila de alimentos e missões ligadas ao prontuário."
         />
-        <div className="saluve-card rounded-3xl p-12 text-center">
-          <div className="w-16 h-16 rounded-2xl bg-[#FFF3E8] text-[#DC6819] flex items-center justify-center mx-auto mb-3">
+        <div className="saluve-play-tile rounded-3xl p-10 sm:p-12 text-center">
+          <div className="w-16 h-16 rounded-2xl bg-[#FFF7ED] border border-[#FED7AA] text-[#C95B12] flex items-center justify-center mx-auto mb-3">
             <Compass className="w-8 h-8" />
           </div>
-          <h2 className="font-display text-lg font-bold text-[#152836]">
+          <h2 className="font-display text-xl font-bold text-[#0F172A]">
             Cadastre uma criança para explorar a Ilha Saluve
           </h2>
-          <p className="text-sm text-[#506575] mt-1">
+          <p className="text-sm text-[#475569] mt-1.5 max-w-md mx-auto">
             O bichinho virtual, as recompensas alimentares e o histórico ficam salvos com segurança
             no prontuário individual.
           </p>
@@ -337,6 +426,7 @@ export function SaluvePlayView({
         'meadow'
       );
       await onRefresh();
+      foxAudio.play('celebrate');
       setPetMessage(
         `Que alegria! ${draftName.trim()} chegou à Ilha Saluve para explorar com você!`
       );
@@ -378,6 +468,7 @@ export function SaluvePlayView({
       missionsCompleted: (pet.missionsCompleted || 0) + 1,
     });
 
+    foxAudio.play('celebrate');
     setPetMessage(
       `${pet.name} adorou a aventura! +${activeMission.rewardQty} ${FOOD_CATALOG[foodKey].label} guardado(s) na mochila.`
     );
@@ -399,6 +490,7 @@ export function SaluvePlayView({
     const nextXp = (pet.xp || 0) + food.xpBonus;
     const nextStage = computePetStage(nextXp);
 
+    foxAudio.play('eat');
     setCareMode('none');
     setEatingFoodKey(foodKey);
     setPetMood('eating');
@@ -431,8 +523,6 @@ export function SaluvePlayView({
     const updates: Partial<Pick<SaluvePet, 'species' | 'accessory' | 'decoration'>> = {
       decoration,
     };
-    // Só envia species/accessory explicitamente quando alterados ou para limpar ação do usuário;
-    // nunca regrava registros antigos automaticamente no carregamento.
     if (nextSpecies) {
       updates.species = targetSpecies;
     }
@@ -467,243 +557,267 @@ export function SaluvePlayView({
           eyebrow="Boas-vindas à ilha"
           title="Saluve Play"
           description="Escolha e batize o companheiro virtual que vai acompanhar cada missão e descoberta."
+          actions={
+            onToggleChildLock && (
+              <button
+                type="button"
+                onClick={onToggleChildLock}
+                className="min-h-[42px] inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#FFF7ED] border border-[#FED7AA] text-[#C95B12] text-xs font-bold hover:bg-[#FFEDD5] cursor-pointer"
+              >
+                {isChildLocked ? <Unlock className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+                <span>{isChildLocked ? 'Desbloquear consultório' : 'Modo infantil protegido'}</span>
+              </button>
+            )
+          }
         />
 
-        <div className="saluve-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
-          <span className="text-xs font-semibold text-[#C4550E] shrink-0">Explorador(a):</span>
-          <select
-            value={selectedPatientId}
-            onChange={(e) => {
-              setSelectedPatientId(e.target.value);
-              setCareMode('none');
-            }}
-            className="saluve-input flex-1 px-3.5 py-2.5 text-sm"
-          >
-            {patients.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        {!isChildLocked && (
+          <div className="saluve-play-tile rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+            <span className="text-xs font-bold text-[#C95B12] shrink-0">Explorador(a):</span>
+            <select
+              value={selectedPatientId}
+              onChange={(e) => {
+                setSelectedPatientId(e.target.value);
+                setCareMode('none');
+              }}
+              className="saluve-input flex-1 px-3.5 py-2.5 text-sm"
+            >
+              {patients.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
-        <div className="saluve-card rounded-[2rem] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-          <div className="lg:col-span-5 bg-gradient-to-br from-[#FFF5EA] via-[#FFF9EB] to-[#EFFAF4] p-8 flex flex-col items-center justify-center text-center border-b lg:border-b-0 lg:border-r border-[#DCE8F2]">
-            {selectedDef.id === 'fox' || selectedDef.id === 'rabbit' ? (
-              <ArticulatedMascot
-                mascotId={selectedDef.id}
-                image={selectedDef.image}
-                name={draftName.trim() || selectedDef.label}
-                mood={petMood}
-                accessory={draftAccessory}
-                sizeClass="w-56 h-56 sm:w-64 sm:h-64"
-                calmMode={calmMode}
-                onTap={() => triggerMascotTap(selectedDef.id)}
-                onZoneTap={triggerFoxZoneTap}
-                onStrokePet={triggerFoxStrokePet}
-                careOverlay={
-                  careMode !== 'none' ? (
-                    <FoxCareOverlay
-                      mode={careMode}
-                      bathStep={bathStep}
-                      toy={selectedDef.id === 'rabbit' ? 'plush_carrot' : 'ball'}
-                      cleanLabel={
-                        selectedDef.id === 'rabbit'
-                          ? 'Fofinho e cheiroso!'
-                          : 'Limpinha e cheirosa!'
-                      }
-                      calmMode={calmMode}
-                      onBathStepChange={(step) => {
-                        setBathStep(step);
-                        if (step === 'soap') {
-                          setPetMood('bath');
-                          setTapSpeech('Agora ensaboe com espuma bem fofinha!');
-                        }
-                        if (step === 'rinse') {
-                          setPetMood('wet');
-                          setTapSpeech('Agora vamos enxaguar toda a espuma!');
-                        }
-                        if (step === 'dry') {
-                          setPetMood('bath');
-                          setTapSpeech('Quase pronto! Passe a toalha para secar.');
-                        }
-                      }}
-                      onBathComplete={() => {
-                        setPetMood(selectedDef.id === 'rabbit' ? 'binky' : 'celebrate');
-                        setTapSpeech(
+        <div className="saluve-play-tile rounded-[2rem] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+          <div className="lg:col-span-5 relative overflow-hidden p-7 sm:p-8 flex flex-col items-center justify-center text-center border-b lg:border-b-0 lg:border-r border-[#E2EBF4]">
+            <img
+              src="/src/assets/images/saluve_play_stage_meadow_1798154497007.jpg"
+              alt="Clareira da Ilha Saluve Play"
+              referrerPolicy="no-referrer"
+              className="absolute inset-0 w-full h-full object-cover opacity-30"
+            />
+            <div className="relative z-10 flex flex-col items-center">
+              {selectedDef.id === 'fox' || selectedDef.id === 'rabbit' ? (
+                <ArticulatedMascot
+                  mascotId={selectedDef.id}
+                  image={selectedDef.image}
+                  name={draftName.trim() || selectedDef.label}
+                  mood={petMood}
+                  accessory={draftAccessory}
+                  sizeClass="w-56 h-56 sm:w-64 sm:h-64"
+                  calmMode={calmMode}
+                  onTap={() => triggerMascotTap(selectedDef.id)}
+                  onZoneTap={triggerFoxZoneTap}
+                  onStrokePet={triggerFoxStrokePet}
+                  careOverlay={
+                    careMode !== 'none' ? (
+                      <FoxCareOverlay
+                        mode={careMode}
+                        bathStep={bathStep}
+                        toy={selectedDef.id === 'rabbit' ? 'plush_carrot' : 'ball'}
+                        cleanLabel={
                           selectedDef.id === 'rabbit'
-                            ? 'Fofinho, sequinho e pronto para saltar!'
-                            : 'Limpinha, sequinha e pronta para explorar!'
-                        );
-                        scheduleMoodReturn(2600, 'idle');
-                        window.setTimeout(() => setCareMode('none'), 2200);
-                      }}
-                      onPlayBallHit={() => {
-                        setPetMood(selectedDef.id === 'rabbit' ? 'binky' : 'celebrate');
-                        setTapSpeech(
-                          selectedDef.id === 'rabbit'
-                            ? 'Boing! Peguei minha cenourinha!'
-                            : 'Peguei! Que salto legal!'
-                        );
-                        scheduleMoodReturn(900, 'idle');
-                      }}
-                      onScrubPulse={(step) =>
-                        setPetMood(step === 'wet' || step === 'rinse' ? 'wet' : 'bath')
-                      }
-                    />
-                  ) : null
-                }
-              />
-            ) : (
-              <AnimatedMascot
-                mascotId={selectedDef.id}
-                image={selectedDef.image}
-                name={draftName.trim() || selectedDef.label}
-                mood={toLegacyMascotMood(petMood)}
-                accessory={draftAccessory}
-                sizeClass="w-56 h-56"
-                onTap={() => triggerMascotTap(selectedDef.id)}
-              />
-            )}
-            {tapSpeech && (
-              <div className="mt-4 px-3.5 py-1.5 rounded-2xl bg-white/95 border border-[#DCE8F2] shadow-sm text-xs font-semibold text-[#152836] max-w-xs animate-soft-pop">
-                {tapSpeech}
-              </div>
-            )}
-            <h2 className="font-display text-2xl font-bold text-[#152836] mt-4">
-              {draftName.trim() || selectedDef.label}
-            </h2>
-            <p className="text-xs text-[#506575] mt-1 max-w-xs leading-relaxed">
-              {selectedDef.description}
-            </p>
-            {selectedDef.id === 'fox' || selectedDef.id === 'rabbit' ? (
-              <div className="mt-4 w-full max-w-xs space-y-2">
-                <div className="flex flex-wrap items-center justify-center gap-1.5">
-                  {(selectedDef.id === 'rabbit'
-                    ? ([
-                        { id: 'walk', label: 'Saltitar', speech: 'Saltitando devagarinho pelo jardim!' },
-                        { id: 'run', label: 'Correr', speech: 'Corrida saltitante bem rápida!' },
-                        { id: 'jump', label: 'Saltar', speech: 'Boing! Que salto grandão!' },
-                        { id: 'binky', label: 'Binky', speech: 'Salto girando de pura alegria!' },
-                        { id: 'ear_twitch', label: 'Orelhas', speech: 'Mexendo uma orelha de cada vez!' },
-                        { id: 'sniff', label: 'Farejar', speech: 'Snif snif! Cheirinho de cenoura!' },
-                        { id: 'surprise', label: 'Surpresa', speech: 'Opa! As duas orelhas bem em pé!' },
-                        { id: 'shy', label: 'Tímido', speech: 'Huum… baixei as orelhas devagarinho.' },
-                        { id: 'sit', label: 'Sentar', speech: 'Sentadinho observando tudo.' },
-                        { id: 'sleep', label: 'Sono', speech: 'Sonequinha quentinha e calma…' },
-                      ] as const)
-                    : ([
-                        { id: 'walk', label: 'Caminhar', speech: 'Caminhando com passos leves!' },
-                        { id: 'run', label: 'Correr', speech: 'Correndo pela trilha da ilha!' },
-                        { id: 'jump', label: 'Saltar', speech: 'Olha que salto grandão!' },
-                        { id: 'sniff', label: 'Farejar', speech: 'Farejando pistas novas!' },
-                        { id: 'tail_wag', label: 'Cauda', speech: 'Abanando a cauda bem fofa!' },
-                        { id: 'sit', label: 'Sentar', speech: 'Sentadinha prestando atenção.' },
-                        { id: 'sleep', label: 'Sono', speech: 'Cochilo gostoso e calmo…' },
-                      ] as const)
-                  ).map((act) => (
+                            ? 'Fofinho e cheiroso!'
+                            : 'Limpinha e cheirosa!'
+                        }
+                        calmMode={calmMode}
+                        onBathStepChange={(step) => {
+                          setBathStep(step);
+                          if (step === 'soap') {
+                            setPetMood('bath');
+                            setTapSpeech('Agora ensaboe com espuma bem fofinha!');
+                          }
+                          if (step === 'rinse') {
+                            setPetMood('wet');
+                            setTapSpeech('Agora vamos enxaguar toda a espuma!');
+                          }
+                          if (step === 'dry') {
+                            setPetMood('bath');
+                            setTapSpeech('Quase pronto! Passe a toalha para secar.');
+                          }
+                        }}
+                        onBathComplete={() => {
+                          setPetMood(selectedDef.id === 'rabbit' ? 'binky' : 'celebrate');
+                          setTapSpeech(
+                            selectedDef.id === 'rabbit'
+                              ? 'Fofinho, sequinho e pronto para saltar!'
+                              : 'Limpinha, sequinha e pronta para explorar!'
+                          );
+                          scheduleMoodReturn(2600, 'idle');
+                          window.setTimeout(() => setCareMode('none'), 2200);
+                        }}
+                        onPlayBallHit={() => {
+                          setPetMood(selectedDef.id === 'rabbit' ? 'binky' : 'celebrate');
+                          setTapSpeech(
+                            selectedDef.id === 'rabbit'
+                              ? 'Boing! Peguei minha cenourinha!'
+                              : 'Peguei! Que salto legal!'
+                          );
+                          scheduleMoodReturn(900, 'idle');
+                        }}
+                        onScrubPulse={(step) =>
+                          setPetMood(step === 'wet' || step === 'rinse' ? 'wet' : 'bath')
+                        }
+                      />
+                    ) : null
+                  }
+                />
+              ) : (
+                <AnimatedMascot
+                  mascotId={selectedDef.id}
+                  image={selectedDef.image}
+                  name={draftName.trim() || selectedDef.label}
+                  mood={toLegacyMascotMood(petMood)}
+                  accessory={draftAccessory}
+                  sizeClass="w-56 h-56"
+                  onTap={() => triggerMascotTap(selectedDef.id)}
+                />
+              )}
+              {tapSpeech && (
+                <div className="mt-4 px-3.5 py-1.5 rounded-2xl bg-white/95 border border-[#DCE8F2] shadow-sm text-xs font-semibold text-[#0F172A] max-w-xs animate-soft-pop">
+                  {tapSpeech}
+                </div>
+              )}
+              <h2 className="font-display text-2xl font-bold text-[#0F172A] mt-4">
+                {draftName.trim() || selectedDef.label}
+              </h2>
+              <p className="text-xs text-[#475569] mt-1 max-w-xs leading-relaxed">
+                {selectedDef.description}
+              </p>
+              {selectedDef.id === 'fox' || selectedDef.id === 'rabbit' ? (
+                <div className="mt-4 w-full max-w-xs space-y-2">
+                  <div className="flex flex-wrap items-center justify-center gap-1.5">
+                    {(selectedDef.id === 'rabbit'
+                      ? ([
+                          { id: 'walk', label: 'Saltitar', speech: 'Saltitando devagarinho pelo jardim!' },
+                          { id: 'run', label: 'Correr', speech: 'Corrida saltitante bem rápida!' },
+                          { id: 'jump', label: 'Saltar', speech: 'Boing! Que salto grandão!' },
+                          { id: 'binky', label: 'Binky', speech: 'Salto girando de pura alegria!' },
+                          { id: 'ear_twitch', label: 'Orelhas', speech: 'Mexendo uma orelha de cada vez!' },
+                          { id: 'sniff', label: 'Farejar', speech: 'Snif snif! Cheirinho de cenoura!' },
+                          { id: 'surprise', label: 'Surpresa', speech: 'Opa! As duas orelhas bem em pé!' },
+                          { id: 'shy', label: 'Tímido', speech: 'Huum… baixei as orelhas devagarinho.' },
+                          { id: 'sit', label: 'Sentar', speech: 'Sentadinho observando tudo.' },
+                          { id: 'sleep', label: 'Sono', speech: 'Sonequinha quentinha e calma…' },
+                        ] as const)
+                      : ([
+                          { id: 'walk', label: 'Caminhar', speech: 'Caminhando com passos leves!' },
+                          { id: 'run', label: 'Correr', speech: 'Correndo pela trilha da ilha!' },
+                          { id: 'jump', label: 'Saltar', speech: 'Olha que salto grandão!' },
+                          { id: 'sniff', label: 'Farejar', speech: 'Farejando pistas novas!' },
+                          { id: 'tail_wag', label: 'Cauda', speech: 'Abanando a cauda bem fofa!' },
+                          { id: 'sit', label: 'Sentar', speech: 'Sentadinha prestando atenção.' },
+                          { id: 'sleep', label: 'Sono', speech: 'Cochilo gostoso e calmo…' },
+                        ] as const)
+                    ).map((act) => (
+                      <button
+                        key={act.id}
+                        type="button"
+                        onClick={() => triggerArticulatedAction(act.id, act.speech)}
+                        className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-all cursor-pointer ${
+                          petMood === act.id && careMode === 'none'
+                            ? 'bg-[#C95B12] text-white border-[#C95B12] shadow-sm'
+                            : 'bg-white/95 text-[#0F172A] border-[#E2E8F0] hover:border-[#C95B12]/45'
+                        }`}
+                      >
+                        {act.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap items-center justify-center gap-1.5">
                     <button
-                      key={act.id}
                       type="button"
-                      onClick={() => triggerArticulatedAction(act.id, act.speech)}
-                      className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-all cursor-pointer ${
-                        petMood === act.id && careMode === 'none'
-                          ? 'bg-[#DC6819] text-white border-[#DC6819] shadow-sm'
-                          : 'bg-white/90 text-[#152836] border-[#DCE8F2] hover:border-[#DC6819]/45'
+                      onClick={
+                        careMode === 'bath'
+                          ? () => setCareMode('none')
+                          : () => startFoxBath(selectedDef.id)
+                      }
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold cursor-pointer ${
+                        careMode === 'bath'
+                          ? 'bg-[#0B74B8] text-white border-[#0B74B8]'
+                          : 'bg-[#EFF6FF] text-[#0B74B8] border-[#BFDBFE]'
                       }`}
                     >
-                      {act.label}
+                      <Droplets className="w-3.5 h-3.5" />
+                      Banho
                     </button>
-                  ))}
-                </div>
-                <div className="flex flex-wrap items-center justify-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={
-                      careMode === 'bath'
-                        ? () => setCareMode('none')
-                        : () => startFoxBath(selectedDef.id)
-                    }
-                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold cursor-pointer ${
-                      careMode === 'bath'
-                        ? 'bg-[#0B74B8] text-white border-[#0B74B8]'
-                        : 'bg-[#E0F2FE] text-[#0369A1] border-[#BAE6FD]'
-                    }`}
-                  >
-                    <Droplets className="w-3.5 h-3.5" />
-                    Banho
-                  </button>
-                  <button
-                    type="button"
-                    onClick={
-                      careMode === 'play'
-                        ? () => setCareMode('none')
-                        : () => startFoxPlay(selectedDef.id)
-                    }
-                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold cursor-pointer ${
-                      careMode === 'play'
-                        ? 'bg-[#1F8A5B] text-white border-[#1F8A5B]'
-                        : 'bg-[#DCFCE7] text-[#166534] border-[#BBF7D0]'
-                    }`}
-                  >
-                    <CircleDot className="w-3.5 h-3.5" />
-                    Brincar
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCalmMode((c) => !c)}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold cursor-pointer ${
-                      calmMode
-                        ? 'bg-[#152836] text-white border-[#152836]'
-                        : 'bg-white text-[#506575] border-[#DCE8F2]'
-                    }`}
-                  >
-                    <Wind className="w-3.5 h-3.5" />
-                    {calmMode ? 'Calmo ativo' : 'Modo calmo'}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5 max-w-xs">
-                {SPECIES_ACTIONS[selectedDef.id].map((act) => {
-                  const active = petMood === act.id;
-                  return (
                     <button
-                      key={act.id}
                       type="button"
-                      onClick={() => triggerSpeciesAction(act)}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-all cursor-pointer ${
-                        active
-                          ? 'bg-[#DC6819] text-white border-[#DC6819] shadow-sm'
-                          : 'bg-white/90 text-[#152836] border-[#DCE8F2] hover:border-[#DC6819]/45'
+                      onClick={
+                        careMode === 'play'
+                          ? () => setCareMode('none')
+                          : () => startFoxPlay(selectedDef.id)
+                      }
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold cursor-pointer ${
+                        careMode === 'play'
+                          ? 'bg-[#158055] text-white border-[#158055]'
+                          : 'bg-[#ECFDF5] text-[#158055] border-[#A7F3D0]'
                       }`}
                     >
-                      <SpeciesActionIcon name={act.iconName} className="w-3.5 h-3.5" />
-                      <span>{act.label}</span>
+                      <CircleDot className="w-3.5 h-3.5" />
+                      Brincar
                     </button>
-                  );
-                })}
-              </div>
-            )}
-            <p className="text-[11px] font-medium text-[#1F8A5B] mt-3 inline-flex items-center gap-1.5">
-              <Heart className="w-3.5 h-3.5" />
-              {selectedDef.id === 'fox'
-                ? 'Toque nas orelhas, cauda ou arraste o dedo para carinho!'
-                : selectedDef.id === 'rabbit'
-                  ? 'Toque nas orelhas, focinho, patinha ou cauda — ou arraste para carinho!'
-                  : 'Toque no companheiro para vê-lo reagir!'}
-            </p>
+                    <button
+                      type="button"
+                      onClick={() => setCalmMode((c) => !c)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold cursor-pointer ${
+                        calmMode
+                          ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                          : 'bg-white text-[#475569] border-[#E2E8F0]'
+                      }`}
+                    >
+                      <Wind className="w-3.5 h-3.5" />
+                      {calmMode ? 'Calmo ativo' : 'Modo calmo'}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5 max-w-xs">
+                  {SPECIES_ACTIONS[selectedDef.id].map((act) => {
+                    const active = petMood === act.id;
+                    return (
+                      <button
+                        key={act.id}
+                        type="button"
+                        onClick={() => triggerSpeciesAction(act)}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-all cursor-pointer ${
+                          active
+                            ? 'bg-[#C95B12] text-white border-[#C95B12] shadow-sm'
+                            : 'bg-white/95 text-[#0F172A] border-[#E2E8F0] hover:border-[#C95B12]/45'
+                        }`}
+                      >
+                        <SpeciesActionIcon name={act.iconName} className="w-3.5 h-3.5" />
+                        <span>{act.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              <p className="text-[11px] font-semibold text-[#158055] mt-3 inline-flex items-center gap-1.5">
+                <Heart className="w-3.5 h-3.5" />
+                {selectedDef.id === 'fox'
+                  ? 'Toque nas orelhas, cauda ou arraste o dedo para carinho!'
+                  : selectedDef.id === 'rabbit'
+                    ? 'Toque nas orelhas, focinho, patinha ou cauda — ou arraste para carinho!'
+                    : 'Toque no companheiro para vê-lo reagir!'}
+              </p>
+            </div>
           </div>
 
-          <form onSubmit={handleCreatePet} className="lg:col-span-7 p-7 sm:p-10 space-y-6">
+          <form onSubmit={handleCreatePet} className="lg:col-span-7 p-7 sm:p-10 space-y-6 bg-white">
             <div>
-              <p className="text-xs font-bold text-[#DC6819]">Primeiro encontro</p>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#152836] mt-1">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#C95B12]">
+                Primeiro encontro
+              </p>
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A] mt-1">
                 Crie o companheiro da ilha
               </h1>
-              <p className="text-sm text-[#506575] mt-2">
-                Ele vai acompanhar {activePatient?.name} nas 10 missões da ilha e adorar ganhar
-                frutas e sementes a cada conquista.
+              <p className="text-sm text-[#475569] mt-2">
+                Ele vai acompanhar {activePatient?.name} nas missões da ilha e adorar ganhar frutas
+                e sementes a cada conquista.
               </p>
             </div>
 
@@ -726,8 +840,8 @@ export function SaluvePlayView({
                     }}
                     className={`p-3 rounded-2xl border-2 text-center transition-all cursor-pointer flex flex-col items-center ${
                       isSelected
-                        ? 'border-[#DC6819] bg-[#FFF4E8] shadow-sm'
-                        : 'border-[#DCE8F2] bg-white hover:border-[#DC6819]/40'
+                        ? 'border-[#C95B12] bg-[#FFF7ED] shadow-sm'
+                        : 'border-[#E2E8F0] bg-white hover:border-[#C95B12]/40'
                     }`}
                   >
                     <div className="w-16 h-16 mx-auto flex items-center justify-center overflow-hidden rounded-xl">
@@ -744,7 +858,7 @@ export function SaluvePlayView({
                         allowAutonomous={false}
                       />
                     </div>
-                    <p className="font-display font-bold text-xs text-[#152836] mt-2 leading-tight">
+                    <p className="font-display font-bold text-xs text-[#0F172A] mt-2 leading-tight">
                       {sp.label}
                     </p>
                   </button>
@@ -753,7 +867,7 @@ export function SaluvePlayView({
             </div>
 
             <label className="block space-y-1.5">
-              <span className="text-xs font-bold text-[#152836]">Nome do companheiro *</span>
+              <span className="text-xs font-bold text-[#0F172A]">Nome do companheiro *</span>
               <input
                 required
                 maxLength={40}
@@ -765,17 +879,17 @@ export function SaluvePlayView({
             </label>
 
             <div className="space-y-2">
-              <span className="text-xs font-bold text-[#152836]">Acessório inicial</span>
+              <span className="text-xs font-bold text-[#0F172A]">Acessório inicial</span>
               <div className="flex flex-wrap gap-2">
                 {PET_ACCESSORIES.slice(0, 4).map((acc) => (
                   <button
                     key={acc.id}
                     type="button"
                     onClick={() => setDraftAccessory(acc.id)}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all ${
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
                       draftAccessory === acc.id
-                        ? 'bg-gradient-to-r from-[#1F8A5B] to-[#36AF73] border-[#1F8A5B] text-white'
-                        : 'border-[#DCE8F2] text-[#152836] bg-[#F8FBFE]'
+                        ? 'bg-[#158055] border-[#158055] text-white'
+                        : 'border-[#E2E8F0] text-[#0F172A] bg-[#F8FAFC]'
                     }`}
                   >
                     <AccessoryIcon name={acc.iconName} className="w-3.5 h-3.5" />
@@ -788,7 +902,7 @@ export function SaluvePlayView({
             <button
               type="submit"
               disabled={creatingPet || !draftName.trim()}
-              className="saluve-btn-tactile w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#DC6819] to-[#F48B3B] text-white font-bold text-sm disabled:opacity-50"
+              className="saluve-play-btn min-h-[48px] w-full py-3.5 rounded-2xl bg-[#EA580C] hover:bg-[#DC4E09] text-white font-bold text-sm disabled:opacity-50 cursor-pointer"
             >
               {creatingPet ? 'Preparando a ilha…' : 'Confirmar companheiro e entrar na ilha'}
             </button>
@@ -825,17 +939,22 @@ export function SaluvePlayView({
     0
   );
 
+  const visibleMissions =
+    activeCategory === 'all'
+      ? ISLAND_MISSIONS
+      : ISLAND_MISSIONS.filter((m) => m.categories?.includes(activeCategory));
+
   return (
-    <div className="play-workspace space-y-6 animate-soft-pop">
-      {/* Compact Joyful Companion Bar */}
-      <div className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-r from-[#C4550E] via-[#DC6819] to-[#F48B3B] p-4 sm:p-5 text-white shadow-[0_6px_0_rgba(21,40,54,0.08)]">
+    <div className="space-y-6 animate-soft-pop">
+      {/* Compact Joyful Companion Studio Bar */}
+      <div className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-r from-[#C95B12] via-[#DC6819] to-[#F48B3B] p-4 sm:p-5 text-white shadow-[0_6px_0_rgba(15,23,42,0.12),0_18px_36px_-18px_rgba(201,91,18,0.45)]">
         <div
           className="pointer-events-none absolute inset-0 saluve-dots opacity-30"
           aria-hidden="true"
         />
         <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white p-0.5 shrink-0 shadow-sm flex items-center justify-center overflow-hidden">
+            <div className="w-14 h-14 rounded-2xl bg-white p-0.5 shrink-0 shadow-sm flex items-center justify-center overflow-hidden">
               <AnimatedMascot
                 mascotId={petDef.id}
                 image={petDef.image}
@@ -861,23 +980,26 @@ export function SaluvePlayView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={selectedPatientId}
-              onChange={(e) => {
-                setSelectedPatientId(e.target.value);
-                setCareMode('none');
-              }}
-              className="px-3.5 py-2 rounded-xl bg-white text-[#152836] text-xs font-semibold border border-white/60 focus:outline-none"
-            >
-              {patients.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+            {!isChildLocked && (
+              <select
+                value={selectedPatientId}
+                onChange={(e) => {
+                  setSelectedPatientId(e.target.value);
+                  setCareMode('none');
+                }}
+                className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white text-[#0F172A] text-xs font-semibold border border-white/60 focus:outline-none"
+              >
+                {patients.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            )}
+
             <div className="inline-flex p-1 bg-black/15 rounded-2xl backdrop-blur-sm">
               {[
-                { id: 'island' as const, label: 'Mapa da ilha' },
+                { id: 'island' as const, label: 'Ilha & Missões' },
                 {
                   id: 'sanctuary' as const,
                   label:
@@ -887,14 +1009,15 @@ export function SaluvePlayView({
                         ? 'Casa do Coelho'
                         : 'Cuidar e alimentar',
                 },
-                { id: 'history' as const, label: 'Histórico clínico' },
+                ...(!isChildLocked ? [{ id: 'history' as const, label: 'Histórico clínico' }] : []),
               ].map((t) => (
                 <button
                   key={t.id}
+                  type="button"
                   onClick={() => setSubTab(t.id)}
-                  className={`px-3.5 py-1.5 text-xs font-bold rounded-xl whitespace-nowrap transition-all ${
+                  className={`min-h-[36px] px-3.5 py-1.5 text-xs font-bold rounded-xl whitespace-nowrap transition-all cursor-pointer ${
                     subTab === t.id
-                      ? 'bg-white text-[#C4550E] shadow-sm'
+                      ? 'bg-white text-[#C95B12] shadow-sm'
                       : 'text-white/90 hover:text-white'
                   }`}
                 >
@@ -902,41 +1025,207 @@ export function SaluvePlayView({
                 </button>
               ))}
             </div>
+
+            {onToggleChildLock && (
+              <button
+                type="button"
+                onClick={onToggleChildLock}
+                className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/18 hover:bg-white/25 border border-white/30 text-white text-xs font-bold whitespace-nowrap cursor-pointer"
+                title={isChildLocked ? 'Desbloquear consultório' : 'Bloquear navegação clínica para a criança'}
+              >
+                {isChildLocked ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                <span>{isChildLocked ? 'Sair modo infantil' : 'Modo infantil'}</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
 
       {petMessage && (
-        <div className="px-5 py-3.5 rounded-2xl bg-[#EFFAF4] border border-[#CBEAD9] text-sm font-semibold text-[#16794E] flex items-center justify-between gap-3">
+        <div className="px-5 py-3.5 rounded-2xl bg-[#ECFDF5] border border-[#A7F3D0] text-sm font-semibold text-[#158055] flex items-center justify-between gap-3">
           <span>{petMessage}</span>
           <button
+            type="button"
             onClick={() => setPetMessage(null)}
-            className="text-xs font-medium text-[#506575] hover:text-[#152836]"
+            className="text-xs font-semibold text-[#475569] hover:text-[#0F172A] cursor-pointer"
           >
             Fechar
           </button>
         </div>
       )}
 
-      {/* EXPLORABLE ISLAND MAP (PRESERVED INTACT) */}
+      {/* ISLAND TAB: Living Meadow Stage + 3 Worlds + 10 Category Filter + Map + Mission Grid */}
       {subTab === 'island' && (
         <div className="space-y-6">
+          {/* Living Meadow Companion Stage + Quick Care Deck */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div className="lg:col-span-5 saluve-play-tile rounded-[2rem] relative overflow-hidden p-6 flex flex-col items-center justify-between text-center min-h-[300px]">
+              <img
+                src="/src/assets/images/saluve_play_stage_meadow_1798154497007.jpg"
+                alt="Cenário vivo do mascote na Ilha Saluve"
+                referrerPolicy="no-referrer"
+                className="absolute inset-0 w-full h-full object-cover opacity-85"
+              />
+              <div
+                className="absolute inset-0 bg-gradient-to-t from-[#0D3856]/80 via-[#0D3856]/15 to-white/25"
+                aria-hidden="true"
+              />
+              <div className="relative z-10 w-full flex items-center justify-between text-xs font-bold text-[#0F172A]">
+                <span className="px-3 py-1 rounded-xl bg-white/90 shadow-sm">
+                  {petDef.label}
+                </span>
+                <span className="px-3 py-1 rounded-xl bg-white/90 shadow-sm tabular-nums">
+                  {pet.xp || 0} XP
+                </span>
+              </div>
+
+              <div className="relative z-10 my-3">
+                <AnimatedMascot
+                  mascotId={petDef.id}
+                  image={petDef.image}
+                  name={pet.name}
+                  mood={toLegacyMascotMood(petMood)}
+                  accessory={cleanAccessoryId}
+                  sizeClass="w-40 h-40 sm:w-44 sm:h-44"
+                  onTap={() => triggerMascotTap(petDef.id)}
+                />
+              </div>
+
+              <div className="relative z-10 w-full flex flex-col items-center gap-2.5">
+                {tapSpeech && (
+                  <div className="px-3.5 py-1.5 rounded-2xl bg-white/95 shadow-md text-xs font-bold text-[#0F172A] max-w-xs animate-soft-pop">
+                    {tapSpeech}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSubTab('sanctuary')}
+                  className="saluve-play-btn min-h-[42px] px-5 py-2 rounded-xl bg-white text-[#C95B12] text-xs font-bold hover:bg-[#FFF7ED] cursor-pointer"
+                >
+                  {petDef.id === 'fox'
+                    ? 'Visitar Casa da Raposa'
+                    : petDef.id === 'rabbit'
+                      ? 'Visitar Casa do Coelho'
+                      : `Cuidar de ${pet.name}`}
+                </button>
+              </div>
+            </div>
+
+            {/* Three Illustrated Learning Worlds */}
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {LEARNING_WORLDS.map((world) => {
+                const isActiveWorld =
+                  activeCategory !== 'all' && world.categoryIds.includes(activeCategory);
+                return (
+                  <button
+                    key={world.id}
+                    type="button"
+                    onClick={() => {
+                      foxAudio.play('click');
+                      setActiveCategory(world.categoryIds[0]);
+                    }}
+                    className={`saluve-play-tile rounded-[1.75rem] overflow-hidden flex flex-col text-left cursor-pointer ${
+                      isActiveWorld ? 'ring-2 ring-[#EA580C]' : ''
+                    }`}
+                  >
+                    <div className="relative h-36 sm:h-40 w-full overflow-hidden bg-[#EFF6FF]">
+                      <img
+                        src={world.image}
+                        alt={world.title}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+                      />
+                    </div>
+                    <div className="p-4 flex-1 flex flex-col justify-between gap-2 bg-white">
+                      <div>
+                        <h3 className="font-display font-bold text-sm text-[#0F172A] leading-snug">
+                          {world.title}
+                        </h3>
+                        <p className="text-[11px] text-[#475569] mt-1 leading-relaxed">
+                          {world.subtitle}
+                        </p>
+                      </div>
+                      <span
+                        className="text-[11px] font-bold inline-flex items-center gap-1"
+                        style={{ color: world.accent }}
+                      >
+                        Explorar mundo
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 10 Educational Categories Filter Rail */}
+          <div className="saluve-play-tile rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#475569]">
+                Trilhas por habilidade ({visibleMissions.length} missões)
+              </p>
+              {activeCategory !== 'all' && (
+                <button
+                  type="button"
+                  onClick={() => setActiveCategory('all')}
+                  className="text-xs font-bold text-[#0B74B8] hover:underline cursor-pointer"
+                >
+                  Mostrar todas
+                </button>
+              )}
+            </div>
+            <div className="flex items-center gap-2 overflow-x-auto saluve-scroll-x pb-1">
+              <button
+                type="button"
+                onClick={() => setActiveCategory('all')}
+                className={`min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                  activeCategory === 'all'
+                    ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                    : 'bg-[#F8FAFC] text-[#475569] border-[#E2E8F0] hover:border-[#94A3B8]'
+                }`}
+              >
+                Todas as trilhas
+              </button>
+              {EDUCATIONAL_CATEGORIES.map((cat) => {
+                const selected = activeCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setActiveCategory(cat.id)}
+                    className={`min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                      selected
+                        ? 'text-white border-transparent shadow-sm'
+                        : 'bg-[#F8FAFC] text-[#0F172A] border-[#E2E8F0] hover:border-[#94A3B8]'
+                    }`}
+                    style={selected ? { backgroundColor: cat.color } : undefined}
+                  >
+                    <CategoryIcon name={cat.iconName} className="w-3.5 h-3.5" />
+                    <span>{cat.shortLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Explorable Island Map */}
           <div className="relative rounded-[2rem] overflow-hidden border-2 border-white shadow-[0_8px_0_rgba(11,116,184,0.12),0_20px_40px_-20px_rgba(11,116,184,0.35)] bg-[#2D8BC9]">
             <img
               src="/src/assets/images/saluve_island_map_1797863941336.jpg"
               alt="Mapa explorável da Ilha Saluve"
               referrerPolicy="no-referrer"
-              className="w-full h-[380px] sm:h-[480px] object-cover select-none"
+              className="w-full h-[360px] sm:h-[460px] object-cover select-none"
             />
-            {ISLAND_MISSIONS.map((m) => {
+            {visibleMissions.map((m) => {
               const doneCount = patientLogs.filter((l) => l.missionId === m.id).length;
               const isSuggested = recommendedDomains.has(m.domain.toLowerCase());
               return (
                 <button
                   key={m.id}
+                  type="button"
                   onClick={() => setActiveMission(m)}
                   style={{ left: `${m.mapX}%`, top: `${m.mapY}%` }}
-                  className="absolute -translate-x-1/2 -translate-y-1/2 group flex flex-col items-center focus:outline-none"
+                  className="absolute -translate-x-1/2 -translate-y-1/2 group flex flex-col items-center focus:outline-none cursor-pointer"
                 >
                   <span
                     className="w-11 h-11 rounded-2xl text-white shadow-lg flex items-center justify-center border-2 border-white transition-transform group-hover:scale-110"
@@ -944,58 +1233,32 @@ export function SaluvePlayView({
                   >
                     {doneCount > 0 ? <Check className="w-5 h-5" /> : <MapPin className="w-5 h-5" />}
                   </span>
-                  <span className="mt-1 px-2.5 py-0.5 rounded-lg bg-[#152836]/88 text-white text-[11px] font-semibold whitespace-nowrap shadow inline-flex items-center gap-1">
+                  <span className="mt-1 px-2.5 py-0.5 rounded-lg bg-[#0F172A]/88 text-white text-[11px] font-semibold whitespace-nowrap shadow inline-flex items-center gap-1">
                     {m.title}
                     {isSuggested && <Star className="w-3 h-3 text-[#FFC938] fill-[#FFC938]" />}
                   </span>
                 </button>
               );
             })}
-            {/* Active Mascot Guide Badge on the Island */}
-            <button
-              type="button"
-              onClick={() => triggerMascotTap(petDef.id)}
-              onDoubleClick={() => setSubTab('sanctuary')}
-              title={`Toque para interagir com ${pet.name}`}
-              className="absolute bottom-3 left-3 sm:bottom-4 sm:left-4 flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 rounded-2xl bg-white/94 backdrop-blur-md border-2 border-white shadow-lg transition-transform hover:scale-105"
-            >
-              <AnimatedMascot
-                mascotId={petDef.id}
-                image={petDef.image}
-                name={pet.name}
-                mood={toLegacyMascotMood(petMood)}
-                accessory={cleanAccessoryId}
-                sizeClass="w-12 h-12 sm:w-14 sm:h-14"
-                interactive={false}
-                showShadow={false}
-              />
-              <div className="text-left min-w-0 max-w-[190px]">
-                <p className="font-display text-xs sm:text-sm font-bold text-[#152836] leading-tight truncate">
-                  {pet.name}
-                </p>
-                <p className="text-[10px] font-semibold text-[#C4550E] leading-tight truncate">
-                  {tapSpeech || petDef.label}
-                </p>
-              </div>
-            </button>
           </div>
 
+          {/* Filtered Missions Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {ISLAND_MISSIONS.map((m) => {
+            {visibleMissions.map((m) => {
               const doneCount = patientLogs.filter((l) => l.missionId === m.id).length;
               const food = FOOD_CATALOG[m.rewardFood];
               const isSuggested = recommendedDomains.has(m.domain.toLowerCase());
               return (
                 <div
                   key={m.id}
-                  className="saluve-card saluve-card-interactive rounded-3xl p-5 flex flex-col justify-between gap-4"
+                  className="saluve-play-tile rounded-3xl p-5 flex flex-col justify-between gap-4"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="font-bold" style={{ color: m.accentColor }}>
                         {m.domain}
                       </span>
-                      <span className="text-[#506575] tabular-nums">
+                      <span className="text-[#475569] tabular-nums">
                         {doneCount > 0
                           ? `${doneCount}x feita`
                           : isSuggested
@@ -1003,13 +1266,13 @@ export function SaluvePlayView({
                             : m.zoneLabel}
                       </span>
                     </div>
-                    <h3 className="font-display font-bold text-base text-[#152836] mt-1">
+                    <h3 className="font-display font-bold text-base text-[#0F172A] mt-1">
                       {m.title}
                     </h3>
-                    <p className="text-xs text-[#506575] mt-1 leading-relaxed">{m.objective}</p>
+                    <p className="text-xs text-[#475569] mt-1 leading-relaxed">{m.objective}</p>
                   </div>
-                  <div className="flex items-center justify-between pt-3 border-t border-[#E9F1F7] gap-2">
-                    <span className="inline-flex items-center gap-2 text-xs font-medium text-[#506575] min-w-0">
+                  <div className="flex items-center justify-between pt-3 border-t border-[#F1F5F9] gap-2">
+                    <span className="inline-flex items-center gap-2 text-xs font-medium text-[#475569] min-w-0">
                       <span
                         className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
                         style={{ backgroundColor: food.bg, color: food.color }}
@@ -1021,8 +1284,9 @@ export function SaluvePlayView({
                       </span>
                     </span>
                     <button
+                      type="button"
                       onClick={() => setActiveMission(m)}
-                      className="saluve-btn-tactile px-4 py-2 rounded-xl text-white text-xs font-bold shrink-0"
+                      className="saluve-play-btn min-h-[40px] px-4 py-2 rounded-xl text-white text-xs font-bold shrink-0 cursor-pointer"
                       style={{ backgroundColor: m.accentColor }}
                     >
                       Explorar
@@ -1065,9 +1329,9 @@ export function SaluvePlayView({
       {subTab === 'sanctuary' && petDef.id !== 'fox' && petDef.id !== 'rabbit' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div
-            className={`lg:col-span-5 saluve-card bg-gradient-to-br ${decDef.bgClass} rounded-[2rem] p-8 flex flex-col items-center text-center justify-center relative overflow-hidden`}
+            className={`lg:col-span-5 saluve-play-tile bg-gradient-to-br ${decDef.bgClass} rounded-[2rem] p-8 flex flex-col items-center text-center justify-center relative overflow-hidden`}
           >
-            <span className="text-xs font-bold text-[#506575] mb-3">{decDef.label}</span>
+            <span className="text-xs font-bold text-[#475569] mb-3">{decDef.label}</span>
             <div className="relative">
               <AnimatedMascot
                 mascotId={petDef.id}
@@ -1093,29 +1357,26 @@ export function SaluvePlayView({
               />
             </div>
             {tapSpeech && (
-              <div className="mt-5 px-4 py-1.5 rounded-2xl bg-white/95 border border-[#DCE8F2] shadow-sm text-xs font-semibold text-[#152836] max-w-xs animate-soft-pop">
+              <div className="mt-5 px-4 py-1.5 rounded-2xl bg-white/95 border border-[#E2E8F0] shadow-sm text-xs font-semibold text-[#0F172A] max-w-xs animate-soft-pop">
                 {tapSpeech}
               </div>
             )}
-            <h2 className="font-display text-2xl font-bold text-[#152836] mt-3">{pet.name}</h2>
-            <p className="text-xs text-[#506575] mt-1">
+            <h2 className="font-display text-2xl font-bold text-[#0F172A] mt-3">{pet.name}</h2>
+            <p className="text-xs text-[#475569] mt-1">
               {getStageLabel(pet.stage)} · {pet.feedsCount} lanches recebidos
               {accDef.id !== 'none' ? ` · ${accDef.label}` : ''}
             </p>
-            <div className="w-full max-w-xs h-3 rounded-full bg-white/85 overflow-hidden mt-4 border border-[#DCE8F2]">
+            <div className="w-full max-w-xs h-3 rounded-full bg-white/85 overflow-hidden mt-4 border border-[#E2E8F0]">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#DC6819] to-[#FFC938] transition-all"
+                className="h-full rounded-full bg-gradient-to-r from-[#C95B12] to-[#FFC938] transition-all"
                 style={{
                   width: `${Math.min(100, (pet.xp || 0) % 100 || (pet.xp >= 260 ? 100 : 12))}%`,
                 }}
               />
             </div>
 
-            {/* Interactive Species-Specific Articulated Actions (demais 5 espécies) */}
             <div className="mt-5 w-full max-w-sm space-y-2.5">
-              <p className="text-[11px] font-bold text-[#506575]">
-                Ações de {petDef.label}
-              </p>
+              <p className="text-[11px] font-bold text-[#475569]">Ações de {petDef.label}</p>
               <div className="grid grid-cols-2 gap-2">
                 {SPECIES_ACTIONS[petDef.id].map((act) => {
                   const active = petMood === act.id;
@@ -1124,10 +1385,10 @@ export function SaluvePlayView({
                       key={act.id}
                       type="button"
                       onClick={() => triggerSpeciesAction(act)}
-                      className={`saluve-btn-tactile inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                      className={`saluve-play-btn inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
                         active
-                          ? 'bg-[#DC6819] text-white border-[#DC6819] shadow-sm'
-                          : 'bg-white/92 text-[#152836] border-[#DCE8F2] hover:border-[#DC6819]/45'
+                          ? 'bg-[#C95B12] text-white border-[#C95B12] shadow-sm'
+                          : 'bg-white/95 text-[#0F172A] border-[#E2E8F0] hover:border-[#C95B12]/45'
                       }`}
                     >
                       <SpeciesActionIcon name={act.iconName} className="w-3.5 h-3.5 shrink-0" />
@@ -1138,7 +1399,6 @@ export function SaluvePlayView({
               </div>
             </div>
 
-            {/* Interactive Companion Mood Controls (Non-punitive) */}
             <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5">
               {(
                 [
@@ -1171,8 +1431,8 @@ export function SaluvePlayView({
                     }}
                     className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-all cursor-pointer ${
                       active
-                        ? 'bg-[#152836] text-white border-[#152836] shadow-sm'
-                        : 'bg-white/85 text-[#506575] border-[#DCE8F2] hover:border-[#0B74B8]/40'
+                        ? 'bg-[#0F172A] text-white border-[#0F172A] shadow-sm'
+                        : 'bg-white/90 text-[#475569] border-[#E2E8F0] hover:border-[#0B74B8]/40'
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
@@ -1182,20 +1442,19 @@ export function SaluvePlayView({
               })}
             </div>
 
-            <p className="text-[11px] font-medium text-[#1F8A5B] mt-4 inline-flex items-center gap-1.5">
+            <p className="text-[11px] font-medium text-[#158055] mt-4 inline-flex items-center gap-1.5">
               <Heart className="w-3.5 h-3.5" />
               {`Toque em ${pet.name} para carinho. Sem penalidades por dias sem jogar.`}
             </p>
           </div>
 
           <div className="lg:col-span-7 space-y-6">
-            {/* Food Inventory (Lucide Icon Medallions — Zero Emojis) */}
-            <div className="saluve-card rounded-3xl p-6 sm:p-7">
-              <h3 className="font-display text-xl font-bold text-[#152836] flex items-center gap-2">
-                <Gift className="w-5 h-5 text-[#DC6819]" />
+            <div className="saluve-play-tile rounded-3xl p-6 sm:p-7">
+              <h3 className="font-display text-xl font-bold text-[#0F172A] flex items-center gap-2">
+                <Gift className="w-5 h-5 text-[#C95B12]" />
                 Mochila de alimentos
               </h3>
-              <p className="text-xs text-[#506575] mt-1 mb-5">
+              <p className="text-xs text-[#475569] mt-1 mb-5">
                 Toque em um alimento conquistado nas missões para alimentar {pet.name}.
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
@@ -1205,12 +1464,13 @@ export function SaluvePlayView({
                   return (
                     <button
                       key={key}
+                      type="button"
                       disabled={qty <= 0}
                       onClick={() => handleFeedPet(key)}
-                      className="saluve-btn-tactile p-4 rounded-2xl border-2 text-left transition-all disabled:opacity-45 disabled:shadow-none"
+                      className="saluve-play-btn p-4 rounded-2xl border-2 text-left transition-all disabled:opacity-45 disabled:shadow-none cursor-pointer"
                       style={{
-                        backgroundColor: qty > 0 ? food.bg : '#F3F7FA',
-                        borderColor: qty > 0 ? `${food.color}40` : '#DCE8F2',
+                        backgroundColor: qty > 0 ? food.bg : '#F8FAFC',
+                        borderColor: qty > 0 ? `${food.color}40` : '#E2E8F0',
                       }}
                     >
                       <div className="flex items-center justify-between">
@@ -1220,25 +1480,24 @@ export function SaluvePlayView({
                         >
                           <FoodIcon name={food.iconName} className="w-6 h-6" />
                         </span>
-                        <span className="font-display font-bold text-2xl tabular-nums text-[#152836]">
+                        <span className="font-display font-bold text-2xl tabular-nums text-[#0F172A]">
                           {qty}
                         </span>
                       </div>
-                      <p className="text-xs font-bold text-[#152836] mt-3">{food.label}</p>
+                      <p className="text-xs font-bold text-[#0F172A] mt-3">{food.label}</p>
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            {/* Accessories & Island Decoration */}
-            <div className="saluve-card rounded-3xl p-6 sm:p-7 space-y-5">
-              <h3 className="font-display text-xl font-bold text-[#152836] flex items-center gap-2">
-                <Award className="w-5 h-5 text-[#E5A500]" />
+            <div className="saluve-play-tile rounded-3xl p-6 sm:p-7 space-y-5">
+              <h3 className="font-display text-xl font-bold text-[#0F172A] flex items-center gap-2">
+                <Award className="w-5 h-5 text-[#C98A00]" />
                 Personalizar {pet.name}
               </h3>
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-[#506575]">Companheiro da ilha</p>
+                <p className="text-xs font-semibold text-[#475569]">Companheiro da ilha</p>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {PET_SPECIES_LIST.map((sp) => {
                     const isSelected = currentSpeciesId === sp.id;
@@ -1249,8 +1508,8 @@ export function SaluvePlayView({
                         onClick={() => handleCustomize(cleanAccessoryId, pet.decoration, sp.id)}
                         className={`p-2.5 rounded-2xl border-2 text-center transition-all cursor-pointer flex flex-col items-center ${
                           isSelected
-                            ? 'border-[#DC6819] bg-[#FFF4E8] shadow-sm'
-                            : 'border-[#DCE8F2] bg-[#F8FBFE] hover:border-[#DC6819]/40'
+                            ? 'border-[#C95B12] bg-[#FFF7ED] shadow-sm'
+                            : 'border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#C95B12]/40'
                         }`}
                       >
                         <div className="w-14 h-14 mx-auto flex items-center justify-center overflow-hidden rounded-xl">
@@ -1267,7 +1526,7 @@ export function SaluvePlayView({
                             allowAutonomous={false}
                           />
                         </div>
-                        <p className="font-display text-[11px] font-bold text-[#152836] mt-1.5 leading-tight">
+                        <p className="font-display text-[11px] font-bold text-[#0F172A] mt-1.5 leading-tight">
                           {sp.label}
                         </p>
                       </button>
@@ -1276,16 +1535,17 @@ export function SaluvePlayView({
                 </div>
               </div>
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-[#506575]">Acessório</p>
+                <p className="text-xs font-semibold text-[#475569]">Acessório</p>
                 <div className="flex flex-wrap gap-2">
                   {PET_ACCESSORIES.map((acc) => (
                     <button
                       key={acc.id}
+                      type="button"
                       onClick={() => handleCustomize(acc.id, pet.decoration)}
-                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all ${
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
                         cleanAccessoryId === acc.id
-                          ? 'bg-gradient-to-r from-[#0B74B8] to-[#259BE0] border-[#0B74B8] text-white'
-                          : 'border-[#DCE8F2] text-[#152836] bg-[#F8FBFE]'
+                          ? 'bg-[#0B74B8] border-[#0B74B8] text-white'
+                          : 'border-[#E2E8F0] text-[#0F172A] bg-[#F8FAFC]'
                       }`}
                     >
                       <AccessoryIcon name={acc.iconName} className="w-3.5 h-3.5" />
@@ -1295,16 +1555,17 @@ export function SaluvePlayView({
                 </div>
               </div>
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-[#506575]">Cenário favorito</p>
+                <p className="text-xs font-semibold text-[#475569]">Cenário favorito</p>
                 <div className="flex flex-wrap gap-2">
                   {PET_DECORATIONS.map((dec) => (
                     <button
                       key={dec.id}
+                      type="button"
                       onClick={() => handleCustomize(cleanAccessoryId, dec.id)}
-                      className={`px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all ${
+                      className={`px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
                         pet.decoration === dec.id
-                          ? 'bg-gradient-to-r from-[#1F8A5B] to-[#36AF73] border-[#1F8A5B] text-white'
-                          : 'border-[#DCE8F2] text-[#152836] bg-[#F8FBFE]'
+                          ? 'bg-[#158055] border-[#158055] text-white'
+                          : 'border-[#E2E8F0] text-[#0F172A] bg-[#F8FAFC]'
                       }`}
                     >
                       {dec.label}
@@ -1318,27 +1579,27 @@ export function SaluvePlayView({
       )}
 
       {/* HISTORY FOR PROFESSIONAL */}
-      {subTab === 'history' && (
+      {subTab === 'history' && !isChildLocked && (
         <div className="space-y-6">
-          <div className="saluve-card rounded-3xl p-6 sm:p-8 space-y-4">
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-4 shadow-xs">
             <div>
-              <h3 className="font-display text-lg font-bold text-[#152836]">
+              <h3 className="font-display text-lg font-bold text-[#0F172A]">
                 Registros das missões — {activePatient?.name}
               </h3>
-              <p className="text-xs text-[#506575] mt-1">
+              <p className="text-xs text-[#475569] mt-1">
                 Os dados apoiam o acompanhamento das intervenções e não representam diagnóstico ou
                 avaliação clínica isolada.
               </p>
             </div>
             {patientLogs.length === 0 ? (
-              <p className="text-sm text-[#506575] py-8 text-center">
+              <p className="text-sm text-[#475569] py-8 text-center">
                 Nenhuma missão registrada ainda para este paciente.
               </p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse min-w-[680px]">
                   <thead>
-                    <tr className="border-b border-[#DCE8F2] text-xs font-bold text-[#506575]">
+                    <tr className="border-b border-[#E2E8F0] text-xs font-bold text-[#475569]">
                       <th className="py-3 pr-4">Missão</th>
                       <th className="py-3 px-3">Habilidade</th>
                       <th className="py-3 px-3">Nível</th>
@@ -1348,20 +1609,20 @@ export function SaluvePlayView({
                       <th className="py-3 pl-3 text-right">Tempo</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E9F1F7] text-sm tabular-nums">
+                  <tbody className="divide-y divide-[#F1F5F9] text-sm tabular-nums">
                     {patientLogs.map((l) => (
-                      <tr key={l.id} className="hover:bg-[#F7FBFF]">
-                        <td className="py-3 pr-4 font-semibold text-[#152836]">{l.missionTitle}</td>
-                        <td className="py-3 px-3 text-xs text-[#506575]">{l.domain}</td>
-                        <td className="py-3 px-3 text-xs capitalize text-[#506575]">
+                      <tr key={l.id} className="hover:bg-[#F8FAFC]">
+                        <td className="py-3 pr-4 font-semibold text-[#0F172A]">{l.missionTitle}</td>
+                        <td className="py-3 px-3 text-xs text-[#475569]">{l.domain}</td>
+                        <td className="py-3 px-3 text-xs capitalize text-[#475569]">
                           {l.difficulty}
                         </td>
-                        <td className="py-3 px-3 text-xs text-[#506575]">{l.promptLevel}</td>
+                        <td className="py-3 px-3 text-xs text-[#475569]">{l.promptLevel}</td>
                         <td className="py-3 px-3 text-right">{l.attempts}</td>
-                        <td className="py-3 px-3 text-right text-[#1F8A5B] font-bold">
+                        <td className="py-3 px-3 text-right text-[#158055] font-bold">
                           {l.correctCount}
                         </td>
-                        <td className="py-3 pl-3 text-right text-[#506575] font-mono">
+                        <td className="py-3 pl-3 text-right text-[#475569] font-mono">
                           {l.durationSec}s
                         </td>
                       </tr>
@@ -1372,33 +1633,33 @@ export function SaluvePlayView({
             )}
           </div>
 
-          <div className="saluve-card rounded-3xl p-6 sm:p-8 space-y-4">
-            <h3 className="font-display text-lg font-bold text-[#152836]">
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-4 shadow-xs">
+            <h3 className="font-display text-lg font-bold text-[#0F172A]">
               Histórico de cuidados e alimentação ({patientFeeds.length})
             </h3>
             {patientFeeds.length === 0 ? (
-              <p className="text-sm text-[#506575] py-4 text-center">
+              <p className="text-sm text-[#475569] py-4 text-center">
                 Os lanches oferecidos a {pet.name} aparecerão aqui automaticamente.
               </p>
             ) : (
-              <div className="divide-y divide-[#E9F1F7] text-sm">
+              <div className="divide-y divide-[#F1F5F9] text-sm">
                 {patientFeeds.slice(0, 15).map((f) => {
                   const food = FOOD_CATALOG[f.foodKey];
                   return (
                     <div key={f.id} className="py-2.5 flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-2.5 text-[#152836] font-medium">
+                      <span className="inline-flex items-center gap-2.5 text-[#0F172A] font-medium">
                         <span
                           className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
                           style={{
-                            backgroundColor: food?.bg || '#EFFAF4',
-                            color: food?.color || '#1F8A5B',
+                            backgroundColor: food?.bg || '#ECFDF5',
+                            color: food?.color || '#158055',
                           }}
                         >
                           <FoodIcon name={food?.iconName || 'sprout'} className="w-4 h-4" />
                         </span>
                         {f.foodLabel}
                       </span>
-                      <span className="text-xs text-[#506575] tabular-nums">
+                      <span className="text-xs text-[#475569] tabular-nums">
                         +{f.xpGained} XP ·{' '}
                         {f.createdAt?.toDate().toLocaleDateString('pt-BR') || '—'}
                       </span>
