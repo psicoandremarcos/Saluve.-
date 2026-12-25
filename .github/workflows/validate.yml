@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - redesign-recuperacao-identidade
+      - recovery/dashboard-before-redesign-20261225
   pull_request:
     branches:
       - main
