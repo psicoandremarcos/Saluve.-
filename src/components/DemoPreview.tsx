@@ -3,7 +3,7 @@ import { DashboardView } from './DashboardView';
 import { SaluveLogo } from './SaluveLogo';
 import type { AbaProgram, Anamnesis, Appointment, Evaluation, Evolution, Intervention, MissionLog, Patient, Screening } from '../types/saluve';
 
-const today = new Date();
+// All records below are local fixtures for the isolated visual preview only.\nconst today = new Date();
 const dateKey = (offset: number) => {
   const value = new Date(today);
   value.setDate(value.getDate() + offset);
