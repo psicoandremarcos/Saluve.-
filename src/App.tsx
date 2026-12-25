@@ -38,6 +38,7 @@ import { AuthGate } from './components/AuthGate';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { SaluveLogo } from './components/SaluveLogo';
 import { DashboardView } from './components/DashboardView';
+import { DemoPreview } from './components/DemoPreview';
 import { PatientsView } from './components/PatientsView';
 import { AnamnesisView } from './components/AnamnesisView';
 import { SaluvePlayView } from './components/SaluvePlayView';
@@ -1195,6 +1196,17 @@ function SaluveWorkspace() {
 }
 
 export default function App() {
+  const isolatedPreview =
+    new URLSearchParams(window.location.search).get('preview') === 'isolated';
+
+  if (isolatedPreview) {
+    return (
+      <ErrorBoundary>
+        <DemoPreview />
+      </ErrorBoundary>
+    );
+  }
+
   return (
     <ErrorBoundary>
       <AuthProvider>
