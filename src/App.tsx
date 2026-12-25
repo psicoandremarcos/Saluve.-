@@ -240,9 +240,9 @@ function SaluveWorkspace() {
     .toUpperCase();
 
   const SidebarContent = (
-    <div className="h-full flex flex-col bg-white/88 backdrop-blur-xl border-r border-[#D4E4F0] shadow-[4px_0_24px_-16px_rgba(11,116,184,0.22)]">
+    <div className="workspace-sidebar h-full flex flex-col bg-white/88 backdrop-blur-xl border-r border-[#D4E4F0] shadow-[4px_0_24px_-16px_rgba(11,116,184,0.22)]">
       {/* Brand Crest */}
-      <div className="relative px-5 pt-5 pb-4 bg-gradient-to-b from-[#EAF5FD] via-[#F7FBFE] to-transparent border-b border-[#DFECF5] flex items-center justify-center">
+      <div className="workspace-brand relative px-5 pt-5 pb-4 bg-gradient-to-b from-[#EAF5FD] via-[#F7FBFE] to-transparent border-b border-[#DFECF5] flex items-center justify-center">
         <button
           onClick={() => handleNavigate('dashboard')}
           className="focus:outline-none transition-transform hover:scale-[1.03]"
@@ -265,7 +265,7 @@ function SaluveWorkspace() {
           const items = allNavItems.filter((i) => i.group === grp.key);
           if (items.length === 0) return null;
           return (
-            <div key={grp.key} className="space-y-1">
+            <div key={grp.key} className="workspace-nav-group space-y-1">
               <p className="px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-[#6B8294]">
                 {grp.label}
               </p>
@@ -276,7 +276,7 @@ function SaluveWorkspace() {
                   <button
                     key={item.id}
                     onClick={() => handleNavigate(item.id)}
-                    className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-2xl text-[13.5px] font-semibold transition-all text-left whitespace-nowrap ${
+                    className={`workspace-nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-2xl text-[13.5px] font-semibold transition-all text-left whitespace-nowrap ${
                       active
                         ? `${item.activeBg} text-white shadow-[0_3px_0_rgba(21,40,54,0.14)] -translate-y-[1px]`
                         : 'text-[#31485A] hover:bg-[#EDF5FC] hover:text-[#152836]'
@@ -303,7 +303,7 @@ function SaluveWorkspace() {
       </nav>
 
       {/* Profile Footer */}
-      <div className="p-3.5 m-3 mt-1 rounded-2xl bg-[#F2F7FC] border border-[#DCE8F2] space-y-2.5">
+      <div className="workspace-profile p-3.5 m-3 mt-1 rounded-2xl bg-[#F2F7FC] border border-[#DCE8F2] space-y-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0B74B8] to-[#1F8A5B] text-white font-display font-bold text-xs flex items-center justify-center shrink-0 shadow-sm">
             {initials || 'PR'}
@@ -337,7 +337,7 @@ function SaluveWorkspace() {
   );
 
   return (
-    <div className="min-h-screen flex saluve-bg text-[#152836]">
+    <div className="workspace-shell min-h-screen flex saluve-bg text-[#152836]">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block w-[256px] shrink-0 sticky top-0 h-screen no-print z-20">
         {SidebarContent}
@@ -371,7 +371,7 @@ function SaluveWorkspace() {
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Compact Responsive Top Bar */}
-        <header className="sticky top-0 z-30 h-15 px-4 sm:px-7 bg-white/75 backdrop-blur-xl border-b border-[#DCE8F2]/80 flex items-center justify-between gap-3 no-print">
+        <header className="workspace-topbar sticky top-0 z-30 h-15 px-4 sm:px-7 bg-white/75 backdrop-blur-xl border-b border-[#DCE8F2]/80 flex items-center justify-between gap-3 no-print">
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setMobileMenuOpen(true)}
@@ -411,7 +411,7 @@ function SaluveWorkspace() {
           </div>
         </header>
 
-        <main className="flex-1 w-full max-w-[1380px] mx-auto p-3.5 sm:p-6 lg:p-7 pb-nav-safe">
+        <main className={`workspace-main flex-1 w-full max-w-[1480px] mx-auto p-3.5 sm:p-6 lg:p-8 pb-nav-safe ${activeModule === 'saluve_play' ? 'workspace-main--play' : ''}`}>
           {dataError && (
             <div className="mb-4 px-4 py-3 rounded-2xl bg-red-50 border border-red-200 text-sm text-red-700 flex items-center justify-between gap-3">
               <span>{dataError}</span>
