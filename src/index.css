@@ -2062,3 +2062,35 @@ body { background: var(--workspace-bg); }
   .workspace-mobile-dock button span:last-child { font-size:9px; }
   .workspace-mobile-dock-play span:first-child { width:44px;height:44px; }
 }
+
+
+/* Module header actions stay legible after the professional header is lightened. */
+.workspace-main:not(.workspace-main--play) .module-header .relative > div:last-child button {
+  background:#edf4f4 !important;
+  color:#28515b !important;
+  border:1px solid #dce8e9 !important;
+  border-radius:10px !important;
+  box-shadow:none !important;
+  text-shadow:none !important;
+}
+.workspace-main:not(.workspace-main--play) .module-header .relative > div:last-child button:hover:not(:disabled) {
+  background:#e3eeee !important;
+  border-color:#cbdede !important;
+  transform:translateY(-1px);
+}
+.workspace-main:not(.workspace-main--play) .module-header .relative > div:last-child button svg {
+  color:inherit !important;
+}
+.workspace-main:not(.workspace-main--play) .module-header .relative > div:last-child button:focus-visible {
+  outline:2px solid #4d858b !important;
+  outline-offset:3px;
+}
+@media (max-width:640px) {
+  .workspace-main:not(.workspace-main--play) .module-header .relative > div:last-child {
+    width:100%;
+  }
+  .workspace-main:not(.workspace-main--play) .module-header .relative > div:last-child button {
+    min-height:40px;
+    justify-content:center;
+  }
+}
