@@ -1,0 +1,49 @@
+name: Publicar prévia isolada do Saluve
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/deploy-isolated-preview.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saluve-isolated-preview
+  cancel-in-progress: true
+
+jobs:
+  deploy-preview:
+    name: Validar e publicar demonstração isolada
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar branch de recuperação
+        uses: actions/checkout@v4
+        with:
+          ref: recovery/dashboard-before-redesign-20261225
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Instalar dependências
+        run: npm install
+
+      - name: Validar TypeScript
+        run: npm run lint
+
+      - name: Compilar demonstração
+        run: npm run build
+
+      - name: Instalar Wrangler
+        run: npm install --no-save wrangler@4
+
+      - name: Publicar exclusivamente no Worker de prévia
+        run: npx wrangler deploy --config wrangler.preview.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
