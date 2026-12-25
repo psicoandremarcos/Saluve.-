@@ -105,7 +105,7 @@ export function EvaluationsView({
   const completedCount = visible.filter((e) => e.status === 'completed').length;
 
   return (
-    <div className="space-y-6 animate-soft-pop">
+    <div className="module-workspace module-workspace--clinical space-y-6 animate-soft-pop">
       <ModuleHeader
         theme="yellow"
         icon={Layers}
@@ -481,7 +481,7 @@ export function InterventionsView({
       : 0;
 
   return (
-    <div className="space-y-6 animate-soft-pop">
+    <div className="module-workspace module-workspace--clinical space-y-6 animate-soft-pop">
       <ModuleHeader
         theme="green"
         icon={Target}

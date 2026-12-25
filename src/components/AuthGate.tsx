@@ -27,9 +27,9 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   if (!firebaseUser) {
     return (
       <div className="min-h-screen saluve-bg flex items-center justify-center p-4 sm:p-8">
-        <div className="w-full max-w-5xl rounded-[2rem] overflow-hidden grid grid-cols-1 lg:grid-cols-12 shadow-[0_12px_0_rgba(11,116,184,0.08),0_28px_60px_-20px_rgba(11,116,184,0.28)] border-2 border-white">
+        <div className="auth-login-card w-full max-w-5xl rounded-[2rem] overflow-hidden grid grid-cols-1 lg:grid-cols-12 shadow-[0_12px_0_rgba(11,116,184,0.08),0_28px_60px_-20px_rgba(11,116,184,0.28)] border-2 border-white">
           {/* Illustrated Left World */}
-          <div className="lg:col-span-6 relative min-h-[280px] lg:min-h-[580px] bg-gradient-to-br from-[#0B74B8] via-[#2195D9] to-[#1F8A5B] overflow-hidden flex flex-col justify-between p-7 sm:p-10">
+          <div className="auth-login-visual lg:col-span-6 relative min-h-[280px] lg:min-h-[580px] bg-gradient-to-br from-[#0B74B8] via-[#2195D9] to-[#1F8A5B] overflow-hidden flex flex-col justify-between p-7 sm:p-10">
             <img
               src="/src/assets/images/saluve_island_map_1797863941336.jpg"
               alt="Ilha interativa Saluve Play"
@@ -66,7 +66,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           </div>
 
           {/* Right Sign-In Panel */}
-          <div className="lg:col-span-6 bg-white/96 p-7 sm:p-11 flex flex-col justify-between gap-8">
+          <div className="auth-login-panel lg:col-span-6 bg-white/96 p-7 sm:p-11 flex flex-col justify-between gap-8">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-[#0B74B8]">
                 Acesso profissional protegido

@@ -154,7 +154,7 @@ export function DashboardView({
     .slice(0, 5);
 
   return (
-    <div className="space-y-5">
+    <div className="dashboard-view space-y-5">
       {/* Compact Joyful Greeting Ribbon (NOT a giant white card) */}
       <section className="flex flex-col md:flex-row md:items-center justify-between gap-4 px-1">
         <div className="flex items-center gap-3.5 min-w-0">
@@ -206,7 +206,7 @@ export function DashboardView({
         <div className="lg:col-span-6 grid grid-cols-2 gap-3.5">
           <button
             onClick={() => onNavigate('patients')}
-            className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0B74B8] to-[#27A0E3] p-5 text-left text-white shadow-[0_5px_0_rgba(11,116,184,0.22),0_14px_28px_-14px_rgba(11,116,184,0.45)] transition-transform hover:-translate-y-0.5"
+            className="dashboard-kpi group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0B74B8] to-[#27A0E3] p-5 text-left text-white shadow-[0_5px_0_rgba(11,116,184,0.22),0_14px_28px_-14px_rgba(11,116,184,0.45)] transition-transform hover:-translate-y-0.5"
           >
             <div className="pointer-events-none absolute -right-5 -bottom-6 w-24 h-24 rounded-full bg-white/15" />
             <div className="flex items-center justify-between">

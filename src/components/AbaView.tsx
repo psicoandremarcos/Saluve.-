@@ -299,7 +299,7 @@ export function AbaView({
     totalTrialsAll > 0 ? Math.round((sessionForm.independentCount / totalTrialsAll) * 100) : 0;
 
   return (
-    <div className="space-y-6 animate-soft-pop">
+    <div className="module-workspace module-workspace--aba space-y-6 animate-soft-pop">
       <ModuleHeader
         theme="blue"
         icon={Activity}

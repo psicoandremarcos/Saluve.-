@@ -66,7 +66,7 @@ export function ModuleHeader({
 
   return (
     <section
-      className={`relative overflow-hidden rounded-[1.75rem] ${st.bg} p-5 sm:p-7 shadow-[0_6px_0_rgba(21,40,54,0.08),0_18px_36px_-18px_rgba(11,116,184,0.32)] no-print`}
+      className={`module-header module-header--${theme} relative overflow-hidden rounded-[1.75rem] ${st.bg} p-5 sm:p-7 shadow-[0_6px_0_rgba(21,40,54,0.08),0_18px_36px_-18px_rgba(11,116,184,0.32)] no-print`}
     >
       {/* Subtle organic decoration */}
       <div

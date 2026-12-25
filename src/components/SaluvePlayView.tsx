@@ -298,7 +298,7 @@ export function SaluvePlayView({
 
   if (patients.length === 0) {
     return (
-      <div className="space-y-6 animate-soft-pop">
+      <div className="play-workspace space-y-6 animate-soft-pop">
         <ModuleHeader
           theme="orange"
           icon={Compass}
@@ -826,7 +826,7 @@ export function SaluvePlayView({
   );
 
   return (
-    <div className="space-y-6 animate-soft-pop">
+    <div className="play-workspace space-y-6 animate-soft-pop">
       {/* Compact Joyful Companion Bar */}
       <div className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-r from-[#C4550E] via-[#DC6819] to-[#F48B3B] p-4 sm:p-5 text-white shadow-[0_6px_0_rgba(21,40,54,0.08)]">
         <div

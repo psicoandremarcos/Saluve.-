@@ -30,8 +30,8 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
           'Acesso negado pelo servidor de segurança. Verifique se sua conta está aprovada e possui permissão para este registro.';
       }
       return (
-        <div className="min-h-screen bg-[#F7F8F5] flex items-center justify-center p-6">
-          <div className="max-w-md w-full bg-white border border-[#E4E7E2] rounded-2xl p-8 text-center">
+        <div className="saluve-error-screen min-h-screen bg-[#F7F8F5] flex items-center justify-center p-6">
+          <div className="saluve-error-card max-w-md w-full bg-white border border-[#E4E7E2] rounded-2xl p-8 text-center">
             <div className="w-12 h-12 rounded-xl bg-amber-50 text-[#DC6819] flex items-center justify-center mx-auto mb-4">
               <AlertTriangle className="w-6 h-6" />
             </div>

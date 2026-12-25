@@ -375,7 +375,7 @@ export function PatientsView({
     ].sort((a, b) => (b.sortDate || '').localeCompare(a.sortDate || ''));
 
     return (
-      <div className="space-y-6 animate-soft-pop">
+      <div className="module-workspace module-workspace--patients space-y-6 animate-soft-pop">
         {/* Print-only brand header */}
         <div className="hidden print:flex items-center justify-between pb-4 border-b border-gray-300">
           <SaluveLogo size="sm" />
@@ -734,7 +734,7 @@ export function PatientsView({
   }
 
   return (
-    <div className="space-y-6 animate-soft-pop">
+    <div className="module-workspace module-workspace--patients space-y-6 animate-soft-pop">
       <ModuleHeader
         theme="blue"
         icon={Users}
