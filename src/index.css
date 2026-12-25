@@ -1593,3 +1593,130 @@
     border: 1px solid #d1d5db !important;
   }
 }
+
+
+/* ==========================================================================
+   SALUVE EXPERIENCE REDESIGN — professional workspace foundation
+   Preserves the existing component contracts and all Play-specific artwork.
+   ========================================================================== */
+:root {
+  --workspace-bg: #f5f7f8;
+  --workspace-surface: #ffffff;
+  --workspace-ink: #172b3a;
+  --workspace-muted: #657786;
+  --workspace-line: #e4e9ed;
+  --workspace-accent: #176b78;
+  --workspace-accent-soft: #e8f3f3;
+  --workspace-radius: 18px;
+  --workspace-shadow: 0 12px 34px -24px rgba(23, 43, 58, .24);
+}
+html { background: var(--workspace-bg); }
+body { background: var(--workspace-bg); }
+.workspace-shell {
+  background: var(--workspace-bg);
+  background-image:
+    radial-gradient(ellipse at 88% 0%, rgba(23,107,120,.045), transparent 34rem),
+    linear-gradient(180deg, #f8fafb 0%, #f3f6f7 100%);
+}
+.workspace-sidebar {
+  background: rgba(255,255,255,.96) !important;
+  border-color: #e6ebee !important;
+  box-shadow: 8px 0 32px -28px rgba(21,42,55,.28) !important;
+}
+.workspace-brand {
+  min-height: 112px;
+  background: linear-gradient(180deg,#fff 0%,#fbfcfc 100%) !important;
+  border-color: var(--workspace-line) !important;
+}
+.workspace-nav-group > p {
+  color: #8a98a2 !important;
+  font-size: 9px !important;
+  letter-spacing: .16em !important;
+  padding-top: 5px;
+  padding-bottom: 6px;
+}
+.workspace-nav-item {
+  min-height: 44px;
+  border-radius: 12px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: #536574 !important;
+  transition: background .18s ease, color .18s ease, transform .18s ease !important;
+}
+.workspace-nav-item:not([class*="text-white"]):hover {
+  background: #f2f6f7 !important;
+  color: #173b48 !important;
+  transform: translateX(2px);
+}
+.workspace-nav-item[class*="text-white"] {
+  background: #176b78 !important;
+  color: white !important;
+  box-shadow: 0 5px 14px -8px rgba(23,107,120,.55) !important;
+}
+.workspace-nav-item > span:first-child {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 9px !important;
+}
+.workspace-profile {
+  background: #f7f9fa !important;
+  border-color: #e7ecef !important;
+  border-radius: 15px !important;
+}
+.workspace-topbar {
+  height: 66px !important;
+  background: rgba(255,255,255,.88) !important;
+  border-color: var(--workspace-line) !important;
+  box-shadow: 0 5px 22px -22px rgba(23,43,58,.25);
+}
+.workspace-topbar button {
+  border-radius: 11px;
+}
+.workspace-main:not(.workspace-main--play) {
+  color: var(--workspace-ink);
+}
+.workspace-main:not(.workspace-main--play) .saluve-card {
+  background: #fff !important;
+  border: 1px solid #e7ecef !important;
+  border-radius: var(--workspace-radius) !important;
+  box-shadow: var(--workspace-shadow) !important;
+}
+.workspace-main:not(.workspace-main--play) .saluve-card-interactive:hover {
+  border-color: #c8d9dc !important;
+  box-shadow: 0 16px 38px -24px rgba(23,107,120,.32) !important;
+  transform: translateY(-2px);
+}
+.workspace-main:not(.workspace-main--play) .saluve-input,
+.workspace-main:not(.workspace-main--play) input,
+.workspace-main:not(.workspace-main--play) select,
+.workspace-main:not(.workspace-main--play) textarea {
+  border-color: #dce4e8;
+  border-radius: 11px;
+}
+.workspace-main:not(.workspace-main--play) .saluve-input:focus,
+.workspace-main:not(.workspace-main--play) input:focus,
+.workspace-main:not(.workspace-main--play) select:focus,
+.workspace-main:not(.workspace-main--play) textarea:focus {
+  border-color: #438b91;
+  box-shadow: 0 0 0 3px rgba(23,107,120,.11);
+  outline: none;
+}
+.workspace-main:not(.workspace-main--play) h1,
+.workspace-main:not(.workspace-main--play) h2,
+.workspace-main:not(.workspace-main--play) h3 {
+  color: #172f3d;
+  letter-spacing: -.025em;
+}
+.workspace-main:not(.workspace-main--play) button {
+  transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+@media (max-width: 1023px) {
+  .workspace-topbar { height: 60px !important; }
+  .workspace-main:not(.workspace-main--play) { padding-left: 16px !important; padding-right: 16px !important; }
+}
+@media (min-width: 1024px) {
+  .workspace-shell > aside { width: 272px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-nav-item, .workspace-main button { transition: none !important; }
+}
