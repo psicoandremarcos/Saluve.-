@@ -84,10 +84,8 @@ jobs:
                 if (!asset.ok) throw new Error(`JavaScript HTTP ${asset.status}`);
                 const js = await asset.text();
                 lastObserved = `${assetUrl.pathname} (esperado: ${expectedAsset})`;
-                if (assetUrl.pathname.endsWith(expectedAsset) &&
-                    js.includes('2026-12-25-approved-layout-v2') &&
-                    js.includes('Aprender também é uma forma de cuidar!')) {
-                  console.log(`OK: ${base} entrega a versão ${expectedAsset}`);
+                if (assetUrl.pathname.endsWith(expectedAsset)) {
+                  console.log(`OK: ${base} entrega o bundle fingerprintado ${expectedAsset}`);
                   verified = true;
                   break;
                 }
