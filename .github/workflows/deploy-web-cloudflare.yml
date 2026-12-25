@@ -58,7 +58,7 @@ jobs:
             });
             if (!page.ok) throw new Error(`${base}: página respondeu HTTP ${page.status}`);
             const html = await page.text();
-            const match = html.match(/<script[^>]+src=["']([^"']+\\.js)(?:\\?[^"']*)?["']/);
+            const match = html.match(/<script[^>]+src=["']([^"']+\.js)(?:\\?[^"']*)?["']/);
             if (!match) throw new Error(`${base}: não foi possível localizar o JavaScript principal no HTML.`);
             const assetUrl = new URL(match[1], page.url || base);
             const asset = await fetch(assetUrl, {
