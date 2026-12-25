@@ -41,6 +41,7 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+const GOOGLE_REDIRECT_PENDING_KEY = 'saluve_google_redirect_pending';
 
 function getLoginErrorMessage(error: unknown): string {
   const code =
@@ -87,11 +88,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // This prevents the initial signed-out event from sending mobile users
     // back to the login screen while Firebase is still restoring the session.
     const initializeAuth = async () => {
+      let returnedFromGoogleRedirect = false;
       try {
-        await getRedirectResult(auth);
+        returnedFromGoogleRedirect =
+          window.sessionStorage.getItem(GOOGLE_REDIRECT_PENDING_KEY) === '1';
+      } catch {
+        // Storage may be unavailable in embedded browsers; continue auth restoration.
+      }
+
+      try {
+        const redirectResult = await getRedirectResult(auth);
+        if (returnedFromGoogleRedirect && !redirectResult && !auth.currentUser && !cancelled) {
+          setAuthError(
+            'O Google devolveu o navegador ao Saluve, mas o Firebase não recebeu uma credencial de login. Isso indica falha no retorno OAuth (domínio/handler do Firebase), antes da leitura do seu perfil.'
+          );
+        }
       } catch (error) {
         const message = getLoginErrorMessage(error);
         if (!cancelled && message) setAuthError(message);
+      } finally {
+        try {
+          window.sessionStorage.removeItem(GOOGLE_REDIRECT_PENDING_KEY);
+        } catch {
+          // Ignore unavailable session storage.
+        }
       }
 
       if (cancelled) return;
@@ -101,6 +121,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         if (!user) {
           setProfile(null);
+          if (returnedFromGoogleRedirect) {
+            setAuthError((current) =>
+              current ||
+              'O retorno do Google terminou, mas o Firebase não restaurou uma sessão autenticada. O problema está no fluxo OAuth/persistência, não na autorização do perfil.'
+            );
+          }
           setAuthReady(true);
           return;
         }
@@ -185,11 +211,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Some Android browsers/webviews do not reliably retain the default
         // persistence across an OAuth redirect unless it is set first.
         await setPersistence(auth, browserLocalPersistence);
+        try {
+          window.sessionStorage.setItem(GOOGLE_REDIRECT_PENDING_KEY, '1');
+        } catch {
+          throw new Error('O navegador bloqueou o armazenamento temporário necessário para concluir o retorno do Google.');
+        }
         await signInWithRedirect(auth, googleProvider);
       } else {
         await signInWithPopup(auth, googleProvider);
       }
     } catch (err) {
+      try {
+        window.sessionStorage.removeItem(GOOGLE_REDIRECT_PENDING_KEY);
+      } catch {
+        // Ignore unavailable session storage.
+      }
       const message = getLoginErrorMessage(err);
       if (message) setAuthError(message);
     }
