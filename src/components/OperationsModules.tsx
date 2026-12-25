@@ -117,7 +117,7 @@ export function EvolutionsView({
     .sort((a, b) => b.date.localeCompare(a.date));
 
   return (
-    <div className="space-y-6 animate-soft-pop">
+    <div className="module-workspace module-workspace--operations space-y-6 animate-soft-pop">
       <div className="hidden print:flex items-center justify-between pb-4 border-b border-gray-300">
         <SaluveLogo size="sm" />
         <span className="text-xs text-gray-500">Evoluções e Relatórios Técnicos</span>
@@ -477,7 +477,7 @@ export function ScheduleView({
   }, [sorted]);
 
   return (
-    <div className="space-y-6 animate-soft-pop">
+    <div className="module-workspace module-workspace--operations space-y-6 animate-soft-pop">
       <ModuleHeader
         theme="blue"
         icon={Calendar}
@@ -904,7 +904,7 @@ export function FinanceView({
   }, [entries]);
 
   return (
-    <div className="space-y-6 animate-soft-pop">
+    <div className="module-workspace module-workspace--operations space-y-6 animate-soft-pop">
       <ModuleHeader
         theme="green"
         icon={Wallet}
@@ -1270,7 +1270,7 @@ export function LibraryView({
     );
 
   return (
-    <div className="space-y-6 animate-soft-pop">
+    <div className="module-workspace module-workspace--operations space-y-6 animate-soft-pop">
       <ModuleHeader
         theme="yellow"
         icon={BookOpen}
