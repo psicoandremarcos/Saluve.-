@@ -1960,3 +1960,63 @@ body { background: var(--workspace-bg); }
 @media (prefers-reduced-motion:reduce) {
   .play-workspace .saluve-card-interactive:hover { transform:none; }
 }
+
+
+/* Final professional modules: ABA and administration. */
+.module-workspace--aba .saluve-card,
+.module-workspace--admin .saluve-card {
+  background:#fff !important;
+  border-color:#e4ebee !important;
+}
+.module-workspace--admin [class*="bg-gradient-to-br"] {
+  background-image:linear-gradient(125deg,#f7fafb,#edf3f4) !important;
+  color:#24414d !important;
+  border:1px solid #e2eaec;
+  border-radius:17px !important;
+  box-shadow:0 10px 24px -22px rgba(23,43,58,.28) !important;
+}
+.module-workspace--admin [class*="bg-gradient-to-br"] svg {
+  color:#176b78 !important;
+}
+.module-workspace--admin [class*="bg-gradient-to-br"] .text-white,
+.module-workspace--admin [class*="bg-gradient-to-br"] [class*="text-white"] {
+  color:#24414d !important;
+}
+.module-workspace--admin [class*="bg-[#E3EDF5]"] {
+  background:#f1f5f6 !important;
+  border:1px solid #e3eaed;
+}
+.module-workspace--admin table {
+  min-width:680px;
+}
+.module-workspace--admin .overflow-x-auto {
+  -webkit-overflow-scrolling:touch;
+}
+.module-workspace--aba [role="tablist"],
+.module-workspace--admin [role="tablist"] {
+  gap:5px;
+}
+.module-workspace--aba [role="tab"][aria-selected="true"],
+.module-workspace--admin [role="tab"][aria-selected="true"] {
+  background:#176b78 !important;
+  color:#fff !important;
+}
+.saluve-error-screen {
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(23,107,120,.07),transparent 34rem),
+    #f5f7f8 !important;
+}
+.saluve-error-card {
+  border:1px solid #e3eaed !important;
+  border-radius:20px !important;
+  box-shadow:0 24px 70px -48px rgba(23,43,58,.35) !important;
+}
+.saluve-error-card h2 { color:#193542 !important; }
+.saluve-error-card button {
+  border-radius:11px !important;
+  background:#176b78 !important;
+}
+@media (max-width:720px) {
+  .module-workspace--admin .overflow-x-auto { margin-left:-4px; margin-right:-4px; }
+  .module-workspace--admin table { font-size:12px; }
+}
