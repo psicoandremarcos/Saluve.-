@@ -73,60 +73,79 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
+    let unsubscribe: (() => void) | undefined;
+
     testConnection();
 
-    // A redirect flow is used on mobile browsers; surface any return-from-Google error.
-    getRedirectResult(auth).catch((error: unknown) => {
-      const message = getLoginErrorMessage(error);
-      if (message) setAuthError(message);
-    });
-
-    const unsub = onAuthStateChanged(auth, async (user) => {
-      setFirebaseUser(user);
-      setAuthError(null);
-      if (!user) {
-        setProfile(null);
-        setAuthReady(true);
-        return;
-      }
-
-      const userRef = doc(db, 'users', user.uid);
+    // Resolve Google's redirect callback BEFORE observing auth state.
+    // This prevents the initial signed-out event from sending mobile users
+    // back to the login screen while Firebase is still restoring the session.
+    const initializeAuth = async () => {
       try {
-        const snap = await getDoc(userRef);
-        const mainAdmin = isMainAdminEmail(user.email);
-
-        if (!snap.exists()) {
-          const initialProfile = {
-            uid: user.uid,
-            email: (user.email || '').toLowerCase(),
-            displayName: (user.displayName || user.email?.split('@')[0] || 'Profissional').slice(0, 120),
-            specialty: mainAdmin ? 'Administração Principal' : '',
-            role: mainAdmin ? 'admin' : 'professional',
-            status: mainAdmin ? 'approved' : 'pending',
-            requestedAt: serverTimestamp(),
-            ...(mainAdmin ? { approvedAt: serverTimestamp() } : {}),
-            lastAccessAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          };
-          await setDoc(userRef, initialProfile);
-        } else {
-          await updateDoc(userRef, {
-            lastAccessAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          });
-        }
-      } catch (err) {
-        try {
-          handleFirestoreError(err, OperationType.WRITE, `users/${user.uid}`);
-        } catch {
-          setAuthError('O Google autenticou sua conta, mas o Saluve não conseguiu sincronizar seu perfil no Firestore. Verifique as regras de acesso e tente novamente.');
-        }
-      } finally {
-        setAuthReady(true);
+        await getRedirectResult(auth);
+      } catch (error) {
+        const message = getLoginErrorMessage(error);
+        if (!cancelled && message) setAuthError(message);
       }
-    });
 
-    return () => unsub();
+      if (cancelled) return;
+
+      unsubscribe = onAuthStateChanged(auth, async (user) => {
+        setFirebaseUser(user);
+
+        if (!user) {
+          setProfile(null);
+          setAuthReady(true);
+          return;
+        }
+
+        setAuthError(null);
+        setAuthReady(false);
+
+        const userRef = doc(db, 'users', user.uid);
+        try {
+          const snap = await getDoc(userRef);
+          const mainAdmin = isMainAdminEmail(user.email);
+
+          if (!snap.exists()) {
+            const initialProfile = {
+              uid: user.uid,
+              email: (user.email || '').toLowerCase(),
+              displayName: (user.displayName || user.email?.split('@')[0] || 'Profissional').slice(0, 120),
+              specialty: mainAdmin ? 'Administração Principal' : '',
+              role: mainAdmin ? 'admin' : 'professional',
+              status: mainAdmin ? 'approved' : 'pending',
+              requestedAt: serverTimestamp(),
+              ...(mainAdmin ? { approvedAt: serverTimestamp() } : {}),
+              lastAccessAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            };
+            await setDoc(userRef, initialProfile);
+          } else {
+            await updateDoc(userRef, {
+              lastAccessAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+          }
+        } catch (err) {
+          try {
+            handleFirestoreError(err, OperationType.WRITE, `users/${user.uid}`);
+          } catch {
+            setAuthError('O Google autenticou sua conta, mas o Saluve não conseguiu sincronizar seu perfil no Firestore. Verifique as regras de acesso e tente novamente.');
+          }
+        } finally {
+          setAuthReady(true);
+        }
+      });
+    };
+
+    void initializeAuth();
+
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+    };
   }, []);
 
   // Live subscription to current user's profile so suspension/approval takes effect immediately
