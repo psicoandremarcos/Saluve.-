@@ -27,6 +27,7 @@ import {
   YAxis,
 } from 'recharts';
 import { SaluveLogo } from './SaluveLogo';
+import saluveIslandMap from '../assets/images/saluve_island_map_1797863941336.jpg';
 import type {
   AbaProgram,
   AbaSession,
@@ -297,7 +298,7 @@ export function DashboardView({
           className="lg:col-span-6 group relative rounded-[1.85rem] overflow-hidden border-2 border-white text-left min-h-[250px] flex flex-col justify-between p-6 sm:p-7 shadow-[0_6px_0_rgba(11,116,184,0.12),0_20px_38px_-18px_rgba(11,116,184,0.4)]"
         >
           <img
-            src="/src/assets/images/saluve_island_map_1797863941336.jpg"
+            src={saluveIslandMap}
             alt="Ilha interativa Saluve Play"
             referrerPolicy="no-referrer"
             className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
