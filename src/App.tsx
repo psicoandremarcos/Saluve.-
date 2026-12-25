@@ -394,23 +394,23 @@ function SaluveWorkspace() {
   }, [appointments, evaluations, evolutions, patients]);
 
   const SidebarContent = (
-    <div className="h-full flex flex-col bg-[#0B192C] text-white border-r border-[#172C47]">
+    <div className="h-full flex flex-col bg-white/92 backdrop-blur-xl text-[#152836] border-r border-[#D4E4F0] shadow-[4px_0_24px_-16px_rgba(11,116,184,0.22)]">
       {/* Brand Header */}
-      <div className="px-4 h-16 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
+      <div className="px-4 h-16 bg-gradient-to-r from-[#EAF5FD] to-white border-b border-[#DFECF5] flex items-center justify-between gap-2 shrink-0">
         <button
           type="button"
           onClick={() => handleNavigate('dashboard')}
           className="flex items-center gap-3 focus:outline-none group cursor-pointer"
           aria-label="Ir para o início Saluve"
         >
-          <span className="w-9 h-9 rounded-xl bg-white p-1 flex items-center justify-center shadow-sm transition-transform group-hover:scale-[1.03]">
+          <span className="w-10 h-10 rounded-2xl bg-white p-1.5 flex items-center justify-center border border-[#DCE8F2] shadow-sm transition-transform group-hover:scale-[1.03]">
             <SaluveLogo size="sm" />
           </span>
           <span className="text-left">
-            <span className="block font-display text-[1.1rem] font-bold tracking-tight text-white leading-none">
+            <span className="block font-display text-[1.1rem] font-bold tracking-tight text-[#152836] leading-none">
               Saluve
             </span>
-            <span className="block text-[10px] font-medium text-[#8BA7C4] mt-1 leading-none">
+            <span className="block text-[10px] font-medium text-[#6B8294] mt-1 leading-none">
               Psicopedagogia &amp; Play
             </span>
           </span>
@@ -418,7 +418,7 @@ function SaluveWorkspace() {
         <button
           type="button"
           onClick={() => setMobileMenuOpen(false)}
-          className="lg:hidden min-h-[44px] min-w-[44px] rounded-xl bg-white/8 hover:bg-white/14 text-white inline-flex items-center justify-center cursor-pointer"
+          className="lg:hidden min-h-[44px] min-w-[44px] rounded-xl bg-white hover:bg-[#EDF5FC] border border-[#DCE8F2] text-[#506575] inline-flex items-center justify-center cursor-pointer"
           aria-label="Fechar menu"
         >
           <X className="w-4 h-4" />
@@ -432,7 +432,7 @@ function SaluveWorkspace() {
           if (items.length === 0) return null;
           return (
             <div key={grp.key} className="space-y-0.5">
-              <p className="px-3 text-[10px] font-bold uppercase tracking-[0.09em] text-[#6F8CA8] pb-1">
+              <p className="px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-[#6B8294] pb-1">
                 {grp.label}
               </p>
               {items.map((item) => {
@@ -447,11 +447,11 @@ function SaluveWorkspace() {
                     className={`relative w-full min-h-[38px] flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium transition-colors text-left whitespace-nowrap cursor-pointer ${
                       active
                         ? isPlayItem
-                          ? 'bg-[#EA580C] text-white font-semibold'
-                          : 'bg-white/12 text-white font-semibold'
+                          ? 'bg-[#EA580C] text-white font-semibold shadow-[0_3px_0_rgba(21,40,54,0.14)] -translate-y-[1px]'
+                          : 'bg-[#0B74B8] text-white font-semibold shadow-[0_3px_0_rgba(21,40,54,0.14)] -translate-y-[1px]'
                         : isPlayItem
-                          ? 'bg-[#EA580C]/16 text-[#FED7AA] hover:bg-[#EA580C]/26 hover:text-white border border-[#EA580C]/30'
-                          : 'text-[#B9CBE0] hover:bg-white/6 hover:text-white'
+                          ? 'bg-[#FFF2E7] text-[#B45309] hover:bg-[#FFE8D5] border border-[#F3D2B7]'
+                          : 'text-[#31485A] hover:bg-[#EDF5FC] hover:text-[#152836]'
                     }`}
                   >
                     {active && !isPlayItem && (
@@ -465,8 +465,8 @@ function SaluveWorkspace() {
                         active
                           ? 'text-white'
                           : isPlayItem
-                            ? 'text-[#FDBA74]'
-                            : 'text-[#7DA2C6]'
+                            ? 'text-[#DC6819]'
+                            : 'text-[#0B74B8]'
                       }`}
                     />
                     <span className="truncate flex-1">{item.label}</span>
@@ -482,14 +482,14 @@ function SaluveWorkspace() {
       </nav>
 
       {/* Profile Footer */}
-      <div className="p-3 m-3 mt-1 rounded-xl bg-[#071220] border border-white/10 space-y-2.5">
+      <div className="p-3.5 m-3 mt-1 rounded-2xl bg-[#F2F7FC] border border-[#DCE8F2] space-y-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-[#0B74B8] text-white font-heading font-bold text-xs flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0B74B8] to-[#1F8A5B] text-white font-display font-bold text-xs flex items-center justify-center shrink-0 shadow-sm">
             {initials || 'PR'}
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-white truncate">{displayName}</p>
-            <p className="text-[11px] text-[#7DA2C6] truncate">
+            <p className="text-xs font-bold text-[#152836] truncate">{displayName}</p>
+            <p className="text-[11px] text-[#506575] truncate">
               {isAdmin ? 'Administrador' : 'Profissional'}
             </p>
           </div>
@@ -498,16 +498,16 @@ function SaluveWorkspace() {
           <button
             type="button"
             onClick={handleExportFullBackup}
-            className="min-h-[36px] flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-white/6 hover:bg-white/12 text-[11px] font-medium text-[#CBD5E1] transition-colors cursor-pointer"
+            className="min-h-[36px] flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl bg-white border border-[#DCE8F2] hover:bg-[#EAF5FD] text-[11px] font-semibold text-[#152836] transition-colors cursor-pointer"
             title="Exportar backup JSON"
           >
-            <Download className="w-3.5 h-3.5 text-[#60A5FA]" />
+            <Download className="w-3.5 h-3.5 text-[#0B74B8]" />
             Backup
           </button>
           <button
             type="button"
             onClick={signOut}
-            className="min-h-[36px] flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-white/6 hover:bg-red-500/20 text-[11px] font-medium text-[#CBD5E1] hover:text-white transition-colors cursor-pointer"
+            className="min-h-[36px] flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl bg-white border border-[#DCE8F2] hover:bg-red-50 text-[11px] font-semibold text-[#506575] hover:text-red-700 hover:border-red-200 transition-colors cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
             Sair
@@ -590,13 +590,13 @@ function SaluveWorkspace() {
             </div>
           </header>
         ) : (
-          <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 lg:px-8 bg-white/95 backdrop-blur-xl border-b border-[#E2E8F0] flex items-center justify-between gap-3 no-print">
+          <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 lg:px-8 bg-white/82 backdrop-blur-xl border-b border-[#DCE8F2] flex items-center justify-between gap-3 no-print">
             {/* Left: Menu + Crisp Breadcrumb + Focused Patient */}
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
-                className="lg:hidden min-h-[44px] min-w-[44px] rounded-xl bg-[#0B192C] text-white inline-flex items-center justify-center cursor-pointer"
+                className="lg:hidden min-h-[44px] min-w-[44px] rounded-xl bg-[#EAF4FC] text-[#0B74B8] border border-[#CFE4F5] inline-flex items-center justify-center cursor-pointer"
                 aria-label="Abrir menu completo"
               >
                 <Menu className="w-4 h-4" />
