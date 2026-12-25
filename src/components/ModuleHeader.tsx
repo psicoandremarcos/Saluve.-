@@ -7,37 +7,37 @@ const THEME_STYLES: Record<
   { bg: string; iconBg: string; accent: string; subtext: string }
 > = {
   blue: {
-    bg: 'bg-gradient-to-br from-[#0B74B8] via-[#1B8CD4] to-[#34A8E8]',
-    iconBg: 'bg-white/20 text-white border-white/30',
+    bg: 'bg-gradient-to-br from-[#E4F1F8] via-[#EAF5F2] to-[#F8F1D8]',
+    iconBg: 'bg-white/75 text-[#397A55] border-white/90',
     accent: 'bg-[#FFC938]/25',
-    subtext: 'text-white/90',
+    subtext: 'text-[#64766A]',
   },
   green: {
-    bg: 'bg-gradient-to-br from-[#16794E] via-[#1F8A5B] to-[#36AF73]',
+    bg: 'bg-gradient-to-br from-[#E5F2E6] via-[#EDF6E9] to-[#F7F3DD]',
     iconBg: 'bg-white/20 text-white border-white/30',
     accent: 'bg-[#FFC938]/25',
     subtext: 'text-white/90',
   },
   yellow: {
-    bg: 'bg-gradient-to-br from-[#C98500] via-[#E5A500] to-[#F5BD28]',
-    iconBg: 'bg-white/25 text-[#152836] border-white/40',
+    bg: 'bg-gradient-to-br from-[#FFF1C7] via-[#F9F1D9] to-[#F6E9D8]',
+    iconBg: 'bg-white/80 text-[#A36D14] border-white/90',
     accent: 'bg-white/25',
-    subtext: 'text-[#152836]/80',
+    subtext: 'text-[#77694F]',
   },
   orange: {
-    bg: 'bg-gradient-to-br from-[#C4550E] via-[#DC6819] to-[#F48B3B]',
+    bg: 'bg-gradient-to-br from-[#FBE9D9] via-[#F8EEE2] to-[#F5E7D8]',
     iconBg: 'bg-white/20 text-white border-white/30',
     accent: 'bg-[#FFE066]/30',
     subtext: 'text-white/90',
   },
   teal: {
-    bg: 'bg-gradient-to-br from-[#0A5D7A] via-[#0E7A9D] to-[#1D9FBD]',
+    bg: 'bg-gradient-to-br from-[#DFF0F1] via-[#E6F2F4] to-[#EAF1F6]',
     iconBg: 'bg-white/20 text-white border-white/30',
     accent: 'bg-[#7CE8D8]/25',
     subtext: 'text-white/90',
   },
   navy: {
-    bg: 'bg-gradient-to-br from-[#173D66] via-[#1D5187] to-[#2770B5]',
+    bg: 'bg-gradient-to-br from-[#E4EBF4] via-[#EAF0F5] to-[#EAF3ED]',
     iconBg: 'bg-white/20 text-white border-white/30',
     accent: 'bg-[#FFC938]/20',
     subtext: 'text-white/88',
@@ -66,7 +66,7 @@ export function ModuleHeader({
 
   return (
     <section
-      className={`relative overflow-hidden rounded-[1.75rem] ${st.bg} p-5 sm:p-7 shadow-[0_6px_0_rgba(21,40,54,0.08),0_18px_36px_-18px_rgba(11,116,184,0.32)] no-print`}
+      className={`saluve-module-header relative overflow-hidden rounded-[1.75rem] ${st.bg} p-5 sm:p-7 shadow-[0_6px_0_rgba(21,40,54,0.08),0_18px_36px_-18px_rgba(11,116,184,0.16)] no-print`}
     >
       {/* Subtle organic decoration */}
       <div
@@ -93,7 +93,7 @@ export function ModuleHeader({
             {eyebrow && (
               <p
                 className={`text-[11px] font-semibold uppercase tracking-wider mb-0.5 ${
-                  isYellow ? 'text-[#152836]/75' : 'text-white/80'
+                  'text-[#78866F]'
                 }`}
               >
                 {eyebrow}
@@ -101,7 +101,7 @@ export function ModuleHeader({
             )}
             <h1
               className={`font-display text-2xl sm:text-3xl font-bold leading-tight ${
-                isYellow ? 'text-[#152836]' : 'text-white'
+                'text-[#294F38]'
               }`}
             >
               {title}
