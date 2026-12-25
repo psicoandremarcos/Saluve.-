@@ -1,7 +1,9 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import {
+  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signOut as firebaseSignOut,
   type User,
 } from 'firebase/auth';
@@ -38,6 +40,32 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function getLoginErrorMessage(error: unknown): string {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code || '')
+      : '';
+
+  switch (code) {
+    case 'auth/unauthorized-domain':
+      return 'Este endereço do Saluve ainda não está autorizado no Firebase Authentication. Adicione o domínio atual em Authentication > Settings > Authorized domains.';
+    case 'auth/operation-not-allowed':
+      return 'O acesso com Google está desativado no Firebase Authentication. Ative o provedor Google em Authentication > Sign-in method.';
+    case 'auth/popup-blocked':
+      return 'O navegador bloqueou a janela do Google. Tente novamente ou permita pop-ups para este endereço.';
+    case 'auth/popup-closed-by-user':
+      return '';
+    case 'auth/network-request-failed':
+      return 'Falha de conexão com o serviço de autenticação do Google. Verifique a internet e tente novamente.';
+    case 'auth/invalid-api-key':
+      return 'A chave de configuração do Firebase foi recusada. Verifique a configuração do projeto.';
+    default:
+      return code
+        ? `Falha no login (${code}). Verifique a configuração do Google/Firebase para este endereço.`
+        : 'Não foi possível concluir o login com Google. Tente novamente.';
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -46,6 +74,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     testConnection();
+
+    // A redirect flow is used on mobile browsers; surface any return-from-Google error.
+    getRedirectResult(auth).catch((error: unknown) => {
+      const message = getLoginErrorMessage(error);
+      if (message) setAuthError(message);
+    });
+
     const unsub = onAuthStateChanged(auth, async (user) => {
       setFirebaseUser(user);
       setAuthError(null);
@@ -84,7 +119,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         try {
           handleFirestoreError(err, OperationType.WRITE, `users/${user.uid}`);
         } catch {
-          setAuthError('Não foi possível sincronizar seu perfil de acesso. Tente novamente.');
+          setAuthError('O Google autenticou sua conta, mas o Saluve não conseguiu sincronizar seu perfil no Firestore. Verifique as regras de acesso e tente novamente.');
         }
       } finally {
         setAuthReady(true);
@@ -107,7 +142,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       },
       (err) => {
-        handleFirestoreError(err, OperationType.GET, `users/${uid}`);
+        console.error('Falha ao carregar perfil do usuário:', err);
+        setAuthError('Sua conta foi autenticada, mas não foi possível consultar sua autorização no Firestore. Verifique as regras de acesso.');
       }
     );
     return () => unsub();
@@ -116,11 +152,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signInWithGoogle = useCallback(async () => {
     setAuthError(null);
     try {
-      await signInWithPopup(auth, googleProvider);
+      const isMobileBrowser =
+        typeof window !== 'undefined' &&
+        /Android|iPhone|iPad|iPod/i.test(window.navigator.userAgent);
+
+      if (isMobileBrowser) {
+        await signInWithRedirect(auth, googleProvider);
+      } else {
+        await signInWithPopup(auth, googleProvider);
+      }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : '';
-      if (msg.includes('popup-closed-by-user')) return;
-      setAuthError('Não foi possível concluir o login com Google. Tente novamente.');
+      const message = getLoginErrorMessage(err);
+      if (message) setAuthError(message);
     }
   }, []);
 
