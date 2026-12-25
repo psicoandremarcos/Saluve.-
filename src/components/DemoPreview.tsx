@@ -1,0 +1,90 @@
+import { CalendarDays, ClipboardList, Compass, FileText, Home, Layers, Settings, ShieldCheck, Target, Users, Wallet, BookOpen } from 'lucide-react';
+import { DashboardView } from './DashboardView';
+import { SaluveLogo } from './SaluveLogo';
+import type { AbaProgram, Anamnesis, Appointment, Evaluation, Evolution, Intervention, MissionLog, Patient, Screening } from '../types/saluve';
+
+const today = new Date();
+const dateKey = (offset: number) => {
+  const value = new Date(today);
+  value.setDate(value.getDate() + offset);
+  return [value.getFullYear(), String(value.getMonth() + 1).padStart(2, '0'), String(value.getDate()).padStart(2, '0')].join('-');
+};
+const stamp = { toMillis: () => Date.now() };
+const patients = [
+  { id: 'demo-p1', ownerId: 'demo', name: 'Lara Oliveira', birthDate: '2018-04-12', status: 'active', createdAt: stamp, updatedAt: stamp },
+  { id: 'demo-p2', ownerId: 'demo', name: 'Miguel Santos', birthDate: '2016-09-03', status: 'active', createdAt: stamp, updatedAt: stamp },
+  { id: 'demo-p3', ownerId: 'demo', name: 'Clara Ferreira', birthDate: '2019-01-20', status: 'active', createdAt: stamp, updatedAt: stamp },
+  { id: 'demo-p4', ownerId: 'demo', name: 'Theo Lima', birthDate: '2017-07-08', status: 'active', createdAt: stamp, updatedAt: stamp },
+] as unknown as Patient[];
+const evaluations = [
+  { id: 'demo-e1', ownerId: 'demo', patientId: 'demo-p1', title: 'Avaliação de leitura e escrita', area: 'Linguagem', status: 'in_progress', date: dateKey(0), createdAt: stamp, updatedAt: stamp },
+  { id: 'demo-e2', ownerId: 'demo', patientId: 'demo-p2', title: 'Atenção e funções executivas', area: 'Cognição', status: 'in_progress', date: dateKey(0), createdAt: stamp, updatedAt: stamp },
+] as unknown as Evaluation[];
+const interventions = [
+  { id: 'demo-i1', ownerId: 'demo', patientId: 'demo-p1', title: 'Consciência fonológica', domain: 'Linguagem', objective: 'Ampliar habilidades fonológicas', progress: 65, status: 'active', linkedMissionIds: [], createdAt: stamp, updatedAt: stamp },
+  { id: 'demo-i2', ownerId: 'demo', patientId: 'demo-p3', title: 'Atenção compartilhada', domain: 'Atenção', objective: 'Fortalecer atenção compartilhada', progress: 40, status: 'active', linkedMissionIds: [], createdAt: stamp, updatedAt: stamp },
+] as unknown as Intervention[];
+const abaPrograms = [
+  { id: 'demo-aba1', ownerId: 'demo', patientId: 'demo-p2', programName: 'Comunicação funcional', domain: 'Comunicação', promptLevel: 'gestual', criterionPercent: 80, trialsCount: 10, independentCount: 7, status: 'active', createdAt: stamp },
+] as unknown as AbaProgram[];
+const appointments = [
+  { id: 'demo-a1', ownerId: 'demo', patientId: 'demo-p1', patientName: 'Lara Oliveira', date: dateKey(0), time: '09:00', durationMin: 50, sessionType: 'Psicopedagogia', status: 'confirmed', createdAt: stamp, updatedAt: stamp },
+  { id: 'demo-a2', ownerId: 'demo', patientId: 'demo-p2', patientName: 'Miguel Santos', date: dateKey(1), time: '10:30', durationMin: 50, sessionType: 'Intervenção ABA', status: 'scheduled', createdAt: stamp, updatedAt: stamp },
+  { id: 'demo-a3', ownerId: 'demo', patientId: 'demo-p3', patientName: 'Clara Ferreira', date: dateKey(2), time: '14:00', durationMin: 50, sessionType: 'Avaliação', status: 'scheduled', createdAt: stamp, updatedAt: stamp },
+] as unknown as Appointment[];
+const anamneses = [
+  { id: 'demo-an1', ownerId: 'demo', patientId: 'demo-p4', version: 'structured-v2', status: 'completed', currentStage: 16, completedStagesCount: 16, stages: {}, createdAt: stamp, updatedAt: stamp },
+] as unknown as Anamnesis[];
+const evolutions = [
+  { id: 'demo-ev1', ownerId: 'demo', patientId: 'demo-p1', type: 'evolution', title: 'Avanços na leitura de palavras', date: dateKey(0), content: 'Registro demonstrativo.', status: 'finalized', createdAt: stamp, updatedAt: stamp },
+] as unknown as Evolution[];
+const screenings: Screening[] = [];
+const missionLogs: MissionLog[] = [];
+
+export function DemoPreview() {
+  const noop = () => {};
+  return (
+    <div className="min-h-screen bg-[#F5F8F4] text-[#203B32] lg:flex">
+      <aside className="hidden w-[248px] shrink-0 border-r border-[#E2EBE2] bg-[#FCFEFC] lg:flex lg:flex-col">
+        <div className="flex h-20 items-center gap-3 border-b border-[#E5EDE2] px-5">
+          <SaluveLogo size="sm" />
+          <div><p className="font-display text-xl font-bold text-[#203A2C]">Saluve</p><p className="text-[10px] text-[#718272]">Psicopedagogia &amp; Play</p></div>
+        </div>
+        <nav className="flex-1 space-y-5 overflow-auto px-3 py-5">
+          <div><p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-widest text-[#718272]">Principal</p>
+            <p className="flex items-center gap-3 rounded-xl bg-[#2F8050] px-3 py-2.5 text-sm font-semibold text-white"><Home size={17}/> Início</p>
+            <p className="flex items-center gap-3 px-3 py-2.5 text-sm text-[#405A48]"><Users size={17}/> Pacientes</p>
+          </div>
+          <div><p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-widest text-[#718272]">Clínica &amp; ABA</p>
+            <p className="flex items-center gap-3 px-3 py-2.5 text-sm text-[#405A48]"><ClipboardList size={17}/> Anamnese</p>
+            <p className="flex items-center gap-3 px-3 py-2.5 text-sm text-[#405A48]"><Layers size={17}/> Avaliação psicopedagógica</p>
+            <p className="flex items-center gap-3 px-3 py-2.5 text-sm text-[#405A48]"><Target size={17}/> Intervenção</p>
+          </div>
+          <div><p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-widest text-[#718272]">Ambiente lúdico</p>
+            <p className="flex items-center gap-3 rounded-xl bg-[#FFF2E7] px-3 py-2.5 text-sm font-semibold text-[#B45309]"><Compass size={17}/> Saluve Play</p>
+          </div>
+          <div><p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-widest text-[#718272]">Rotina &amp; documentos</p>
+            <p className="flex items-center gap-3 px-3 py-2.5 text-sm text-[#405A48]"><FileText size={17}/> Evoluções e relatórios</p>
+            <p className="flex items-center gap-3 px-3 py-2.5 text-sm text-[#405A48]"><CalendarDays size={17}/> Agenda</p>
+            <p className="flex items-center gap-3 px-3 py-2.5 text-sm text-[#405A48]"><Wallet size={17}/> Financeiro</p>
+            <p className="flex items-center gap-3 px-3 py-2.5 text-sm text-[#405A48]"><BookOpen size={17}/> Biblioteca</p>
+          </div>
+        </nav>
+        <div className="m-3 rounded-2xl border border-[#E1EADF] bg-[#F2F7EF] p-3"><div className="flex items-center gap-2"><span className="grid h-9 w-9 place-items-center rounded-xl bg-[#DCEFE0] text-sm font-bold text-[#2F8050]">DE</span><div><p className="text-xs font-bold">Demonstração</p><p className="text-[10px] text-[#718272]">Dados fictícios</p></div></div></div>
+      </aside>
+      <div className="min-w-0 flex-1">
+        <header className="flex min-h-16 items-center justify-between border-b border-[#E2EBE2] bg-[#FCFEFC]/95 px-4 sm:px-7">
+          <div className="flex items-center gap-2"><span className="text-sm font-semibold text-[#56705D]">Saluve</span><span className="text-[#B5C6B5]">/</span><span className="text-sm font-bold text-[#203B32]">Início</span></div>
+          <div className="flex items-center gap-2 rounded-full border border-[#DCE9DC] bg-white px-3 py-1.5 text-xs font-semibold text-[#3D7650]"><ShieldCheck size={14}/> Prévia isolada</div>
+        </header>
+        <main className="mx-auto max-w-[1460px] p-4 pb-10 sm:p-6 lg:p-8">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#CDE4D0] bg-[#F0F8F0] px-4 py-3 text-xs text-[#356447]">
+            <span><strong>Modo demonstração:</strong> nomes, agenda e registros são fictícios. Nenhum dado real é consultado ou salvo.</span>
+            <span className="font-bold">Visualização do painel inicial</span>
+          </div>
+          <DashboardView userName="André (demonstração)" patients={patients} anamneses={anamneses} evaluations={evaluations} interventions={interventions} abaPrograms={abaPrograms} abaSessions={[]} pets={[]} missionLogs={missionLogs} screenings={screenings} evolutions={evolutions} appointments={appointments} onOpenProtectedPlay={noop} onNavigate={noop}/>
+        </main>
+      </div>
+    </div>
+  );
+}
