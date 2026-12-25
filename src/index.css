@@ -1767,3 +1767,75 @@
     border: 1px solid #d1d5db !important;
   }
 }
+
+
+/* Dashboard home: identidade visual creme e verde-sálvia da referência aprovada.
+   Escopo restrito à página inicial para preservar os demais módulos. */
+.dashboard-shell {
+  background: #f7f8f2 !important;
+  color: #30443f !important;
+}
+.dashboard-shell > aside > div,
+.dashboard-shell aside > div.h-full {
+  background: rgba(251, 250, 246, 0.97) !important;
+  color: #30443f !important;
+  border-color: #e3e8dc !important;
+  box-shadow: 4px 0 24px -16px rgba(71, 124, 99, 0.18) !important;
+}
+.dashboard-shell aside > div > div:first-child {
+  background: linear-gradient(110deg, #eef3e9, #fbfaf6) !important;
+  border-color: #e3e8dc !important;
+}
+.dashboard-shell aside nav p {
+  color: #819087 !important;
+}
+.dashboard-shell aside nav button[class*="bg-[#0B74B8]"] {
+  background: #477c63 !important;
+  color: #fff !important;
+  box-shadow: 0 3px 0 rgba(48, 68, 63, 0.12) !important;
+}
+.dashboard-shell aside nav button:not([class*="bg-[#EA580C]"]):not([class*="bg-[#0B74B8]"]) {
+  color: #52665c !important;
+}
+.dashboard-shell aside nav button:not([class*="bg-[#EA580C]"]):not([class*="bg-[#0B74B8]"]):hover {
+  background: #edf2e9 !important;
+  color: #30443f !important;
+}
+.dashboard-shell aside nav button[class*="bg-[#0B74B8]"] svg {
+  color: #fff !important;
+}
+.dashboard-shell aside > div > div:last-child {
+  background: #f0f3eb !important;
+  border-color: #e1e7dc !important;
+}
+.dashboard-shell aside > div > div:last-child p {
+  color: #30443f !important;
+}
+.dashboard-shell aside > div > div:last-child button {
+  border-color: #e1e7dc !important;
+  color: #52665c !important;
+}
+.dashboard-shell aside [class*="from-[#0B74B8]"] {
+  background-image: linear-gradient(to bottom right, #477c63, #83a58a) !important;
+}
+.dashboard-shell .relative.z-10 > header:not(:first-child),
+.dashboard-shell .relative.z-10 > header.sticky {
+  background: rgba(251, 250, 246, 0.92) !important;
+  border-color: #e3e8dc !important;
+}
+.dashboard-shell .relative.z-10 > header nav button,
+.dashboard-shell .relative.z-10 > header nav span,
+.dashboard-shell .relative.z-10 > header nav + div {
+  color: #52665c;
+}
+.dashboard-shell .relative.z-10 > header button[class*="bg-[#EAF4FC]"] {
+  background: #edf2e9 !important;
+  color: #477c63 !important;
+  border-color: #dce6d9 !important;
+}
+.dashboard-shell .relative.z-10 > header button[class*="bg-[#0B74B8]"] {
+  background: #477c63 !important;
+}
+.dashboard-shell .relative.z-10 > header button[class*="border-[#DCE8F2]"] {
+  border-color: #e1e7dc !important;
+}
