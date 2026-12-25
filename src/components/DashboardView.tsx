@@ -232,8 +232,8 @@ export function DashboardView({
           </section>
         </div>
 
-        <section className="relative isolate overflow-hidden rounded-[1.35rem] border border-[#B9DCC6] bg-[#D9F0DD] p-4 shadow-[0_4px_16px_rgba(45,67,90,.08)] sm:p-5">
-          <img src={saluveIslandMap} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover object-center" />
+        <section className="relative isolate overflow-hidden rounded-[1.35rem] border border-[#B9DCC6] bg-[#8ED8E8] p-4 shadow-[0_4px_16px_rgba(45,67,90,.08)] sm:p-5">
+          <img src={saluveIslandMap} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-contain object-center" />
           <div className="absolute inset-0 bg-gradient-to-b from-[#DFF5F3]/25 via-[#D5F0E0]/10 to-[#174D3C]/35" />
           <div className="relative z-10 flex items-start justify-between gap-2">
             <div>
