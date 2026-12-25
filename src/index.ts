@@ -15,6 +15,19 @@ export default {
   async fetch(request: CfRequest, env: Env): Promise<Response | CfResponse> {
     const url = new URL(request.url);
 
+    // Keep Firebase's OAuth helper endpoints on the Saluve origin.
+    // This avoids cross-site storage restrictions during Google sign-in.
+    if (
+      url.pathname.startsWith("/__/auth/") ||
+      url.pathname === "/__/firebase/init.json"
+    ) {
+      const firebaseUrl = new URL(request.url);
+      firebaseUrl.hostname = "quadratic-infinity-zskhn.firebaseapp.com";
+      firebaseUrl.protocol = "https:";
+      firebaseUrl.port = "";
+      return fetch(new Request(firebaseUrl.toString(), request));
+    }
+
     if (url.pathname === "/api/status") {
       return Response.json({
         status: "online",
