@@ -2056,7 +2056,7 @@
 
 /* SALUVE — identidade visual integrada (camada segura sobre os módulos existentes).
    Mantém componentes, rotas, formulários e dados; altera apenas apresentação. */
-.saluve-redesign:not(:has(.saluve-play-bg)) {
+.saluve-redesign:not(.saluve-play-bg) {
   background-color: #F8FAF5;
   background-image:
     radial-gradient(at 8% 2%, rgba(255, 207, 66, .16) 0, transparent 34%),
