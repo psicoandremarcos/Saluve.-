@@ -57,6 +57,8 @@ import {
 import { foxAudio } from '../lib/foxAudio';
 import { MissionRunner, type MissionResult } from './MissionRunner';
 import { ModuleHeader } from './ModuleHeader';
+import saluvePlayMeadow from '../assets/images/saluve_play_stage_meadow_1798154497007.jpg';
+import saluveIslandMap from '../assets/images/saluve_island_map_1797863941336.jpg';
 import {
   AnimatedMascot,
   MASCOT_RIGS,
@@ -594,7 +596,7 @@ export function SaluvePlayView({
         <div className="saluve-play-tile rounded-[2rem] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
           <div className="lg:col-span-5 relative overflow-hidden p-7 sm:p-8 flex flex-col items-center justify-center text-center border-b lg:border-b-0 lg:border-r border-[#E2EBF4]">
             <img
-              src="/src/assets/images/saluve_play_stage_meadow_1798154497007.jpg"
+              src={saluvePlayMeadow}
               alt="Clareira da Ilha Saluve Play"
               referrerPolicy="no-referrer"
               className="absolute inset-0 w-full h-full object-cover opacity-30"
@@ -1061,7 +1063,7 @@ export function SaluvePlayView({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <div className="lg:col-span-5 saluve-play-tile rounded-[2rem] relative overflow-hidden p-6 flex flex-col items-center justify-between text-center min-h-[300px]">
               <img
-                src="/src/assets/images/saluve_play_stage_meadow_1798154497007.jpg"
+                src={saluvePlayMeadow}
                 alt="Cenário vivo do mascote na Ilha Saluve"
                 referrerPolicy="no-referrer"
                 className="absolute inset-0 w-full h-full object-cover opacity-85"
@@ -1211,7 +1213,7 @@ export function SaluvePlayView({
           {/* Explorable Island Map */}
           <div className="relative rounded-[2rem] overflow-hidden border-2 border-white shadow-[0_8px_0_rgba(11,116,184,0.12),0_20px_40px_-20px_rgba(11,116,184,0.35)] bg-[#2D8BC9]">
             <img
-              src="/src/assets/images/saluve_island_map_1797863941336.jpg"
+              src={saluveIslandMap}
               alt="Mapa explorável da Ilha Saluve"
               referrerPolicy="no-referrer"
               className="w-full h-[360px] sm:h-[460px] object-cover select-none"
