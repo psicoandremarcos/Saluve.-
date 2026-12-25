@@ -2197,3 +2197,25 @@
     padding: 1.15rem;
   }
 }
+
+
+/* Compatibilidade do shell com a navegação verde atual do painel aprovado. */
+.dashboard-shell aside nav button[class*="bg-[#2F8050]"] {
+  background: #2f8050 !important;
+  color: #fff !important;
+  border-color: transparent !important;
+  box-shadow: 0 4px 12px rgba(47, 128, 80, .16) !important;
+}
+.dashboard-shell aside nav button[class*="bg-[#2F8050]"] svg {
+  color: #fff !important;
+}
+.dashboard-shell aside nav button:not([class*="bg-[#2F8050]"]):not([class*="bg-[#EA580C]"]) {
+  color: #405a48 !important;
+}
+.dashboard-shell aside nav button:not([class*="bg-[#2F8050]"]):not([class*="bg-[#EA580C]"]) svg {
+  color: #43845a !important;
+}
+.dashboard-shell aside nav button:not([class*="bg-[#2F8050]"]):not([class*="bg-[#EA580C]"]):hover {
+  background: #eff6ed !important;
+  color: #203b32 !important;
+}
