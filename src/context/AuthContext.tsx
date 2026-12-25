@@ -105,12 +105,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         if (!user) {
           setProfile(null);
-          if (returnedFromGoogleRedirect) {
-            setAuthError((current) =>
-              current ||
-              'O retorno do Google terminou, mas o Firebase não restaurou uma sessão autenticada. O problema está no fluxo OAuth/persistência, não na autorização do perfil.'
-            );
-          }
           setAuthReady(true);
           return;
         }
