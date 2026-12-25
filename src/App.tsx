@@ -522,13 +522,13 @@ function SaluveWorkspace() {
 
   return (
     <div
-      className={`min-h-screen relative flex text-[#152836] ${
+      className={`saluve-redesign min-h-screen relative flex text-[#152836] ${
         isPlayEnvironment ? 'saluve-play-bg' : activeModule === 'dashboard' ? 'saluve-bg dashboard-shell' : 'saluve-bg'
       } ${globalCalmMode ? 'mascot-calm-mode' : ''}`}
     >
       {/* Desktop Sidebar (hidden when Child Lock is active) */}
       {!isChildProtected && (
-        <aside className="hidden lg:block w-[248px] shrink-0 sticky top-0 h-screen no-print z-20">
+        <aside className="hidden lg:block w-[260px] shrink-0 sticky top-0 h-screen no-print z-20">
           {SidebarContent}
         </aside>
       )}
