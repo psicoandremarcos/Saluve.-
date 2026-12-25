@@ -1,3 +1,42 @@
+name: Publicar Saluve Web no Cloudflare
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saluve-cloudflare-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Instalar dependências
+        run: npm install
+
+      - name: Validar TypeScript
+        run: npm run lint
+
+      - name: Compilar aplicação web
+        run: npm run build
+
+      - name: Instalar Wrangler 4
+        run: npm install --no-save wrangler@4
+
       - name: Publicar Worker e arquivos web
         run: npx wrangler deploy
         env:
@@ -11,7 +50,7 @@
           const page = await fetch(base + '/', { cache: 'no-store' });
           if (!page.ok) throw new Error(`A página pública respondeu HTTP ${page.status}`);
           const html = await page.text();
-          const match = html.match(/<script[^>]+src="([^"]+\.js)"/);
+          const match = html.match(/<script[^>]+src="([^"]+\\.js)"/);
           if (!match) throw new Error('Não foi possível localizar o JavaScript principal no HTML público.');
           const assetUrl = new URL(match[1], base);
           const asset = await fetch(assetUrl, { cache: 'no-store' });
