@@ -2147,3 +2147,53 @@
     scroll-behavior: auto !important;
   }
 }
+
+
+/* Segunda etapa — padrão visual compartilhado por todos os módulos */
+.saluve-redesign .module-workspace {
+  color: #344D3C;
+}
+.saluve-redesign .saluve-module-header {
+  border: 1px solid rgba(211,226,205,.9);
+  box-shadow: 0 9px 28px -22px rgba(53,105,65,.32);
+}
+.saluve-redesign .saluve-module-header .saluve-dots { opacity: .12; }
+.saluve-redesign .module-workspace :is(form, article, [class*="bg-white"][class*="border"], [class*="bg-[#F8FAFC]"][class*="border"]) {
+  border-color: #E4EBDD;
+  border-radius: 1.15rem;
+  box-shadow: 0 6px 22px -19px rgba(47,91,57,.3);
+}
+.saluve-redesign .module-workspace :is(input, select, textarea) {
+  border-color: #DCE6D8;
+  border-radius: .8rem;
+  background-color: #FFFFFF;
+  color: #344D3C;
+}
+.saluve-redesign .module-workspace :is(input, select, textarea):focus {
+  outline: none;
+  border-color: #4B9663;
+  box-shadow: 0 0 0 3px rgba(75,150,99,.13);
+}
+.saluve-redesign .module-workspace :is(h1,h2,h3) {
+  color: #31563D;
+}
+.saluve-redesign .module-workspace :is(label, p, span) {
+  text-wrap: pretty;
+}
+.saluve-redesign .module-workspace button:focus-visible {
+  outline: 3px solid rgba(49,132,78,.32);
+  outline-offset: 2px;
+}
+.saluve-redesign .module-workspace :is(button[class*="bg-[#0F172A]"],button[class*="bg-[#152836]"]) {
+  background: #278454;
+  box-shadow: 0 3px 0 rgba(32,100,61,.13);
+}
+.saluve-redesign .module-workspace :is(button[class*="bg-[#0F172A]"],button[class*="bg-[#152836]"]):hover {
+  background: #206B43;
+}
+@media (max-width: 640px) {
+  .saluve-redesign .saluve-module-header {
+    border-radius: 1.25rem;
+    padding: 1.15rem;
+  }
+}
