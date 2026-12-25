@@ -85,6 +85,7 @@ export function DashboardView({
   screenings,
   evolutions,
   appointments,
+  financialEntries = [],
   onOpenProtectedPlay,
   onNavigate,
 }: DashboardProps) {
@@ -94,17 +95,18 @@ export function DashboardView({
     hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
 
   const activePatients = patients.filter((p) => p.status === 'active').length;
-  const openEvaluations = evaluations.filter((e) => e.status === 'in_progress').length;
-  const activeInterventions = interventions.filter((i) => i.status === 'active').length;
-  const pendingReports = evolutions.filter(
-    (e) => e.type === 'report' && e.status !== 'finalized'
-  ).length;
-  const avgInterventionProgress =
-    interventions.length > 0
-      ? Math.round(
-          interventions.reduce((acc, i) => acc + (i.progress || 0), 0) / interventions.length
-        )
-      : 0;
+  const completedAnamneses = anamneses.filter((a) => a.status === 'completed').length;
+  const abaTrials = abaSessions.reduce((sum, session) => sum + session.trialsTotal, 0);
+  const abaIndependent = abaSessions.reduce((sum, session) => sum + session.independentCount, 0);
+  const abaIndependence = abaTrials > 0 ? Math.round((abaIndependent / abaTrials) * 100) : 0;
+  const receivedTotal = financialEntries
+    .filter((entry) => entry.type === 'income' && entry.status === 'paid')
+    .reduce((sum, entry) => sum + entry.amount, 0);
+  const receivedLabel = new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    maximumFractionDigits: 0,
+  }).format(receivedTotal);
 
   const todayStr = new Date().toISOString().slice(0, 10);
   const upcomingAppointments = appointments
@@ -238,16 +240,16 @@ export function DashboardView({
             <div className="pointer-events-none absolute -right-5 -bottom-6 w-24 h-24 rounded-full bg-white/15" />
             <div className="flex items-center justify-between">
               <span className="w-10 h-10 rounded-2xl bg-white/22 flex items-center justify-center">
-                <Target className="w-5 h-5" />
+                <ClipboardList className="w-5 h-5" />
               </span>
               <ArrowUpRight className="w-4 h-4 opacity-75 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
             </div>
             <p className="font-display text-3xl sm:text-4xl font-bold tabular-nums mt-4">
-              {activeInterventions}
+              {anamneses.length}
             </p>
-            <p className="text-xs font-semibold text-white/90 mt-0.5">Planos ativos</p>
+            <p className="text-xs font-semibold text-white/90 mt-0.5">Anamneses (16 etapas)</p>
             <p className="text-[11px] text-white/80 tabular-nums">
-              Média: {avgInterventionProgress}% progresso
+              {completedAnamneses} concluída(s)
             </p>
           </button>
 
@@ -258,16 +260,16 @@ export function DashboardView({
             <div className="pointer-events-none absolute -right-5 -bottom-6 w-24 h-24 rounded-full bg-white/30" />
             <div className="flex items-center justify-between">
               <span className="w-10 h-10 rounded-2xl bg-white/40 flex items-center justify-center">
-                <Layers className="w-5 h-5" />
+                <TrendingUp className="w-5 h-5" />
               </span>
               <ArrowUpRight className="w-4 h-4 opacity-70 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
             </div>
             <p className="font-display text-3xl sm:text-4xl font-bold tabular-nums mt-4">
-              {openEvaluations}
+              {abaIndependence}%
             </p>
-            <p className="text-xs font-bold mt-0.5">Avaliações abertas</p>
+            <p className="text-xs font-bold mt-0.5">Independência ABA</p>
             <p className="text-[11px] text-[#152836]/75 tabular-nums">
-              {evaluations.length} registrada(s)
+              {abaIndependent}/{abaTrials} tentativas independentes
             </p>
           </button>
 
@@ -278,16 +280,16 @@ export function DashboardView({
             <div className="pointer-events-none absolute -right-5 -bottom-6 w-24 h-24 rounded-full bg-white/18" />
             <div className="flex items-center justify-between">
               <span className="w-10 h-10 rounded-2xl bg-white/22 flex items-center justify-center">
-                <FileCheck2 className="w-5 h-5" />
+                <Wallet className="w-5 h-5" />
               </span>
               <ArrowUpRight className="w-4 h-4 opacity-75 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
             </div>
             <p className="font-display text-3xl sm:text-4xl font-bold tabular-nums mt-4">
-              {pendingReports}
+              {receivedLabel}
             </p>
-            <p className="text-xs font-semibold text-white/95 mt-0.5">Pareceres pendentes</p>
+            <p className="text-xs font-semibold text-white/95 mt-0.5">Recebido</p>
             <p className="text-[11px] text-white/80 tabular-nums">
-              {abaSessions.length} sessões ABA
+              Entradas pagas no financeiro
             </p>
           </button>
         </div>
