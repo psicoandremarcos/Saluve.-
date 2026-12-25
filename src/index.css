@@ -1746,6 +1746,7 @@ body { background: var(--workspace-bg); }
 /* Dashboard: restrained metric cards with clear hierarchy instead of four competing gradients. */
 .dashboard-view .dashboard-kpi {
   background:#fff !important;
+  background-image:none !important;
   color:#183543 !important;
   border:1px solid #e5ecef;
   border-radius:18px !important;
@@ -1792,4 +1793,33 @@ body { background: var(--workspace-bg); }
 @media (max-width: 1023px) {
   .auth-login-visual { min-height:300px !important; }
   .workspace-main:not(.workspace-main--play) .module-header { padding:20px !important; }
+}
+
+/* Shared form and data presentation across the professional modules. */
+.workspace-main:not(.workspace-main--play) label {
+  color:#526773;
+  font-size:12px;
+  font-weight:650;
+}
+.workspace-main:not(.workspace-main--play) table {
+  border-collapse:separate;
+  border-spacing:0;
+}
+.workspace-main:not(.workspace-main--play) thead th {
+  color:#788892;
+  background:#f7f9fa;
+  font-size:10px;
+  font-weight:750;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+.workspace-main:not(.workspace-main--play) tbody tr:hover {
+  background:#f8fbfb;
+}
+.workspace-main:not(.workspace-main--play) hr {
+  border-color:#e8edef;
+}
+.workspace-main:not(.workspace-main--play) :focus-visible {
+  outline:2px solid rgba(23,107,120,.55);
+  outline-offset:2px;
 }
