@@ -6,7 +6,7 @@ import {
 import {
   CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis
 } from 'recharts';
-import saluvePlayMeadow from '../assets/images/saluve_play_stage_meadow_1798154497007.jpg';
+import saluveIslandMap from '../assets/images/saluve_island_map_1797863941336.jpg';
 import type {
   AbaProgram, AbaSession, Anamnesis, Appointment, Evaluation, Evolution,
   FinancialEntry, Intervention, MissionLog, NavModule, Patient, SaluvePet, Screening
@@ -233,8 +233,8 @@ export function DashboardView({
         </div>
 
         <section className="relative isolate overflow-hidden rounded-[1.35rem] border border-[#B9DCC6] bg-[#D9F0DD] p-4 shadow-[0_4px_16px_rgba(45,67,90,.08)] sm:p-5">
-          <img src={saluvePlayMeadow} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover object-center" />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#DFF5F3]/80 via-[#D5F0E0]/35 to-[#174D3C]/45" />
+          <img src={saluveIslandMap} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover object-center" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#DFF5F3]/25 via-[#D5F0E0]/10 to-[#174D3C]/35" />
           <div className="relative z-10 flex items-start justify-between gap-2">
             <div>
               <h2 className="flex items-center gap-2 font-display text-2xl font-bold text-[#173C54]"><Gamepad2 className="h-6 w-6" /> Saluve Play</h2>
