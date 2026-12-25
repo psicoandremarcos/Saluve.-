@@ -394,9 +394,9 @@ function SaluveWorkspace() {
   }, [appointments, evaluations, evolutions, patients]);
 
   const SidebarContent = (
-    <div className="h-full flex flex-col bg-white/92 backdrop-blur-xl text-[#152836] border-r border-[#D4E4F0] shadow-[4px_0_24px_-16px_rgba(11,116,184,0.22)]">
+    <div className="h-full flex flex-col bg-[#FCFEFC] text-[#203B32] border-r border-[#E2EBE2] shadow-[4px_0_24px_-16px_rgba(49,91,53,0.12)]">
       {/* Brand Header */}
-      <div className="px-4 h-16 bg-gradient-to-r from-[#EAF5FD] to-white border-b border-[#DFECF5] flex items-center justify-between gap-2 shrink-0">
+      <div className="px-4 h-16 bg-gradient-to-r from-[#F0F7EF] to-[#FCFEFC] border-b border-[#E5EDE2] flex items-center justify-between gap-2 shrink-0">
         <button
           type="button"
           onClick={() => handleNavigate('dashboard')}
@@ -410,7 +410,7 @@ function SaluveWorkspace() {
             <span className="block font-display text-[1.1rem] font-bold tracking-tight text-[#152836] leading-none">
               Saluve
             </span>
-            <span className="block text-[10px] font-medium text-[#6B8294] mt-1 leading-none">
+            <span className="block text-[10px] font-medium text-[#718272] mt-1 leading-none">
               Psicopedagogia &amp; Play
             </span>
           </span>
@@ -432,7 +432,7 @@ function SaluveWorkspace() {
           if (items.length === 0) return null;
           return (
             <div key={grp.key} className="space-y-0.5">
-              <p className="px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-[#6B8294] pb-1">
+              <p className="px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-[#718272] pb-1">
                 {grp.label}
               </p>
               {items.map((item) => {
@@ -448,10 +448,10 @@ function SaluveWorkspace() {
                       active
                         ? isPlayItem
                           ? 'bg-[#EA580C] text-white font-semibold shadow-[0_3px_0_rgba(21,40,54,0.14)] -translate-y-[1px]'
-                          : 'bg-[#0B74B8] text-white font-semibold shadow-[0_3px_0_rgba(21,40,54,0.14)] -translate-y-[1px]'
+                          : 'bg-[#2F8050] text-white font-semibold shadow-[0_3px_0_rgba(32,59,50,0.12)] -translate-y-[1px]'
                         : isPlayItem
                           ? 'bg-[#FFF2E7] text-[#B45309] hover:bg-[#FFE8D5] border border-[#F3D2B7]'
-                          : 'text-[#31485A] hover:bg-[#EDF5FC] hover:text-[#152836]'
+                          : 'text-[#405A48] hover:bg-[#EFF6ED] hover:text-[#203B32]'
                     }`}
                   >
                     {active && !isPlayItem && (
@@ -482,7 +482,7 @@ function SaluveWorkspace() {
       </nav>
 
       {/* Profile Footer */}
-      <div className="p-3.5 m-3 mt-1 rounded-2xl bg-[#F2F7FC] border border-[#DCE8F2] space-y-2.5">
+      <div className="p-3.5 m-3 mt-1 rounded-2xl bg-[#F2F7EF] border border-[#E1EADF] space-y-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0B74B8] to-[#1F8A5B] text-white font-display font-bold text-xs flex items-center justify-center shrink-0 shadow-sm">
             {initials || 'PR'}
@@ -528,7 +528,7 @@ function SaluveWorkspace() {
     >
       {/* Desktop Sidebar (hidden when Child Lock is active) */}
       {!isChildProtected && (
-        <aside className="hidden lg:block w-[260px] shrink-0 sticky top-0 h-screen no-print z-20">
+        <aside className="hidden lg:block w-[248px] shrink-0 sticky top-0 h-screen no-print z-20">
           {SidebarContent}
         </aside>
       )}
@@ -590,7 +590,7 @@ function SaluveWorkspace() {
             </div>
           </header>
         ) : (
-          <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 lg:px-8 bg-white/82 backdrop-blur-xl border-b border-[#DCE8F2] flex items-center justify-between gap-3 no-print">
+          <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 lg:px-8 bg-[#FCFEFC]/95 backdrop-blur-xl border-b border-[#E2EBE2] flex items-center justify-between gap-3 no-print">
             {/* Left: Menu + Crisp Breadcrumb + Focused Patient */}
             <div className="flex items-center gap-3 min-w-0">
               <button
@@ -601,21 +601,21 @@ function SaluveWorkspace() {
               >
                 <Menu className="w-4 h-4" />
               </button>
-              <nav aria-label="Localização atual" className="flex items-center gap-2 min-w-0 text-sm">
-                <button
-                  type="button"
-                  onClick={() => handleNavigate('dashboard')}
-                  className="font-heading font-semibold text-[#6B8294] hover:text-[#0B74B8] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Saluve
-                </button>
-                <span className="text-[#B7CAD9]" aria-hidden="true">
-                  /
-                </span>
-                <span className="font-heading font-bold text-[#152836] truncate">
-                  {activeNavDef.label}
-                </span>
-              </nav>
+              {activeModule !== 'dashboard' && (
+                <nav aria-label="Localização atual" className="flex items-center gap-2 min-w-0 text-sm">
+                  <button
+                    type="button"
+                    onClick={() => handleNavigate('dashboard')}
+                    className="font-heading font-semibold text-[#718272] hover:text-[#2F8050] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Saluve
+                  </button>
+                  <span className="text-[#C5D5C3]" aria-hidden="true">/</span>
+                  <span className="font-heading font-bold text-[#203B32] truncate">
+                    {activeNavDef.label}
+                  </span>
+                </nav>
+              )}
               {focusedPatient && activeModule !== 'dashboard' && (
                 <div className="hidden md:inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-lg bg-[#EAF5FD] border border-[#DCE8F2] text-xs font-medium text-[#152836]">
                   <span className="text-[#6B8294]">Paciente:</span>
@@ -828,7 +828,7 @@ function SaluveWorkspace() {
         )}
 
         <main
-          className={`flex-1 w-full max-w-[1380px] mx-auto px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-7 ${
+          className={`flex-1 w-full max-w-[1460px] mx-auto px-4 py-5 sm:px-6 sm:py-6 lg:px-7 lg:py-6 ${
             isChildProtected ? 'pb-8' : 'pb-nav-safe'
           }`}
         >
