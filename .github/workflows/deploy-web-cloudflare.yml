@@ -1,44 +1,24 @@
-name: Publicar Saluve Web no Cloudflare
-
-on:
-  push:
-    branches:
-      - main
-  workflow_dispatch:
-
-permissions:
-  contents: read
-
-concurrency:
-  group: saluve-cloudflare-production
-  cancel-in-progress: true
-
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Baixar código
-        uses: actions/checkout@v4
-
-      - name: Configurar Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-
-      - name: Instalar dependências
-        run: npm install
-
-      - name: Validar TypeScript
-        run: npm run lint
-
-      - name: Compilar aplicação web
-        run: npm run build
-
-      - name: Instalar Wrangler 4
-        run: npm install --no-save wrangler@4
-
       - name: Publicar Worker e arquivos web
         run: npx wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Verificar versão realmente servida pelo Worker
+        run: |
+          node --input-type=module <<'NODE'
+          const base = 'https://saluve.andremarcos-am11.workers.dev';
+          const page = await fetch(base + '/', { cache: 'no-store' });
+          if (!page.ok) throw new Error(`A página pública respondeu HTTP ${page.status}`);
+          const html = await page.text();
+          const match = html.match(/<script[^>]+src="([^"]+\.js)"/);
+          if (!match) throw new Error('Não foi possível localizar o JavaScript principal no HTML público.');
+          const assetUrl = new URL(match[1], base);
+          const asset = await fetch(assetUrl, { cache: 'no-store' });
+          if (!asset.ok) throw new Error(`O JavaScript público respondeu HTTP ${asset.status}`);
+          const js = await asset.text();
+          if (!js.includes('2026-12-25-approved-layout-v2') || !js.includes('Aprender também é uma forma de cuidar!')) {
+            throw new Error('O Worker ainda não está servindo o painel aprovado.');
+          }
+          console.log('OK: Worker serve o HTML e o painel aprovado.', assetUrl.toString());
+          NODE
