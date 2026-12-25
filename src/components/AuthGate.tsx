@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { PET_SPECIES_LIST } from '../lib/missionsCatalog';
+import saluveLoginWorld from '../assets/images/saluve_login_world_1798155286463.jpg';
 import { SaluveLogo } from './SaluveLogo';
 
 export function AuthGate({ children }: { children: React.ReactNode }) {
@@ -65,7 +66,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           {/* Illustrated Left World */}
           <div className="lg:col-span-7 relative min-h-[360px] lg:min-h-[620px] bg-[#0B2740] overflow-hidden flex flex-col justify-between p-6 sm:p-9 lg:p-10">
             <img
-              src="/src/assets/images/saluve_login_world_1798155286463.jpg"
+              src={saluveLoginWorld}
               alt="Mundo ilustrado Saluve e ilha educativa Saluve Play"
               referrerPolicy="no-referrer"
               className="absolute inset-0 w-full h-full object-cover object-center"
