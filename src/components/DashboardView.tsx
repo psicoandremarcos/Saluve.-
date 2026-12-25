@@ -3,7 +3,7 @@ import {
   FileText, Plus, Sparkles, Target, TrendingUp, Users
 } from 'lucide-react';
 import {
-  Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis
+  Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis
 } from 'recharts';
 import type {
   AbaProgram, AbaSession, Anamnesis, Appointment, Evaluation, Evolution,
@@ -325,7 +325,7 @@ export function DashboardView({
                 <YAxis allowDecimals={false} tick={{ fill: '#9AABB4', fontSize: 10 }} axisLine={false} tickLine={false} />
                 <Tooltip cursor={{ fill: '#F3F8FA' }} contentStyle={{ border: '1px solid #DCE7EC', borderRadius: 12, fontSize: 11 }} />
                 <Bar dataKey="total" radius={[7, 7, 0, 0]} barSize={27}>
-                  {chartData.map(entry => <cell key={entry.name} fill={entry.fill} />)}
+                  {chartData.map(entry => <Cell key={entry.name} fill={entry.fill} />)}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
