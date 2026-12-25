@@ -92,8 +92,8 @@ const NAV_ITEMS: NavItemDef[] = [
   { id: 'evaluations', label: 'Avaliação psicopedagógica', shortLabel: 'Avaliação', icon: Layers, group: 'clinical' },
   { id: 'interventions', label: 'Intervenção', icon: Target, group: 'clinical' },
   { id: 'aba', label: 'Módulo ABA', shortLabel: 'ABA', icon: TrendingUp, group: 'clinical' },
-  { id: 'screenings', label: 'Rastreamento', icon: Activity, group: 'clinical' },
   { id: 'saluve_play', label: 'Saluve Play', shortLabel: 'Play', icon: Compass, group: 'play' },
+  { id: 'screenings', label: 'Rastreamento', icon: Activity, group: 'clinical' },
   { id: 'evolutions', label: 'Evolução e relatórios', shortLabel: 'Evoluções', icon: FileText, group: 'ops' },
   { id: 'reports_generator', label: 'Pareceres', icon: FileCheck2, group: 'ops' },
   { id: 'schedule', label: 'Agenda', icon: Calendar, group: 'ops' },
@@ -111,8 +111,8 @@ const ADMIN_ITEM: NavItemDef = {
 
 const GROUP_META: { key: NavItemDef['group']; label: string }[] = [
   { key: 'main', label: 'Principal' },
-  { key: 'play', label: 'Ambiente Lúdico' },
   { key: 'clinical', label: 'Clínica & ABA' },
+  { key: 'play', label: 'Ambiente Lúdico' },
   { key: 'ops', label: 'Rotina & Documentos' },
   { key: 'admin', label: 'Conta & Sistema' },
 ];
