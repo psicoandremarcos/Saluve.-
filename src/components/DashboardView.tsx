@@ -1,5 +1,5 @@
 import {
-  Activity, ArrowRight, BookOpen, CalendarDays, ClipboardList, Compass,
+  Activity, ArrowRight, BookOpen, ClipboardList, Compass,
   FileText, Plus, Sparkles, Target, TrendingUp, Users, Wallet
 } from 'lucide-react';
 import {
@@ -178,7 +178,7 @@ export function DashboardView({
               </div>
               <div className="min-w-0 border-l border-[#DCE6E1] pl-4">
                 <p className="truncate text-sm font-semibold text-[#3D5554]">{a.patientName || 'Atendimento'}</p>
-                <p className="mt-1 text-xs text-[#899692]">{a.title || a.type || 'Sessão agendada'}</p>
+                <p className="mt-1 text-xs text-[#899692]">{a.sessionType || 'Sessão agendada'}</p>
               </div>
             </div>)}
           </div> : <p className="border-l-2 border-[#DCE6E1] py-3 pl-4 text-sm text-[#879492]">Nenhum atendimento futuro registrado.</p>}
