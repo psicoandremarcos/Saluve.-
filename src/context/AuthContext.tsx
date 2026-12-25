@@ -1,9 +1,11 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import {
+  browserLocalPersistence,
   getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
   signInWithRedirect,
+  setPersistence,
   signOut as firebaseSignOut,
   type User,
 } from 'firebase/auth';
@@ -59,6 +61,9 @@ function getLoginErrorMessage(error: unknown): string {
       return 'Falha de conexão com o serviço de autenticação do Google. Verifique a internet e tente novamente.';
     case 'auth/invalid-api-key':
       return 'A chave de configuração do Firebase foi recusada. Verifique a configuração do projeto.';
+    case 'auth/web-storage-unsupported':
+    case 'auth/operation-not-supported-in-this-environment':
+      return 'Este navegador não está permitindo salvar a sessão do Google. Abra o Saluve diretamente no Chrome, fora de uma janela interna de outro aplicativo.';
     default:
       return code
         ? `Falha no login (${code}). Verifique a configuração do Google/Firebase para este endereço.`
@@ -176,6 +181,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         /Android|iPhone|iPad|iPod/i.test(window.navigator.userAgent);
 
       if (isMobileBrowser) {
+        // Explicitly persist the Firebase session before leaving for Google.
+        // Some Android browsers/webviews do not reliably retain the default
+        // persistence across an OAuth redirect unless it is set first.
+        await setPersistence(auth, browserLocalPersistence);
         await signInWithRedirect(auth, googleProvider);
       } else {
         await signInWithPopup(auth, googleProvider);
