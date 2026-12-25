@@ -50,7 +50,7 @@ function localDateKey(date: Date) {
 export function DashboardView({
   userName, patients, anamneses, evaluations, interventions, abaPrograms,
   abaSessions = [], pets = [], missionLogs, screenings, evolutions,
-  appointments, financialEntries = [], onOpenProtectedPlay, onNavigate
+  appointments, onOpenProtectedPlay, onNavigate
 }: DashboardProps) {
   const firstName = userName.trim().split(/\\s+/)[0] || 'Profissional';
   const now = new Date();
