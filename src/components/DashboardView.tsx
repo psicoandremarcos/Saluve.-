@@ -84,6 +84,9 @@ export function DashboardView({
   screenings,
   evolutions,
   appointments,
+  financialEntries = [],
+  libraryItems = [],
+  onOpenProtectedPlay,
   onNavigate,
 }: DashboardProps) {
   const firstName = userName.split(' ')[0] || 'Profissional';
