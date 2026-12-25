@@ -28,7 +28,6 @@ export default {
       const proxyInit: RequestInit = {
         method: request.method,
         headers: request.headers,
-        redirect: request.redirect,
       };
       if (request.method !== "GET" && request.method !== "HEAD") {
         proxyInit.body = await request.arrayBuffer();
