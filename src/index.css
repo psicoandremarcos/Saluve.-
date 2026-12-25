@@ -2020,3 +2020,45 @@ body { background: var(--workspace-bg); }
   .module-workspace--admin .overflow-x-auto { margin-left:-4px; margin-right:-4px; }
   .module-workspace--admin table { font-size:12px; }
 }
+
+
+/* Mobile navigation: compact bottom dock and stable full-menu drawer. */
+.workspace-mobile-dock {
+  min-height:68px;
+  padding-top:7px !important;
+  padding-bottom:max(7px,env(safe-area-inset-bottom)) !important;
+  background:rgba(255,255,255,.96) !important;
+  border-color:#e3eaed !important;
+  box-shadow:0 -12px 30px -24px rgba(23,43,58,.30) !important;
+}
+.workspace-mobile-dock > div { min-height:52px; }
+.workspace-mobile-dock button:not(.workspace-mobile-dock-play) {
+  min-height:48px;
+  color:#74838b;
+}
+.workspace-mobile-dock button:not(.workspace-mobile-dock-play):active {
+  background:#f0f5f5;
+}
+.workspace-mobile-dock-play span:first-child {
+  width:48px;
+  height:48px;
+  border-radius:16px !important;
+  border-color:#fff !important;
+  box-shadow:0 7px 18px -9px rgba(23,107,120,.55) !important;
+}
+.workspace-mobile-dock-play span:last-child {
+  color:#176b78 !important;
+  font-weight:800;
+}
+.workspace-mobile-drawer {
+  filter:drop-shadow(18px 0 34px rgba(19,42,54,.14));
+}
+.workspace-mobile-drawer .workspace-sidebar {
+  border-radius:0 18px 18px 0;
+  overflow:hidden;
+}
+@media (max-width:380px) {
+  .workspace-mobile-dock > div { max-width:100%; }
+  .workspace-mobile-dock button span:last-child { font-size:9px; }
+  .workspace-mobile-dock-play span:first-child { width:44px;height:44px; }
+}
