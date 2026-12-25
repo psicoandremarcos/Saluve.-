@@ -123,7 +123,7 @@ export function AdminPanel({
   const visibleUsers = filter === 'all' ? users : users.filter((u) => u.status === filter);
 
   return (
-    <div className="space-y-6 animate-soft-pop">
+    <div className="module-workspace module-workspace--admin space-y-6 animate-soft-pop">
       <ModuleHeader
         theme="navy"
         icon={Shield}
