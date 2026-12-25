@@ -1,11 +1,8 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import {
-  browserLocalPersistence,
   getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
-  signInWithRedirect,
-  setPersistence,
   signOut as firebaseSignOut,
   type User,
 } from 'firebase/auth';
@@ -41,8 +38,6 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-const GOOGLE_REDIRECT_PENDING_KEY = 'saluve_google_redirect_pending';
-
 function getLoginErrorMessage(error: unknown): string {
   const code =
     typeof error === 'object' && error !== null && 'code' in error
@@ -91,35 +86,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     testConnection();
 
-    // Resolve Google's redirect callback BEFORE observing auth state.
-    // This prevents the initial signed-out event from sending mobile users
-    // back to the login screen while Firebase is still restoring the session.
+    // Recover any redirect flow started by an older app version, then observe
+    // the authenticated user. New sign-ins use a popup to avoid storage-partitioned
+    // redirect failures on mobile browsers.
     const initializeAuth = async () => {
-      let returnedFromGoogleRedirect = false;
       try {
-        returnedFromGoogleRedirect =
-          window.sessionStorage.getItem(GOOGLE_REDIRECT_PENDING_KEY) === '1';
-      } catch {
-        // Storage may be unavailable in embedded browsers; continue auth restoration.
-      }
-
-      try {
-        const redirectResult = await getRedirectResult(auth);
-        if (returnedFromGoogleRedirect && !redirectResult && !auth.currentUser && !cancelled) {
-          setAuthError(
-            'O Google devolveu o navegador ao Saluve, mas o Firebase não recebeu uma credencial de login. Isso indica falha no retorno OAuth (domínio/handler do Firebase), antes da leitura do seu perfil.'
-          );
-        }
+        await getRedirectResult(auth);
       } catch (error) {
         const message = getLoginErrorMessage(error);
         if (!cancelled && message) setAuthError(message);
-      } finally {
-        try {
-          window.sessionStorage.removeItem(GOOGLE_REDIRECT_PENDING_KEY);
-        } catch {
-          // Ignore unavailable session storage.
-        }
       }
+
 
       if (cancelled) return;
 
@@ -209,30 +186,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signInWithGoogle = useCallback(async () => {
     setAuthError(null);
     try {
-      const isMobileBrowser =
-        typeof window !== 'undefined' &&
-        /Android|iPhone|iPad|iPod/i.test(window.navigator.userAgent);
-
-      if (isMobileBrowser) {
-        // Explicitly persist the Firebase session before leaving for Google.
-        // Some Android browsers/webviews do not reliably retain the default
-        // persistence across an OAuth redirect unless it is set first.
-        await setPersistence(auth, browserLocalPersistence);
-        try {
-          window.sessionStorage.setItem(GOOGLE_REDIRECT_PENDING_KEY, '1');
-        } catch {
-          throw new Error('O navegador bloqueou o armazenamento temporário necessário para concluir o retorno do Google.');
-        }
-        await signInWithRedirect(auth, googleProvider);
-      } else {
-        await signInWithPopup(auth, googleProvider);
-      }
+      // Popup sign-in is the Firebase-recommended alternative when redirect
+      // sign-in is affected by browsers that partition or block session storage.
+      await signInWithPopup(auth, googleProvider);
     } catch (err) {
-      try {
-        window.sessionStorage.removeItem(GOOGLE_REDIRECT_PENDING_KEY);
-      } catch {
-        // Ignore unavailable session storage.
-      }
       const message = getLoginErrorMessage(err);
       if (message) setAuthError(message);
     }
