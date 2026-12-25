@@ -1720,3 +1720,76 @@ body { background: var(--workspace-bg); }
 @media (prefers-reduced-motion: reduce) {
   .workspace-nav-item, .workspace-main button { transition: none !important; }
 }
+
+
+/* Module headers: editorial, calm and consistent in the professional workspace. */
+.workspace-main:not(.workspace-main--play) .module-header {
+  background: linear-gradient(115deg,#ffffff 0%,#f7fafb 100%) !important;
+  color: #172f3d !important;
+  border: 1px solid #e5ecef;
+  border-radius: 20px !important;
+  padding: 26px 28px !important;
+  box-shadow: 0 14px 34px -28px rgba(23,43,58,.28) !important;
+}
+.workspace-main:not(.workspace-main--play) .module-header > div[aria-hidden="true"] { opacity: 0 !important; }
+.workspace-main:not(.workspace-main--play) .module-header .saluve-dots { display:none; }
+.workspace-main:not(.workspace-main--play) .module-header h1 { color:#172f3d !important; font-size: clamp(1.55rem,2.2vw,2rem) !important; }
+.workspace-main:not(.workspace-main--play) .module-header p { color:#687985 !important; }
+.workspace-main:not(.workspace-main--play) .module-header > div.relative > div:first-child > div:first-child {
+  background:#e9f2f3 !important;
+  color:#176b78 !important;
+  border:1px solid #d9e8e9 !important;
+  border-radius:14px !important;
+}
+.workspace-main:not(.workspace-main--play) .module-header [class*="border-t"] { border-color:#e6ecef !important; }
+
+/* Dashboard: restrained metric cards with clear hierarchy instead of four competing gradients. */
+.dashboard-view .dashboard-kpi {
+  background:#fff !important;
+  color:#183543 !important;
+  border:1px solid #e5ecef;
+  border-radius:18px !important;
+  box-shadow:0 12px 30px -24px rgba(23,43,58,.30) !important;
+  min-height:166px;
+}
+.dashboard-view .dashboard-kpi > div:first-child > span {
+  background:#eaf3f4 !important;
+  color:#176b78 !important;
+}
+.dashboard-view .dashboard-kpi > div:first-child > svg { color:#8b9aa3 !important; opacity:1 !important; }
+.dashboard-view .dashboard-kpi p { color:#6a7b86 !important; }
+.dashboard-view .dashboard-kpi p.font-display {
+  color:#173543 !important;
+  font-size:2.15rem !important;
+  line-height:1.05 !important;
+}
+.dashboard-view .dashboard-kpi > div[aria-hidden="true"] { opacity:0 !important; }
+.dashboard-view .dashboard-kpi:hover {
+  border-color:#cbdcde;
+  box-shadow:0 18px 36px -24px rgba(23,107,120,.28) !important;
+}
+.dashboard-view section:first-child h1 { letter-spacing:-.04em; }
+.dashboard-view section:first-child > div:first-child > div > p:first-child {
+  color:#71818b !important;
+  font-size:11px;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+.dashboard-view section:first-child button {
+  border-radius:11px !important;
+  box-shadow:none !important;
+}
+
+/* Authentication entry: quieter premium welcome, keeping the existing Google flow intact. */
+.auth-login-card {
+  border:1px solid #e4eaed !important;
+  border-radius:24px !important;
+  box-shadow:0 28px 80px -48px rgba(23,43,58,.34) !important;
+}
+.auth-login-visual { min-height:560px !important; }
+.auth-login-panel { background:#fff !important; }
+.auth-login-panel h1 { letter-spacing:-.04em; }
+@media (max-width: 1023px) {
+  .auth-login-visual { min-height:300px !important; }
+  .workspace-main:not(.workspace-main--play) .module-header { padding:20px !important; }
+}
