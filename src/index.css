@@ -2052,3 +2052,98 @@
     background: #fbfaf6 !important;
   }
 }
+
+
+/* SALUVE — identidade visual integrada (camada segura sobre os módulos existentes).
+   Mantém componentes, rotas, formulários e dados; altera apenas apresentação. */
+.saluve-redesign:not(:has(.saluve-play-bg)) {
+  background-color: #F8FAF5;
+  background-image:
+    radial-gradient(at 8% 2%, rgba(255, 207, 66, .16) 0, transparent 34%),
+    radial-gradient(at 92% 8%, rgba(53, 155, 99, .12) 0, transparent 36%),
+    radial-gradient(at 92% 92%, rgba(47, 139, 193, .10) 0, transparent 38%),
+    radial-gradient(at 5% 90%, rgba(235, 130, 61, .09) 0, transparent 34%);
+}
+.saluve-redesign > aside > div,
+.saluve-redesign aside > div {
+  background: rgba(255,255,255,.96);
+  border-color: #E4EBDD;
+  box-shadow: 5px 0 28px -22px rgba(42,94,60,.28);
+}
+.saluve-redesign aside > div > div:first-child {
+  background: linear-gradient(115deg,#FFF7D9 0%,#F0F8E9 58%,#EFF7FC 100%);
+  border-color: #E7EBD9;
+}
+.saluve-redesign aside nav p {
+  color: #8B9A82;
+  letter-spacing: .14em;
+}
+.saluve-redesign aside nav button[class*="bg-[#0B74B8]"] {
+  background: #278454;
+  box-shadow: 0 3px 0 rgba(32,100,61,.13);
+}
+.saluve-redesign aside nav button:not([class*="bg-[#EA580C"]):not([class*="bg-[#0B74B8]"]):hover {
+  background: #F0F6EA;
+  color: #315D40;
+}
+.saluve-redesign aside nav button svg { color: #43865A; }
+.saluve-redesign aside nav button[class*="bg-[#EA580C]"] svg { color: white; }
+.saluve-redesign aside nav button[class*="bg-[#EA580C]"] {
+  background: #E97832;
+  border-color: #F4D2B9;
+}
+.saluve-redesign aside > div > div:last-child {
+  background: #F4F7EF;
+  border-color: #E4EBDD;
+}
+.saluve-redesign header.sticky:not(:has(.saluve-play-bg)) {
+  background: rgba(255,255,255,.9);
+  border-color: #E4EBDD;
+  box-shadow: 0 4px 20px -18px rgba(43,92,57,.28);
+}
+.saluve-redesign main { max-width: 1460px; }
+.saluve-redesign .saluve-input:focus,
+.saluve-redesign input:focus-visible,
+.saluve-redesign textarea:focus-visible,
+.saluve-redesign select:focus-visible {
+  border-color: #398B5C;
+  box-shadow: 0 0 0 3px rgba(57,139,92,.14);
+}
+.saluve-redesign .saluve-card,
+.saluve-redesign .saluve-card-clinical,
+.saluve-redesign .saluve-card-blue,
+.saluve-redesign .saluve-card-green,
+.saluve-redesign .saluve-card-amber,
+.saluve-redesign .saluve-card-orange,
+.saluve-redesign .saluve-card-teal,
+.saluve-redesign .saluve-card-navy {
+  border-color: #E5EBDD;
+  border-radius: 1.25rem;
+  box-shadow: 0 5px 22px -17px rgba(47,91,57,.24);
+}
+.saluve-dashboard [class*="rounded-2xl"][class*="border"],
+.saluve-dashboard [class*="rounded-[1.6rem]"][class*="border"] {
+  border-color: #E5EBDD;
+  box-shadow: 0 5px 22px -17px rgba(47,91,57,.24);
+}
+.saluve-dashboard > header h1 { color: #294F38; }
+.saluve-dashboard > section:nth-of-type(1) {
+  background: linear-gradient(112deg,#FCEFBF 0%,#EAF4DF 53%,#E8F2F8 100%);
+}
+.saluve-dashboard > section:nth-of-type(1) h2 { color: #315D40; }
+.saluve-dashboard > section:nth-of-type(1) button {
+  background: #278454;
+}
+.saluve-dashboard > section:nth-of-type(1) button:hover { background: #206B43; }
+.saluve-dashboard button:focus-visible {
+  outline: 3px solid rgba(42,132,82,.35);
+  outline-offset: 2px;
+}
+@media (max-width: 1023px) {
+  .saluve-redesign main { padding-top: 1.1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .saluve-redesign *, .saluve-redesign *::before, .saluve-redesign *::after {
+    scroll-behavior: auto !important;
+  }
+}
