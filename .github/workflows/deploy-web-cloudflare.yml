@@ -55,11 +55,13 @@ jobs:
           if (!builtScript) throw new Error('Não foi possível identificar o JavaScript gerado em dist/index.html.');
           const expectedAsset = builtScript[1].split('/').pop();
           const origins = [
-            'https://saluve.andremarcos-am11.workers.dev',
-            'https://saluve.ai.studio',
+            { url: 'https://saluve.andremarcos-am11.workers.dev', required: true },
+            // Este endereço é publicado separadamente pelo ambiente AI Studio.
+            { url: 'https://saluve.ai.studio', required: false },
           ];
 
-          for (const base of origins) {
+          for (const origin of origins) {
+            const base = origin.url;
             let verified = false;
             let lastObserved = 'nenhuma resposta válida';
             for (let attempt = 1; attempt <= 8; attempt++) {
@@ -82,7 +84,6 @@ jobs:
                   headers: { 'Cache-Control': 'no-cache, no-store', 'Pragma': 'no-cache' },
                 });
                 if (!asset.ok) throw new Error(`JavaScript HTTP ${asset.status}`);
-                const js = await asset.text();
                 lastObserved = `${assetUrl.pathname} (esperado: ${expectedAsset})`;
                 if (assetUrl.pathname.endsWith(expectedAsset)) {
                   console.log(`OK: ${base} entrega o bundle fingerprintado ${expectedAsset}`);
@@ -95,6 +96,10 @@ jobs:
               console.log(`Aguardando propagação em ${base} (tentativa ${attempt}/8): ${lastObserved}`);
               await new Promise(resolve => setTimeout(resolve, 10000));
             }
-            if (!verified) throw new Error(`${base}: a versão esperada não ficou disponível após 8 tentativas. Último resultado: ${lastObserved}`);
+            if (!verified) {
+              const message = `${base}: não entrega o bundle ${expectedAsset}. Último resultado: ${lastObserved}`;
+              if (origin.required) throw new Error(message);
+              console.warn(`AVISO: ${message}. Este endereço precisa de publicação independente.`);
+            }
           }
           NODE
