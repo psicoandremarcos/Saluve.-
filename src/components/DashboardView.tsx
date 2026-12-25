@@ -6,6 +6,7 @@ import {
 import {
   Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis
 } from 'recharts';
+import saluvePlayMeadow from '../assets/images/saluve_play_stage_meadow_1798154497007.jpg';
 import type {
   AbaProgram, AbaSession, Anamnesis, Appointment, Evaluation, Evolution,
   FinancialEntry, Intervention, MissionLog, NavModule, Patient, SaluvePet, Screening
@@ -218,10 +219,9 @@ export function DashboardView({
           </section>
         </div>
 
-        <section className="relative isolate overflow-hidden rounded-[1.35rem] border border-[#B9E2F2] bg-gradient-to-br from-[#A9E8FA] via-[#D7F4FC] to-[#9CD9E8] p-4 shadow-[0_4px_16px_rgba(45,67,90,.06)] sm:p-5">
-          <div className="absolute inset-x-0 bottom-0 h-[42%] bg-gradient-to-t from-[#3CBA8C] via-[#72D29B] to-transparent" />
-          <div className="absolute -right-5 top-16 h-32 w-40 rounded-full bg-[#69B6D5]/45 blur-xl" />
-          <div className="absolute right-7 top-20 h-20 w-20 rounded-full bg-[#3E9A67]/35 blur-lg" />
+        <section className="relative isolate overflow-hidden rounded-[1.35rem] border border-[#B9DCC6] bg-[#D9F0DD] p-4 shadow-[0_4px_16px_rgba(45,67,90,.08)] sm:p-5">
+          <img src={saluvePlayMeadow} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover object-center" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#DFF5F3]/80 via-[#D5F0E0]/35 to-[#174D3C]/45" />
           <div className="relative z-10 flex items-start justify-between gap-2">
             <div>
               <h2 className="flex items-center gap-2 font-display text-2xl font-bold text-[#173C54]"><Gamepad2 className="h-6 w-6" /> Saluve Play</h2>
@@ -229,8 +229,8 @@ export function DashboardView({
             </div>
             <button onClick={() => onNavigate('saluve_play')} className="rounded-full bg-[#15975D] px-3 py-2 text-xs font-bold text-white shadow-[0_3px_0_#0B7546] transition hover:-translate-y-0.5">Acessar o jogo →</button>
           </div>
-          <div className="relative z-10 mt-5 flex min-h-[175px] items-end justify-between gap-1 rounded-[1rem] border border-white/55 bg-gradient-to-b from-[#8DDDF3]/55 to-[#5BC28B]/45 px-2 pb-3 pt-5">
-            <div className="absolute inset-x-0 bottom-0 h-10 rounded-b-[1rem] bg-[#4EAD68]/45" />
+          <div className="relative z-10 mt-5 flex min-h-[175px] items-end justify-between gap-1 rounded-[1rem] border border-white/60 bg-white/15 backdrop-blur-[1px] px-2 pb-3 pt-5">
+            <div className="absolute inset-x-0 bottom-0 h-10 rounded-b-[1rem] bg-[#3B8C58]/45" />
             {mascots.map(mascot => (
               <button key={mascot.file} onClick={() => onNavigate('saluve_play')} className="relative z-10 flex min-w-0 flex-1 flex-col items-center justify-end rounded-xl px-0.5 py-1 transition hover:-translate-y-1">
                 <img src={`/assets/mascots/${mascot.file}`} alt={mascot.name} className="h-[74px] w-full object-contain drop-shadow-sm sm:h-[92px]" />
