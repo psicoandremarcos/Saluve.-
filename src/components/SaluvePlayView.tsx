@@ -59,6 +59,9 @@ import { MissionRunner, type MissionResult } from './MissionRunner';
 import { ModuleHeader } from './ModuleHeader';
 import saluvePlayMeadow from '../assets/images/saluve_play_stage_meadow_1798154497007.jpg';
 import saluveIslandMap from '../assets/images/saluve_island_map_1797863941336.jpg';
+import saluvePlayLiteracy from '../assets/images/saluve_play_cat_literacy_1798154498688.jpg';
+import saluvePlayAttention from '../assets/images/saluve_play_cat_attention_1798154497404.jpg';
+import saluvePlayLogic from '../assets/images/saluve_play_cat_logic_1798154499758.jpg';
 import {
   AnimatedMascot,
   MASCOT_RIGS,
@@ -189,7 +192,7 @@ const LEARNING_WORLDS: {
     id: 'literacy',
     title: 'Vale das Letras & Histórias',
     subtitle: 'Fonologia, sílabas, leitura e palavras',
-    image: '/src/assets/images/saluve_play_cat_literacy_1798154498688.jpg',
+    image: saluvePlayLiteracy,
     accent: '#C95B12',
     categoryIds: ['linguagem', 'fonologica', 'letras_sons', 'silabas', 'palavras', 'leitura'],
   },
@@ -197,7 +200,7 @@ const LEARNING_WORLDS: {
     id: 'attention',
     title: 'Bosque da Atenção & Memória',
     subtitle: 'Foco visual, memória de trabalho e pares',
-    image: '/src/assets/images/saluve_play_cat_attention_1798154497404.jpg',
+    image: saluvePlayAttention,
     accent: '#158055',
     categoryIds: ['atencao', 'memoria', 'percepcao'],
   },
@@ -205,7 +208,7 @@ const LEARNING_WORLDS: {
     id: 'logic',
     title: 'Colina da Lógica & Descobertas',
     subtitle: 'Sequências, números, planejamento e emoções',
-    image: '/src/assets/images/saluve_play_cat_logic_1798154499758.jpg',
+    image: saluvePlayLogic,
     accent: '#0B74B8',
     categoryIds: ['logica', 'percepcao'],
   },
