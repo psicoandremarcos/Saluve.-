@@ -234,7 +234,7 @@ export function DashboardView({
           </button>
 
           <button
-            onClick={() => onNavigate('interventions')}
+            onClick={() => onNavigate('anamnesis')}
             className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#198253] to-[#39B878] p-5 text-left text-white shadow-[0_5px_0_rgba(25,130,83,0.22),0_14px_28px_-14px_rgba(25,130,83,0.45)] transition-transform hover:-translate-y-0.5"
           >
             <div className="pointer-events-none absolute -right-5 -bottom-6 w-24 h-24 rounded-full bg-white/15" />
@@ -254,7 +254,7 @@ export function DashboardView({
           </button>
 
           <button
-            onClick={() => onNavigate('evaluations')}
+            onClick={() => onNavigate('aba')}
             className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#F6BD21] to-[#E5A500] p-5 text-left text-[#152836] shadow-[0_5px_0_rgba(201,133,0,0.26),0_14px_28px_-14px_rgba(229,165,0,0.45)] transition-transform hover:-translate-y-0.5"
           >
             <div className="pointer-events-none absolute -right-5 -bottom-6 w-24 h-24 rounded-full bg-white/30" />
@@ -274,7 +274,7 @@ export function DashboardView({
           </button>
 
           <button
-            onClick={() => onNavigate('reports_generator')}
+            onClick={() => onNavigate('finance')}
             className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#DC6819] to-[#F5923E] p-5 text-left text-white shadow-[0_5px_0_rgba(196,85,14,0.24),0_14px_28px_-14px_rgba(220,104,25,0.45)] transition-transform hover:-translate-y-0.5"
           >
             <div className="pointer-events-none absolute -right-5 -bottom-6 w-24 h-24 rounded-full bg-white/18" />
