@@ -60,6 +60,26 @@ export default {
       }
     }
 
-    return env.ASSETS.fetch(request);
+    const assetResponse = await env.ASSETS.fetch(request);
+
+    // The SPA entry point must always be revalidated so visitors receive
+    // the latest application shell after a deployment. Vite's fingerprinted
+    // assets remain independently cacheable by their content-hashed names.
+    const isHtml = url.pathname === "/" || url.pathname.endsWith(".html");
+    if (isHtml && assetResponse.ok) {
+      const headers = new Headers(assetResponse.headers);
+      headers.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+      headers.set("CDN-Cache-Control", "no-store");
+      headers.set("Cloudflare-CDN-Cache-Control", "no-store");
+      headers.set("Pragma", "no-cache");
+      headers.set("Expires", "0");
+      return new Response(assetResponse.body, {
+        status: assetResponse.status,
+        statusText: assetResponse.statusText,
+        headers,
+      });
+    }
+
+    return assetResponse;
   },
 };
