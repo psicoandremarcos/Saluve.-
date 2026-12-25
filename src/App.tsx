@@ -605,26 +605,26 @@ function SaluveWorkspace() {
                 <button
                   type="button"
                   onClick={() => handleNavigate('dashboard')}
-                  className="font-heading font-semibold text-[#64748B] hover:text-[#0F172A] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="font-heading font-semibold text-[#6B8294] hover:text-[#0B74B8] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Saluve
                 </button>
-                <span className="text-[#CBD5E1]" aria-hidden="true">
+                <span className="text-[#B7CAD9]" aria-hidden="true">
                   /
                 </span>
-                <span className="font-heading font-bold text-[#0F172A] truncate">
+                <span className="font-heading font-bold text-[#152836] truncate">
                   {activeNavDef.label}
                 </span>
               </nav>
               {focusedPatient && activeModule !== 'dashboard' && (
-                <div className="hidden md:inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-lg bg-[#F1F5F9] border border-[#E2E8F0] text-xs font-medium text-[#0F172A]">
-                  <span className="text-[#64748B]">Paciente:</span>
+                <div className="hidden md:inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-lg bg-[#EAF5FD] border border-[#DCE8F2] text-xs font-medium text-[#152836]">
+                  <span className="text-[#6B8294]">Paciente:</span>
                   <span className="max-w-[140px] truncate font-semibold">{focusedPatient.name}</span>
                   <button
                     type="button"
                     onClick={() => setFocusedPatientId(null)}
                     aria-label="Limpar seleção de paciente"
-                    className="p-0.5 rounded text-[#64748B] hover:text-[#0F172A] hover:bg-white cursor-pointer"
+                    className="p-0.5 rounded text-[#6B8294] hover:text-[#0B74B8] hover:bg-white cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -639,7 +639,7 @@ function SaluveWorkspace() {
                   type="button"
                   onClick={() => setSoundEnabled((s) => !s)}
                   aria-label={soundEnabled ? 'Silenciar sons do Saluve Play' : 'Ativar sons do Saluve Play'}
-                  className="min-h-[40px] min-w-[40px] rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#475569] inline-flex items-center justify-center transition-colors cursor-pointer"
+                  className="min-h-[40px] min-w-[40px] rounded-xl border border-[#DCE8F2] bg-white hover:bg-[#EAF5FD] text-[#506575] inline-flex items-center justify-center transition-colors cursor-pointer"
                   title={soundEnabled ? 'Som ativo' : 'Som silenciado'}
                 >
                   {soundEnabled ? (
@@ -660,7 +660,7 @@ function SaluveWorkspace() {
                   }}
                   aria-label="Lembretes clínicos"
                   aria-expanded={notificationsOpen}
-                  className="relative min-h-[40px] min-w-[40px] rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#334155] inline-flex items-center justify-center transition-colors cursor-pointer"
+                  className="relative min-h-[40px] min-w-[40px] rounded-xl border border-[#DCE8F2] bg-white hover:bg-[#EAF5FD] text-[#506575] inline-flex items-center justify-center transition-colors cursor-pointer"
                 >
                   <Bell className="w-4 h-4" />
                   {clinicalAlerts.length > 0 && (
