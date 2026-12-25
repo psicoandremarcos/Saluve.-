@@ -8,6 +8,7 @@ import {
   FileCheck2,
   FileText,
   Layers,
+  Lock,
   Plus,
   Sparkles,
   Target,
@@ -322,6 +323,14 @@ export function DashboardView({
               recompensas alimentares persistentes.
             </p>
           </div>
+        </button>
+        <button
+          type="button"
+          onClick={onOpenProtectedPlay}
+          className="lg:col-span-6 inline-flex items-center justify-center gap-2 rounded-2xl border border-[#F2D8B9] bg-[#FFF8EB] px-4 py-3 text-xs font-bold text-[#9A4D18] hover:bg-[#FFF1D9] transition-colors"
+        >
+          <Lock className="w-4 h-4" />
+          Abrir em modo criança protegido
         </button>
       </div>
 
