@@ -16,7 +16,7 @@ const THEME_STYLES: Record<
     bg: 'bg-gradient-to-br from-[#E5F2E6] via-[#EDF6E9] to-[#F7F3DD]',
     iconBg: 'bg-white/75 text-[#397A55] border-white/90',
     accent: 'bg-[#FFC938]/25',
-    subtext: 'text-white/90',
+    subtext: 'text-[#64766A]',
   },
   yellow: {
     bg: 'bg-gradient-to-br from-[#FFF1C7] via-[#F9F1D9] to-[#F6E9D8]',
@@ -28,13 +28,13 @@ const THEME_STYLES: Record<
     bg: 'bg-gradient-to-br from-[#FBE9D9] via-[#F8EEE2] to-[#F5E7D8]',
     iconBg: 'bg-white/75 text-[#397A55] border-white/90',
     accent: 'bg-[#FFE066]/30',
-    subtext: 'text-white/90',
+    subtext: 'text-[#64766A]',
   },
   teal: {
     bg: 'bg-gradient-to-br from-[#DFF0F1] via-[#E6F2F4] to-[#EAF1F6]',
     iconBg: 'bg-white/75 text-[#397A55] border-white/90',
     accent: 'bg-[#7CE8D8]/25',
-    subtext: 'text-white/90',
+    subtext: 'text-[#64766A]',
   },
   navy: {
     bg: 'bg-gradient-to-br from-[#E4EBF4] via-[#EAF0F5] to-[#EAF3ED]',
