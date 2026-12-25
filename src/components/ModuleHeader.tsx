@@ -2,57 +2,45 @@ import type { ComponentType, ReactNode } from 'react';
 
 export type ModuleTheme = 'blue' | 'green' | 'yellow' | 'orange' | 'teal' | 'navy';
 
-const THEME_ACCENTS: Record<
+const THEME_STYLES: Record<
   ModuleTheme,
-  {
-    iconBg: string;
-    iconText: string;
-    iconBorder: string;
-    dot: string;
-    eyebrow: string;
-  }
+  { bg: string; iconBg: string; accent: string; subtext: string }
 > = {
   blue: {
-    iconBg: 'bg-[#EFF6FF]',
-    iconText: 'text-[#0B74B8]',
-    iconBorder: 'border-[#BFDBFE]',
-    dot: 'bg-[#0B74B8]',
-    eyebrow: 'text-[#0B74B8]',
+    bg: 'bg-gradient-to-br from-[#0B74B8] via-[#1B8CD4] to-[#34A8E8]',
+    iconBg: 'bg-white/20 text-white border-white/30',
+    accent: 'bg-[#FFC938]/25',
+    subtext: 'text-white/90',
   },
   green: {
-    iconBg: 'bg-[#ECFDF5]',
-    iconText: 'text-[#158055]',
-    iconBorder: 'border-[#A7F3D0]',
-    dot: 'bg-[#158055]',
-    eyebrow: 'text-[#158055]',
+    bg: 'bg-gradient-to-br from-[#16794E] via-[#1F8A5B] to-[#36AF73]',
+    iconBg: 'bg-white/20 text-white border-white/30',
+    accent: 'bg-[#FFC938]/25',
+    subtext: 'text-white/90',
   },
   yellow: {
-    iconBg: 'bg-[#FEFCE8]',
-    iconText: 'text-[#B45309]',
-    iconBorder: 'border-[#FDE68A]',
-    dot: 'bg-[#D97706]',
-    eyebrow: 'text-[#B45309]',
+    bg: 'bg-gradient-to-br from-[#C98500] via-[#E5A500] to-[#F5BD28]',
+    iconBg: 'bg-white/25 text-[#152836] border-white/40',
+    accent: 'bg-white/25',
+    subtext: 'text-[#152836]/80',
   },
   orange: {
-    iconBg: 'bg-[#FFF7ED]',
-    iconText: 'text-[#C95B12]',
-    iconBorder: 'border-[#FED7AA]',
-    dot: 'bg-[#C95B12]',
-    eyebrow: 'text-[#C95B12]',
+    bg: 'bg-gradient-to-br from-[#C4550E] via-[#DC6819] to-[#F48B3B]',
+    iconBg: 'bg-white/20 text-white border-white/30',
+    accent: 'bg-[#FFE066]/30',
+    subtext: 'text-white/90',
   },
   teal: {
-    iconBg: 'bg-[#F0FDFA]',
-    iconText: 'text-[#0F766E]',
-    iconBorder: 'border-[#99F6E4]',
-    dot: 'bg-[#0F766E]',
-    eyebrow: 'text-[#0F766E]',
+    bg: 'bg-gradient-to-br from-[#0A5D7A] via-[#0E7A9D] to-[#1D9FBD]',
+    iconBg: 'bg-white/20 text-white border-white/30',
+    accent: 'bg-[#7CE8D8]/25',
+    subtext: 'text-white/90',
   },
   navy: {
-    iconBg: 'bg-[#F1F5F9]',
-    iconText: 'text-[#1E3A5F]',
-    iconBorder: 'border-[#CBD5E1]',
-    dot: 'bg-[#1E3A5F]',
-    eyebrow: 'text-[#334155]',
+    bg: 'bg-gradient-to-br from-[#173D66] via-[#1D5187] to-[#2770B5]',
+    iconBg: 'bg-white/20 text-white border-white/30',
+    accent: 'bg-[#FFC938]/20',
+    subtext: 'text-white/88',
   },
 };
 
@@ -73,30 +61,52 @@ export function ModuleHeader({
   actions?: ReactNode;
   meta?: ReactNode;
 }) {
-  const accent = THEME_ACCENTS[theme];
+  const st = THEME_STYLES[theme];
+  const isYellow = theme === 'yellow';
 
   return (
-    <section className="relative overflow-hidden rounded-2xl bg-white border border-[#E2E8F0] p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_10px_24px_-20px_rgba(15,23,42,0.14)] no-print">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <section
+      className={`relative overflow-hidden rounded-[1.75rem] ${st.bg} p-5 sm:p-7 shadow-[0_6px_0_rgba(21,40,54,0.08),0_18px_36px_-18px_rgba(11,116,184,0.32)] no-print`}
+    >
+      {/* Subtle organic decoration */}
+      <div
+        className={`pointer-events-none absolute -right-10 -top-12 h-44 w-44 rounded-full ${st.accent}`}
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute right-24 -bottom-16 h-36 w-36 rounded-full bg-white/10"
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute inset-0 saluve-dots opacity-35"
+        aria-hidden="true"
+      />
+
+      <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-start sm:items-center gap-4 min-w-0">
           <div
-            className={`w-12 h-12 rounded-xl border flex items-center justify-center shrink-0 ${accent.iconBg} ${accent.iconText} ${accent.iconBorder}`}
+            className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border flex items-center justify-center shrink-0 backdrop-blur-sm ${st.iconBg}`}
           >
-            <Icon className="w-6 h-6" />
+            <Icon className="w-6 h-6 sm:w-7 sm:h-7" />
           </div>
           <div className="min-w-0">
             {eyebrow && (
               <p
-                className={`inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider mb-1 ${accent.eyebrow}`}
+                className={`text-[11px] font-semibold uppercase tracking-wider mb-0.5 ${
+                  isYellow ? 'text-[#152836]/75' : 'text-white/80'
+                }`}
               >
-                <span className={`w-1.5 h-1.5 rounded-full ${accent.dot}`} aria-hidden="true" />
-                <span>{eyebrow}</span>
+                {eyebrow}
               </p>
             )}
-            <h1 className="font-display text-2xl sm:text-[1.75rem] font-bold text-[#0F172A] leading-tight">
+            <h1
+              className={`font-display text-2xl sm:text-3xl font-bold leading-tight ${
+                isYellow ? 'text-[#152836]' : 'text-white'
+              }`}
+            >
               {title}
             </h1>
-            <p className="text-xs sm:text-sm text-[#475569] mt-1 max-w-2xl leading-relaxed">
+            <p className={`text-xs sm:text-sm mt-1 max-w-2xl leading-relaxed ${st.subtext}`}>
               {description}
             </p>
           </div>
@@ -110,7 +120,7 @@ export function ModuleHeader({
       </div>
 
       {meta && (
-        <div className="mt-4 pt-3.5 border-t border-[#F1F5F9] flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#475569]">
+        <div className="relative mt-4 pt-4 border-t border-white/20 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
           {meta}
         </div>
       )}
