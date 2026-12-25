@@ -51,7 +51,7 @@ jobs:
           import { readFile } from 'node:fs/promises';
 
           const builtHtml = await readFile('dist/index.html', 'utf8');
-          const builtScript = builtHtml.match(/<script[^>]+src=["']([^"']+\\.js)["']/);
+          const builtScript = builtHtml.match(/<script[^>]+src=["']([^"']+\.js)["']/);
           if (!builtScript) throw new Error('Não foi possível identificar o JavaScript gerado em dist/index.html.');
           const expectedAsset = builtScript[1].split('/').pop();
           const origins = [
@@ -73,7 +73,7 @@ jobs:
                 });
                 if (!page.ok) throw new Error(`HTML HTTP ${page.status}`);
                 const html = await page.text();
-                const match = html.match(/<script[^>]+src=["']([^"']+\\.js)["']/);
+                const match = html.match(/<script[^>]+src=["']([^"']+\.js)["']/);
                 if (!match) throw new Error('JavaScript principal não encontrado no HTML');
                 const assetUrl = new URL(match[1], page.url || base);
                 assetUrl.searchParams.set('deploy-check', process.env.EXPECTED_COMMIT);
