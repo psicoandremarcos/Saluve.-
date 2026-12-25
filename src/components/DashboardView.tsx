@@ -60,7 +60,7 @@ interface DashboardProps {
   appointments: Appointment[];
   financialEntries?: FinancialEntry[];
   libraryItems?: LibraryItem[];
-  onOpenProtectedPlay?: () => void;
+  onOpenProtectedPlay: () => void;
   onNavigate: (module: NavModule, patientId?: string) => void;
 }
 
@@ -84,8 +84,6 @@ export function DashboardView({
   screenings,
   evolutions,
   appointments,
-  financialEntries = [],
-  libraryItems = [],
   onOpenProtectedPlay,
   onNavigate,
 }: DashboardProps) {
