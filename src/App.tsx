@@ -466,7 +466,7 @@ function SaluveWorkspace() {
                           ? 'text-white'
                           : isPlayItem
                             ? 'text-[#DC6819]'
-                            : 'text-[#0B74B8]'
+                            : 'text-[#43845A]'
                       }`}
                     />
                     <span className="truncate flex-1">{item.label}</span>
