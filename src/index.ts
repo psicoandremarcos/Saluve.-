@@ -25,7 +25,15 @@ export default {
       firebaseUrl.hostname = "quadratic-infinity-zskhn.firebaseapp.com";
       firebaseUrl.protocol = "https:";
       firebaseUrl.port = "";
-      return fetch(new Request(firebaseUrl.toString(), request));
+      const proxyInit: RequestInit = {
+        method: request.method,
+        headers: request.headers,
+        redirect: request.redirect,
+      };
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        proxyInit.body = await request.arrayBuffer();
+      }
+      return fetch(firebaseUrl.toString(), proxyInit);
     }
 
     if (url.pathname === "/api/status") {
