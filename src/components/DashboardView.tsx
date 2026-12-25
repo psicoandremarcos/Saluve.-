@@ -4,7 +4,7 @@ import {
   Users, Wallet, Gamepad2, Star
 } from 'lucide-react';
 import {
-  Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis
+  CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis
 } from 'recharts';
 import saluvePlayMeadow from '../assets/images/saluve_play_stage_meadow_1798154497007.jpg';
 import type {
@@ -69,14 +69,24 @@ export function DashboardView({
     .sort((a, b) => (a.date + ' ' + a.time).localeCompare(b.date + ' ' + b.time))
     .slice(0, 5);
 
-  const chartData = [
-    { name: 'Anamnese', total: anamneses.length, fill: '#E8B62E' },
-    { name: 'Avaliações', total: evaluations.length, fill: '#398CCB' },
-    { name: 'Intervenções', total: interventions.length, fill: '#38A477' },
-    { name: 'ABA', total: abaPrograms.length + abaSessions.length, fill: '#E58A42' },
-    { name: 'Rastreios', total: screenings.length, fill: '#6B9BC8' },
-    { name: 'Missões', total: missionLogs.length, fill: '#70B58A' }
+  const chartSources = [
+    ...anamneses, ...evaluations, ...interventions, ...abaPrograms,
+    ...abaSessions, ...screenings, ...evolutions, ...missionLogs
   ];
+  const chartData = Array.from({ length: 6 }, (_, index) => {
+    const monthDate = new Date(now.getFullYear(), now.getMonth() - 5 + index, 1);
+    const monthKey = monthDate.getFullYear() + '-' + String(monthDate.getMonth() + 1).padStart(2, '0');
+    const total = chartSources.filter(item => {
+      const timestamp = item.createdAt?.toMillis?.();
+      if (!timestamp) return false;
+      const created = new Date(timestamp);
+      return created.getFullYear() + '-' + String(created.getMonth() + 1).padStart(2, '0') === monthKey;
+    }).length;
+    return {
+      month: monthDate.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', ''),
+      total
+    };
+  });
 
   const recentFeed = [
     ...anamneses.map(a => ({
@@ -254,21 +264,20 @@ export function DashboardView({
         <section className="rounded-[1.35rem] border border-[#DCE7F4] bg-white p-4 shadow-[0_4px_16px_rgba(45,67,90,.045)] sm:p-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#25384D]"><TrendingUp className="h-5 w-5 text-[#287DC2]" /> Evolução dos registros</h2>
-            <span className="rounded-full border border-[#E1E8F4] bg-[#F7F9FE] px-3 py-1 text-[10px] font-bold text-[#61728A]">Visão geral</span>
+            <span className="rounded-full border border-[#E1E8F4] bg-[#F7F9FE] px-3 py-1 text-[10px] font-bold text-[#61728A]">Últimos 6 meses</span>
           </div>
           <div className="mt-3 h-[190px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
+              <LineChart data={chartData} margin={{ top: 10, right: 12, left: -20, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E9EEF5" vertical={false} />
-                <XAxis dataKey="name" tick={{ fill: '#687B8C', fontSize: 9 }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="month" tick={{ fill: '#687B8C', fontSize: 10 }} axisLine={false} tickLine={false} />
                 <YAxis allowDecimals={false} tick={{ fill: '#8795A2', fontSize: 10 }} axisLine={false} tickLine={false} />
-                <Tooltip cursor={{ fill: '#F4F8FC' }} contentStyle={{ border: '1px solid #E0E8F0', borderRadius: 12, fontSize: 11 }} />
-                <Bar dataKey="total" radius={[6, 6, 0, 0]} barSize={30}>
-                  {chartData.map((entry) => <Cell key={entry.name} fill={entry.fill} />)}
-                </Bar>
-              </BarChart>
+                <Tooltip contentStyle={{ border: '1px solid #E0E8F0', borderRadius: 12, fontSize: 11 }} formatter={(value) => [value, 'Registros']} />
+                <Line type="monotone" dataKey="total" name="Registros" stroke="#38A477" strokeWidth={3} dot={{ r: 4, fill: '#38A477', stroke: '#FFFFFF', strokeWidth: 2 }} activeDot={{ r: 6 }} />
+              </LineChart>
             </ResponsiveContainer>
           </div>
+          <p className="mt-1 text-[10px] text-[#8795A2]">Total de registros criados por mês, considerando os módulos clínicos e missões.</p>
         </section>
 
         <section className="rounded-[1.35rem] border border-[#E6E1F0] bg-white p-4 shadow-[0_4px_16px_rgba(45,67,90,.045)] sm:p-5">
