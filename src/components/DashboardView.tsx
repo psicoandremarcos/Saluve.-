@@ -387,17 +387,19 @@ export function DashboardView({
           </div>
           <div className="h-[230px] w-full flex-1">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 8, right: 8, left: -24, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2ECF4" vertical={false} />
-                <XAxis
-                  dataKey="name"
-                  tick={{ fill: '#506575', fontSize: 12, fontWeight: 600 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
+              <BarChart
+                data={chartData}
+                layout="vertical"
+                margin={{ top: 4, right: 12, left: 0, bottom: 4 }}
+                barCategoryGap={8}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2ECF4" horizontal={false} />
+                <XAxis type="number" allowDecimals={false} hide />
                 <YAxis
-                  allowDecimals={false}
-                  tick={{ fill: '#506575', fontSize: 12 }}
+                  type="category"
+                  dataKey="name"
+                  width={82}
+                  tick={{ fill: '#506575', fontSize: 10, fontWeight: 600 }}
                   axisLine={false}
                   tickLine={false}
                 />
@@ -410,7 +412,7 @@ export function DashboardView({
                     fontWeight: 600,
                   }}
                 />
-                <Bar dataKey="total" radius={[12, 12, 6, 6]} maxBarSize={48}>
+                <Bar dataKey="total" radius={[0, 9, 9, 0]} maxBarSize={20}>
                   {chartData.map((entry, idx) => (
                     <Cell key={idx} fill={entry.color} />
                   ))}
