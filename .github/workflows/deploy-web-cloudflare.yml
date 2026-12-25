@@ -43,21 +43,33 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
-      - name: Verificar versão realmente servida pelo Worker
+      - name: Verificar versão nos dois endereços públicos
         run: |
           node --input-type=module <<'NODE'
-          const base = 'https://saluve.andremarcos-am11.workers.dev';
-          const page = await fetch(base + '/', { cache: 'no-store' });
-          if (!page.ok) throw new Error(`A página pública respondeu HTTP ${page.status}`);
-          const html = await page.text();
-          const match = html.match(/<script[^>]+src="([^"]+\.js)"/);
-          if (!match) throw new Error('Não foi possível localizar o JavaScript principal no HTML público.');
-          const assetUrl = new URL(match[1], base);
-          const asset = await fetch(assetUrl, { cache: 'no-store' });
-          if (!asset.ok) throw new Error(`O JavaScript público respondeu HTTP ${asset.status}`);
-          const js = await asset.text();
-          if (!js.includes('2026-12-25-approved-layout-v2') || !js.includes('Aprender também é uma forma de cuidar!')) {
-            throw new Error('O Worker ainda não está servindo o painel aprovado.');
+          const origins = [
+            'https://saluve.andremarcos-am11.workers.dev',
+            'https://saluve.ai.studio',
+          ];
+          for (const base of origins) {
+            const page = await fetch(base + '/', {
+              cache: 'no-store',
+              headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' },
+              redirect: 'follow',
+            });
+            if (!page.ok) throw new Error(`${base}: página respondeu HTTP ${page.status}`);
+            const html = await page.text();
+            const match = html.match(/<script[^>]+src=["']([^"']+\\.js)(?:\\?[^"']*)?["']/);
+            if (!match) throw new Error(`${base}: não foi possível localizar o JavaScript principal no HTML.`);
+            const assetUrl = new URL(match[1], page.url || base);
+            const asset = await fetch(assetUrl, {
+              cache: 'no-store',
+              headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' },
+            });
+            if (!asset.ok) throw new Error(`${base}: JavaScript respondeu HTTP ${asset.status}`);
+            const js = await asset.text();
+            if (!js.includes('2026-12-25-approved-layout-v2') || !js.includes('Aprender também é uma forma de cuidar!')) {
+              throw new Error(`${base}: endereço público ainda entrega uma versão diferente do painel aprovado. Arquivo: ${assetUrl}`);
+            }
+            console.log(`OK: ${base} entrega o painel aprovado: ${assetUrl}`);
           }
-          console.log('OK: Worker serve o HTML e o painel aprovado.', assetUrl.toString());
           NODE
