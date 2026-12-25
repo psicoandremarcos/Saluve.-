@@ -1,4 +1,5 @@
 name: Publicar prévia isolada do Saluve\n# Workflow limitado ao Worker separado; não publica a aplicação oficial.
+# A origem do bundle é sempre a branch de recuperação.
 
 on:
   push:
