@@ -360,7 +360,7 @@ function SaluveWorkspace() {
               animate={{ x: 0 }}
               exit={{ x: -290 }}
               transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-              className="fixed inset-y-0 left-0 w-[276px] z-50 lg:hidden no-print"
+              className="workspace-mobile-drawer fixed inset-y-0 left-0 w-[276px] z-50 lg:hidden no-print"
             >
               {SidebarContent}
             </motion.aside>
@@ -600,7 +600,7 @@ function SaluveWorkspace() {
       {/* Mobile Bottom Dock Navigation */}
       <nav
         aria-label="Navegação rápida"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/92 backdrop-blur-xl border-t border-[#D4E4F0] shadow-[0_-6px_24px_-12px_rgba(11,116,184,0.2)] px-2 pt-1.5 pb-safe no-print"
+        className="workspace-mobile-dock lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/92 backdrop-blur-xl border-t border-[#D4E4F0] shadow-[0_-6px_24px_-12px_rgba(11,116,184,0.2)] px-2 pt-1.5 pb-safe no-print"
       >
         <div className="grid grid-cols-5 items-end max-w-md mx-auto">
           {[
@@ -616,7 +616,7 @@ function SaluveWorkspace() {
                 <button
                   key={slot.id}
                   onClick={() => handleNavigate(slot.id)}
-                  className="flex flex-col items-center justify-end -mt-5 focus:outline-none"
+                  className="workspace-mobile-dock-play flex flex-col items-center justify-end -mt-5 focus:outline-none"
                 >
                   <span
                     className={`w-12 h-12 rounded-2xl flex items-center justify-center text-white border-[3px] border-white shadow-[0_6px_16px_-4px_rgba(220,104,25,0.55)] transition-transform ${
