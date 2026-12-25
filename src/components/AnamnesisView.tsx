@@ -201,7 +201,7 @@ export function AnamnesisView({
 
   if (patients.length === 0) {
     return (
-      <div className="space-y-6 animate-soft-pop">
+      <div className="module-workspace module-workspace--anamnesis space-y-6 animate-soft-pop">
         <ModuleHeader
           theme="green"
           icon={ClipboardList}
@@ -227,7 +227,7 @@ export function AnamnesisView({
   // LIST MODE
   if (mode === 'list') {
     return (
-      <div className="space-y-6 animate-soft-pop">
+      <div className="module-workspace module-workspace--anamnesis space-y-6 animate-soft-pop">
         <ModuleHeader
           theme="green"
           icon={ClipboardList}
@@ -350,7 +350,7 @@ export function AnamnesisView({
   // SUMMARY / PRINT VIEW
   if (mode === 'summary') {
     return (
-      <div className="space-y-6 animate-soft-pop">
+      <div className="module-workspace module-workspace--anamnesis space-y-6 animate-soft-pop">
         <div className="flex flex-wrap items-center justify-between gap-3 no-print">
           <button
             onClick={() => setMode('list')}
