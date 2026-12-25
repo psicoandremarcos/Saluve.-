@@ -55,6 +55,8 @@ export function DashboardView({
   const abaTrials = abaSessions.reduce((sum, s) => sum + s.trialsTotal, 0);
   const abaIndependent = abaSessions.reduce((sum, s) => sum + s.independentCount, 0);
   const abaIndependence = abaTrials ? Math.round(abaIndependent / abaTrials * 100) : 0;
+  const activeEvaluations = evaluations.filter(e => e.status === 'in_progress').length;
+  const pendingReports = evolutions.filter(e => e.type === 'report' && e.status !== 'finalized').length;
   const receivedTotal = financialEntries.filter(e => e.type === 'income' && e.status === 'paid').reduce((sum, e) => sum + e.amount, 0);
   const receivedLabel = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(receivedTotal);
   const upcomingAppointments = appointments
@@ -94,7 +96,9 @@ export function DashboardView({
     { label: 'Pacientes ativos', value: activePatients, detail: `${patients.length} cadastrados`, icon: Users, tone: 'mint', action: () => onNavigate('patients') },
     { label: 'Metas de intervenção', value: interventions.length + abaPrograms.length, detail: 'Em acompanhamento', icon: Target, tone: 'lilac', action: () => onNavigate('interventions') },
     { label: 'Atendimentos hoje', value: todayAppointments.length, detail: 'Na sua agenda', icon: CalendarDays, tone: 'peach', action: () => onNavigate('schedule') },
-    { label: 'Independência ABA', value: `${abaIndependence}%`, detail: `${abaIndependent} de ${abaTrials} tentativas`, icon: TrendingUp, tone: 'blue', action: () => onNavigate('aba') }
+    { label: 'Independência ABA', value: `${abaIndependence}%`, detail: `${abaIndependent} de ${abaTrials} tentativas`, icon: TrendingUp, tone: 'blue', action: () => onNavigate('aba') },
+    { label: 'Avaliações em andamento', value: activeEvaluations, detail: 'Investigações abertas', icon: ClipboardList, tone: 'lilac', action: () => onNavigate('evaluations') },
+    { label: 'Pareceres pendentes', value: pendingReports, detail: 'Aguardando finalização', icon: FileText, tone: 'peach', action: () => onNavigate('reports_generator') }
   ];
 
   return (
@@ -146,7 +150,7 @@ export function DashboardView({
         </div>
       </section>
 
-      <section aria-label="Resumo do espaço" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <section aria-label="Resumo do espaço" className="grid grid-cols-2 gap-3 xl:grid-cols-3 2xl:grid-cols-6">
         {metrics.map(item => {
           const Icon = item.icon;
           const tones: Record<string, string> = {
