@@ -522,7 +522,7 @@ function SaluveWorkspace() {
 
   return (
     <div
-      className={`min-h-screen relative flex text-[#0F172A] ${
+      className={`min-h-screen relative flex text-[#152836] ${
         isPlayEnvironment ? 'saluve-play-bg' : 'saluve-bg'
       } ${globalCalmMode ? 'mascot-calm-mode' : ''}`}
     >
