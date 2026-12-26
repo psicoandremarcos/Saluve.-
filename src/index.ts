@@ -115,7 +115,7 @@ export default {
         const object = await env.FOX_ASSETS.get("fox/raposa_exploradora.glb");
         if (!object) return Response.json({ success: false, error: "Modelo 3D não publicado." }, { status: 404 });
         const headers = new Headers();
-        object.writeHttpMetadata(headers);
+        object.writeHttpMetadata(headers as unknown as import('@cloudflare/workers-types').Headers);
         headers.set("Content-Type", "model/gltf-binary");
         headers.set("Content-Length", String(object.size));
         headers.set("ETag", object.httpEtag);
@@ -126,7 +126,7 @@ export default {
           headers.set("Access-Control-Allow-Origin", origin);
           headers.set("Vary", "Origin");
         }
-        return new Response(request.method === "HEAD" ? null : object.body, { status: 200, headers });
+        return new Response(request.method === "HEAD" ? null : (object.body as unknown as BodyInit), { status: 200, headers });
       } catch {
         return Response.json({ success: false, error: "Não foi possível validar o acesso ao modelo." }, { status: 502 });
       }
