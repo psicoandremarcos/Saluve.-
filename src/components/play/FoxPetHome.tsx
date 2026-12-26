@@ -48,6 +48,7 @@ import {
   type IslandMission,
 } from '../../lib/missionsCatalog';
 import { foxAudio } from '../../lib/foxAudio';
+import { updatePetState } from '../../lib/firestoreService';
 import {
   applyCareBoost,
   FOX_WORLD_CONFIG,
@@ -218,6 +219,9 @@ export function FoxPetHome({
       setPrefs((prev) => {
         const next = updater(prev);
         config.savePrefs(ownerUid, pet.patientId, next);
+        void updatePetState(pet.patientId, { careStats: next.care }).catch(() => {
+          // A cópia local permanece disponível caso a sincronização esteja temporariamente indisponível.
+        });
         return next;
       });
     },
@@ -229,7 +233,10 @@ export function FoxPetHome({
   }, [isRabbit]);
 
   useEffect(() => {
-    const loaded = config.loadPrefs(ownerUid, pet.patientId);
+    const localPrefs = config.loadPrefs(ownerUid, pet.patientId);
+    const loaded = pet.careStats
+      ? { ...localPrefs, care: pet.careStats }
+      : localPrefs;
     const startRoom = loaded.lastRoom || 'playroom';
     const def = config.rooms.find((r) => r.id === startRoom) || config.rooms[0];
     const sleepPt = def.bedSleepPos || bedSleepPos;
