@@ -2614,3 +2614,166 @@
   .saluve-demo-shell::before,.saluve-demo-shell::after { animation: none !important; }
   .saluve-demo-shell .saluve-dashboard * { transition: none !important; }
 }
+
+
+/* CORREÇÃO VISUAL REAL — prévia isolada Saluve */
+.saluve-demo-shell {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 8% 12%, rgba(255,205,78,.28), transparent 34rem),
+    radial-gradient(ellipse at 92% 24%, rgba(73,190,205,.24), transparent 36rem),
+    linear-gradient(135deg,#f4faec 0%,#edf6fb 52%,#fff5e5 100%) !important;
+}
+.saluve-demo-shell::before,
+.saluve-demo-shell::after {
+  z-index: 0 !important;
+  opacity: .78 !important;
+  filter: blur(0) !important;
+  animation: saluve-atmosphere-drift 18s ease-in-out infinite alternate !important;
+}
+.saluve-demo-shell::before {
+  width: 34rem !important;
+  height: 34rem !important;
+  top: -15rem !important;
+  left: 22% !important;
+  background: radial-gradient(circle,rgba(255,190,54,.34),rgba(255,190,54,0) 70%) !important;
+}
+.saluve-demo-shell::after {
+  width: 42rem !important;
+  height: 42rem !important;
+  right: -18rem !important;
+  bottom: -20rem !important;
+  background: radial-gradient(circle,rgba(48,174,190,.30),rgba(48,174,190,0) 70%) !important;
+  animation-delay: -9s !important;
+}
+@keyframes saluve-atmosphere-drift {
+  0% { transform: translate3d(-2%,0,0) scale(.92); }
+  50% { transform: translate3d(2%,3%,0) scale(1.04); }
+  100% { transform: translate3d(-1%,5%,0) scale(1.1); }
+}
+.saluve-demo-shell > aside,
+.saluve-demo-shell > div.min-w-0 {
+  position: relative;
+  z-index: 1;
+}
+.saluve-demo-shell > aside {
+  background: rgba(250,255,248,.94) !important;
+  border-right: 1px solid rgba(180,211,184,.8) !important;
+  box-shadow: 14px 0 44px -34px rgba(24,82,51,.5) !important;
+}
+.saluve-demo-shell > div.min-w-0 > header {
+  background: rgba(255,255,255,.78) !important;
+  border-color: rgba(191,218,197,.8) !important;
+}
+.saluve-demo-shell > div.min-w-0 > main > div:first-child {
+  background: linear-gradient(105deg,#e6f7e9,#fff4d7 55%,#e6f5fb) !important;
+  border: 1px solid #c8e4cc !important;
+  box-shadow: 0 8px 24px -18px rgba(39,105,62,.38),inset 0 1px white !important;
+}
+.saluve-demo-shell .saluve-dashboard {
+  gap: 25px !important;
+}
+.saluve-demo-shell .saluve-dashboard > section:first-of-type {
+  min-height: 218px !important;
+  border-radius: 28px !important;
+  border: 1px solid #f1d16b !important;
+  background:
+    radial-gradient(circle at 78% 18%,rgba(255,255,255,.82),transparent 15rem),
+    radial-gradient(circle at 10% 110%,rgba(255,192,73,.28),transparent 17rem),
+    linear-gradient(112deg,#ffe47a 0%,#fff1b2 45%,#c9efbb 100%) !important;
+  box-shadow: 0 18px 36px -22px rgba(149,112,24,.42),inset 0 1px white !important;
+}
+.saluve-demo-shell .saluve-dashboard > section:first-of-type h2 {
+  font-size: clamp(30px,3.7vw,46px) !important;
+  color: #28583a !important;
+  text-shadow: 0 1px rgba(255,255,255,.65);
+}
+.saluve-demo-shell .saluve-dashboard > section:nth-of-type(2) > button {
+  min-height: 116px !important;
+  border-radius: 21px !important;
+  border: 1px solid rgba(255,255,255,.96) !important;
+  box-shadow: 0 10px 0 rgba(42,104,67,.07),0 18px 30px -21px rgba(31,79,51,.42),inset 0 1px white !important;
+  transition: transform .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s ease,filter .24s ease !important;
+}
+.saluve-demo-shell .saluve-dashboard > section:nth-of-type(2) > button:nth-child(1) {
+  background: linear-gradient(145deg,#f0f8ff,#d9edff) !important;
+}
+.saluve-demo-shell .saluve-dashboard > section:nth-of-type(2) > button:nth-child(2) {
+  background: linear-gradient(145deg,#f0fff4,#d8f5e1) !important;
+}
+.saluve-demo-shell .saluve-dashboard > section:nth-of-type(2) > button:nth-child(3) {
+  background: linear-gradient(145deg,#faf4ff,#eadeff) !important;
+}
+.saluve-demo-shell .saluve-dashboard > section:nth-of-type(2) > button:nth-child(4) {
+  background: linear-gradient(145deg,#fff6eb,#ffe4c8) !important;
+}
+.saluve-demo-shell .saluve-dashboard > section:nth-of-type(2) > button > span:first-child {
+  width: 56px !important;
+  height: 56px !important;
+  border-radius: 18px !important;
+  box-shadow: 0 5px 12px -8px currentColor,inset 0 1px white !important;
+}
+.saluve-demo-shell .saluve-dashboard > section:nth-of-type(2) > button:hover {
+  transform: translateY(-5px) scale(1.012) !important;
+  filter: saturate(1.12) !important;
+}
+.saluve-demo-shell .saluve-dashboard > section:nth-of-type(3) > div > section,
+.saluve-demo-shell .saluve-dashboard > section:nth-of-type(4) > section {
+  border-radius: 23px !important;
+  border: 1px solid rgba(255,255,255,.96) !important;
+  background: linear-gradient(145deg,rgba(255,255,255,.98),rgba(242,249,240,.96)) !important;
+  box-shadow: 0 15px 34px -23px rgba(36,83,55,.34),inset 0 1px white !important;
+}
+.saluve-demo-shell .saluve-dashboard > section:nth-of-type(3) > section {
+  min-height: 335px !important;
+  border-radius: 28px !important;
+  border: 1px solid rgba(255,255,255,.94) !important;
+  background:
+    radial-gradient(circle at 12% 12%,rgba(255,255,255,.62),transparent 15rem),
+    linear-gradient(130deg,#9fe1ed 0%,#aee8c5 48%,#f8dfa0 100%) !important;
+  box-shadow: 0 20px 42px -23px rgba(27,104,91,.48),inset 0 1px white !important;
+}
+.saluve-demo-shell .saluve-dashboard > section:nth-of-type(3) > section > div:nth-of-type(3) {
+  min-height: 190px !important;
+  border-radius: 22px !important;
+  border: 1px solid rgba(255,255,255,.72) !important;
+  background: linear-gradient(180deg,rgba(255,255,255,.32),rgba(30,126,91,.17)) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.7),0 8px 22px -18px rgba(20,90,69,.4) !important;
+}
+.saluve-demo-shell .saluve-dashboard > section:nth-of-type(3) > section > div:nth-of-type(3) img {
+  height: 104px !important;
+  filter: drop-shadow(0 10px 7px rgba(29,72,51,.25)) !important;
+  transition: transform .28s cubic-bezier(.2,.8,.2,1) !important;
+}
+.saluve-demo-shell .saluve-dashboard > section:nth-of-type(3) > section > div:nth-of-type(3) button:hover img {
+  transform: translateY(-9px) rotate(-4deg) scale(1.08) !important;
+}
+.saluve-demo-shell .saluve-dashboard > section:nth-of-type(3) > section > div:nth-of-type(4) {
+  border-radius: 14px !important;
+  background: linear-gradient(100deg,#fff0bd,#ffd77c) !important;
+  box-shadow: 0 5px 12px -9px rgba(122,83,24,.5),inset 0 1px white !important;
+}
+.saluve-demo-shell .saluve-dashboard > section:nth-of-type(4) > section:last-child button {
+  min-height: 116px !important;
+  border-radius: 18px !important;
+  background: linear-gradient(145deg,#fff,#edf7ed) !important;
+  box-shadow: 0 8px 18px -14px rgba(31,79,49,.42),inset 0 1px white !important;
+}
+.saluve-demo-shell .saluve-dashboard h2 {
+  color: #234b39;
+}
+.saluve-demo-shell .saluve-dashboard button:focus-visible {
+  outline: 3px solid rgba(38,137,91,.5) !important;
+  outline-offset: 3px;
+}
+@media (max-width: 767px) {
+  .saluve-demo-shell .saluve-dashboard > section:first-of-type { min-height: 184px !important; }
+  .saluve-demo-shell .saluve-dashboard > section:nth-of-type(3) > section { min-height: 305px !important; }
+  .saluve-demo-shell .saluve-dashboard > section:nth-of-type(3) > section > div:nth-of-type(3) { min-height: 150px !important; }
+  .saluve-demo-shell .saluve-dashboard > section:nth-of-type(3) > section > div:nth-of-type(3) img { height: 78px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .saluve-demo-shell::before,.saluve-demo-shell::after { animation: none !important; }
+}
