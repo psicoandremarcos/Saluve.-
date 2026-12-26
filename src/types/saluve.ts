@@ -177,6 +177,7 @@ export interface SaluvePet {
   feedsCount: number;
   missionsCompleted: number;
   inventory: Record<FoodKey, number>;
+  careStats?: { feeding: number; hygiene: number; rest: number; fun: number };
   createdAt: Timestamp | null;
   updatedAt: Timestamp | null;
 }
