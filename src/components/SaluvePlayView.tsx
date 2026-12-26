@@ -193,7 +193,7 @@ const LEARNING_WORLDS: {
     title: 'Vale das Letras & Histórias',
     subtitle: 'Fonologia, sílabas, leitura e palavras',
     image: saluvePlayLiteracy,
-    accent: '#C95B12',
+    accent: '#FF6F61',
     categoryIds: ['linguagem', 'fonologica', 'letras_sons', 'silabas', 'palavras', 'leitura'],
   },
   {
@@ -201,7 +201,7 @@ const LEARNING_WORLDS: {
     title: 'Bosque da Atenção & Memória',
     subtitle: 'Foco visual, memória de trabalho e pares',
     image: saluvePlayAttention,
-    accent: '#158055',
+    accent: '#155B52',
     categoryIds: ['atencao', 'memoria', 'percepcao'],
   },
   {
@@ -209,7 +209,7 @@ const LEARNING_WORLDS: {
     title: 'Colina da Lógica & Descobertas',
     subtitle: 'Sequências, números, planejamento e emoções',
     image: saluvePlayLogic,
-    accent: '#0B74B8',
+    accent: '#21B8A8',
     categoryIds: ['logica', 'percepcao'],
   },
 ];
@@ -401,13 +401,13 @@ export function SaluvePlayView({
           description="Cada paciente possui seu próprio companheiro virtual persistente, mochila de alimentos e missões ligadas ao prontuário."
         />
         <div className="saluve-play-tile rounded-3xl p-10 sm:p-12 text-center">
-          <div className="w-16 h-16 rounded-2xl bg-[#FFF7ED] border border-[#FED7AA] text-[#C95B12] flex items-center justify-center mx-auto mb-3">
+          <div className="w-16 h-16 rounded-2xl bg-[#FFF0EB] border border-[#FFCAB6] text-[#FF6F61] flex items-center justify-center mx-auto mb-3">
             <Compass className="w-8 h-8" />
           </div>
-          <h2 className="font-display text-xl font-bold text-[#0F172A]">
+          <h2 className="font-display text-xl font-bold text-[#123F46]">
             Cadastre uma criança para explorar a Ilha Saluve
           </h2>
-          <p className="text-sm text-[#475569] mt-1.5 max-w-md mx-auto">
+          <p className="text-sm text-[#385558] mt-1.5 max-w-md mx-auto">
             O bichinho virtual, as recompensas alimentares e o histórico ficam salvos com segurança
             no prontuário individual.
           </p>
@@ -567,7 +567,7 @@ export function SaluvePlayView({
               <button
                 type="button"
                 onClick={onToggleChildLock}
-                className="min-h-[42px] inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#FFF7ED] border border-[#FED7AA] text-[#C95B12] text-xs font-bold hover:bg-[#FFEDD5] cursor-pointer"
+                className="min-h-[42px] inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#123F46] text-[#FFD34E] text-xs font-bold hover:bg-[#0C2D33] cursor-pointer shadow-sm"
               >
                 {isChildLocked ? <Unlock className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
                 <span>{isChildLocked ? 'Desbloquear consultório' : 'Modo infantil protegido'}</span>
@@ -578,7 +578,7 @@ export function SaluvePlayView({
 
         {!isChildLocked && (
           <div className="saluve-play-tile rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
-            <span className="text-xs font-bold text-[#C95B12] shrink-0">Explorador(a):</span>
+            <span className="text-xs font-bold text-[#FF6F61] shrink-0">Explorador(a):</span>
             <select
               value={selectedPatientId}
               onChange={(e) => {
@@ -597,7 +597,7 @@ export function SaluvePlayView({
         )}
 
         <div className="saluve-play-tile rounded-[2rem] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-          <div className="lg:col-span-5 relative overflow-hidden p-7 sm:p-8 flex flex-col items-center justify-center text-center border-b lg:border-b-0 lg:border-r border-[#E2EBF4]">
+          <div className="lg:col-span-5 relative overflow-hidden p-7 sm:p-8 flex flex-col items-center justify-center text-center border-b lg:border-b-0 lg:border-r border-[#CFE0DC]">
             <img
               src={saluvePlayMeadow}
               alt="Clareira da Ilha Saluve Play"
@@ -682,14 +682,14 @@ export function SaluvePlayView({
                 />
               )}
               {tapSpeech && (
-                <div className="mt-4 px-3.5 py-1.5 rounded-2xl bg-white/95 border border-[#DCE8F2] shadow-sm text-xs font-semibold text-[#0F172A] max-w-xs animate-soft-pop">
+                <div className="mt-4 px-3.5 py-1.5 rounded-2xl bg-white/95 border border-[#C4D6D4] shadow-sm text-xs font-semibold text-[#123F46] max-w-xs animate-soft-pop">
                   {tapSpeech}
                 </div>
               )}
-              <h2 className="font-display text-2xl font-bold text-[#0F172A] mt-4">
+              <h2 className="font-display text-2xl font-bold text-[#123F46] mt-4">
                 {draftName.trim() || selectedDef.label}
               </h2>
-              <p className="text-xs text-[#475569] mt-1 max-w-xs leading-relaxed">
+              <p className="text-xs text-[#385558] mt-1 max-w-xs leading-relaxed">
                 {selectedDef.description}
               </p>
               {selectedDef.id === 'fox' || selectedDef.id === 'rabbit' ? (
@@ -724,8 +724,8 @@ export function SaluvePlayView({
                         onClick={() => triggerArticulatedAction(act.id, act.speech)}
                         className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-all cursor-pointer ${
                           petMood === act.id && careMode === 'none'
-                            ? 'bg-[#C95B12] text-white border-[#C95B12] shadow-sm'
-                            : 'bg-white/95 text-[#0F172A] border-[#E2E8F0] hover:border-[#C95B12]/45'
+                            ? 'bg-[#FF6F61] text-white border-[#FF6F61] shadow-sm'
+                            : 'bg-white/95 text-[#123F46] border-[#CFE0DC] hover:border-[#FF6F61]/45'
                         }`}
                       >
                         {act.label}
@@ -742,8 +742,8 @@ export function SaluvePlayView({
                       }
                       className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold cursor-pointer ${
                         careMode === 'bath'
-                          ? 'bg-[#0B74B8] text-white border-[#0B74B8]'
-                          : 'bg-[#EFF6FF] text-[#0B74B8] border-[#BFDBFE]'
+                          ? 'bg-[#21B8A8] text-white border-[#21B8A8]'
+                          : 'bg-[#E4F8F5] text-[#21B8A8] border-[#9AE3D7]'
                       }`}
                     >
                       <Droplets className="w-3.5 h-3.5" />
@@ -758,8 +758,8 @@ export function SaluvePlayView({
                       }
                       className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold cursor-pointer ${
                         careMode === 'play'
-                          ? 'bg-[#158055] text-white border-[#158055]'
-                          : 'bg-[#ECFDF5] text-[#158055] border-[#A7F3D0]'
+                          ? 'bg-[#155B52] text-white border-[#155B52]'
+                          : 'bg-[#E4F8F5] text-[#155B52] border-[#88DDD2]'
                       }`}
                     >
                       <CircleDot className="w-3.5 h-3.5" />
@@ -770,8 +770,8 @@ export function SaluvePlayView({
                       onClick={() => setCalmMode((c) => !c)}
                       className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold cursor-pointer ${
                         calmMode
-                          ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                          : 'bg-white text-[#475569] border-[#E2E8F0]'
+                          ? 'bg-[#123F46] text-white border-[#123F46]'
+                          : 'bg-white text-[#385558] border-[#CFE0DC]'
                       }`}
                     >
                       <Wind className="w-3.5 h-3.5" />
@@ -790,8 +790,8 @@ export function SaluvePlayView({
                         onClick={() => triggerSpeciesAction(act)}
                         className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-all cursor-pointer ${
                           active
-                            ? 'bg-[#C95B12] text-white border-[#C95B12] shadow-sm'
-                            : 'bg-white/95 text-[#0F172A] border-[#E2E8F0] hover:border-[#C95B12]/45'
+                            ? 'bg-[#FF6F61] text-white border-[#FF6F61] shadow-sm'
+                            : 'bg-white/95 text-[#123F46] border-[#CFE0DC] hover:border-[#FF6F61]/45'
                         }`}
                       >
                         <SpeciesActionIcon name={act.iconName} className="w-3.5 h-3.5" />
@@ -801,7 +801,7 @@ export function SaluvePlayView({
                   })}
                 </div>
               )}
-              <p className="text-[11px] font-semibold text-[#158055] mt-3 inline-flex items-center gap-1.5">
+              <p className="text-[11px] font-semibold text-[#155B52] mt-3 inline-flex items-center gap-1.5">
                 <Heart className="w-3.5 h-3.5" />
                 {selectedDef.id === 'fox'
                   ? 'Toque nas orelhas, cauda ou arraste o dedo para carinho!'
@@ -814,13 +814,13 @@ export function SaluvePlayView({
 
           <form onSubmit={handleCreatePet} className="lg:col-span-7 p-7 sm:p-10 space-y-6 bg-white">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-[#C95B12]">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#FF6F61]">
                 Primeiro encontro
               </p>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A] mt-1">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#123F46] mt-1">
                 Crie o companheiro da ilha
               </h1>
-              <p className="text-sm text-[#475569] mt-2">
+              <p className="text-sm text-[#385558] mt-2">
                 Ele vai acompanhar {activePatient?.name} nas missões da ilha e adorar ganhar frutas
                 e sementes a cada conquista.
               </p>
@@ -845,8 +845,8 @@ export function SaluvePlayView({
                     }}
                     className={`p-3 rounded-2xl border-2 text-center transition-all cursor-pointer flex flex-col items-center ${
                       isSelected
-                        ? 'border-[#C95B12] bg-[#FFF7ED] shadow-sm'
-                        : 'border-[#E2E8F0] bg-white hover:border-[#C95B12]/40'
+                        ? 'border-[#FF6F61] bg-[#FFF0EB] shadow-sm'
+                        : 'border-[#CFE0DC] bg-white hover:border-[#FF6F61]/40'
                     }`}
                   >
                     <div className="w-16 h-16 mx-auto flex items-center justify-center overflow-hidden rounded-xl">
@@ -863,7 +863,7 @@ export function SaluvePlayView({
                         allowAutonomous={false}
                       />
                     </div>
-                    <p className="font-display font-bold text-xs text-[#0F172A] mt-2 leading-tight">
+                    <p className="font-display font-bold text-xs text-[#123F46] mt-2 leading-tight">
                       {sp.label}
                     </p>
                   </button>
@@ -872,7 +872,7 @@ export function SaluvePlayView({
             </div>
 
             <label className="block space-y-1.5">
-              <span className="text-xs font-bold text-[#0F172A]">Nome do companheiro *</span>
+              <span className="text-xs font-bold text-[#123F46]">Nome do companheiro *</span>
               <input
                 required
                 maxLength={40}
@@ -884,7 +884,7 @@ export function SaluvePlayView({
             </label>
 
             <div className="space-y-2">
-              <span className="text-xs font-bold text-[#0F172A]">Acessório inicial</span>
+              <span className="text-xs font-bold text-[#123F46]">Acessório inicial</span>
               <div className="flex flex-wrap gap-2">
                 {PET_ACCESSORIES.slice(0, 4).map((acc) => (
                   <button
@@ -893,8 +893,8 @@ export function SaluvePlayView({
                     onClick={() => setDraftAccessory(acc.id)}
                     className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
                       draftAccessory === acc.id
-                        ? 'bg-[#158055] border-[#158055] text-white'
-                        : 'border-[#E2E8F0] text-[#0F172A] bg-[#F8FAFC]'
+                        ? 'bg-[#155B52] border-[#155B52] text-white'
+                        : 'border-[#CFE0DC] text-[#123F46] bg-[#EEF4F2]'
                     }`}
                   >
                     <AccessoryIcon name={acc.iconName} className="w-3.5 h-3.5" />
@@ -907,7 +907,7 @@ export function SaluvePlayView({
             <button
               type="submit"
               disabled={creatingPet || !draftName.trim()}
-              className="saluve-play-btn min-h-[48px] w-full py-3.5 rounded-2xl bg-[#EA580C] hover:bg-[#DC4E09] text-white font-bold text-sm disabled:opacity-50 cursor-pointer"
+              className="saluve-play-btn min-h-[48px] w-full py-3.5 rounded-2xl bg-[#FF9848] hover:bg-[#E25446] text-white font-bold text-sm disabled:opacity-50 cursor-pointer"
             >
               {creatingPet ? 'Preparando a ilha…' : 'Confirmar companheiro e entrar na ilha'}
             </button>
@@ -952,7 +952,7 @@ export function SaluvePlayView({
   return (
     <div className="space-y-6 animate-soft-pop">
       {/* Compact Joyful Companion Studio Bar */}
-      <div className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-r from-[#C95B12] via-[#DC6819] to-[#F48B3B] p-4 sm:p-5 text-white shadow-[0_6px_0_rgba(15,23,42,0.12),0_18px_36px_-18px_rgba(201,91,18,0.45)]">
+      <div className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-r from-[#FF6F61] via-[#FF9848] to-[#FFD34E] p-4 sm:p-5 text-white shadow-[0_6px_0_rgba(18,63,70,0.12),0_18px_36px_-18px_rgba(255,111,97,0.45)]">
         <div
           className="pointer-events-none absolute inset-0 saluve-dots opacity-30"
           aria-hidden="true"
@@ -992,7 +992,7 @@ export function SaluvePlayView({
                   setSelectedPatientId(e.target.value);
                   setCareMode('none');
                 }}
-                className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white text-[#0F172A] text-xs font-semibold border border-white/60 focus:outline-none"
+                className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white text-[#123F46] text-xs font-semibold border border-white/60 focus:outline-none"
               >
                 {patients.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -1022,7 +1022,7 @@ export function SaluvePlayView({
                   onClick={() => setSubTab(t.id)}
                   className={`min-h-[36px] px-3.5 py-1.5 text-xs font-bold rounded-xl whitespace-nowrap transition-all cursor-pointer ${
                     subTab === t.id
-                      ? 'bg-white text-[#C95B12] shadow-sm'
+                      ? 'bg-white text-[#FF6F61] shadow-sm'
                       : 'text-white/90 hover:text-white'
                   }`}
                 >
@@ -1047,12 +1047,12 @@ export function SaluvePlayView({
       </div>
 
       {petMessage && (
-        <div className="px-5 py-3.5 rounded-2xl bg-[#ECFDF5] border border-[#A7F3D0] text-sm font-semibold text-[#158055] flex items-center justify-between gap-3">
+        <div className="px-5 py-3.5 rounded-2xl bg-[#E4F8F5] border border-[#88DDD2] text-sm font-semibold text-[#155B52] flex items-center justify-between gap-3">
           <span>{petMessage}</span>
           <button
             type="button"
             onClick={() => setPetMessage(null)}
-            className="text-xs font-semibold text-[#475569] hover:text-[#0F172A] cursor-pointer"
+            className="text-xs font-semibold text-[#385558] hover:text-[#123F46] cursor-pointer"
           >
             Fechar
           </button>
@@ -1072,10 +1072,10 @@ export function SaluvePlayView({
                 className="absolute inset-0 w-full h-full object-cover opacity-85"
               />
               <div
-                className="absolute inset-0 bg-gradient-to-t from-[#0D3856]/80 via-[#0D3856]/15 to-white/25"
+                className="absolute inset-0 bg-gradient-to-t from-[#123F46]/80 via-[#123F46]/15 to-white/25"
                 aria-hidden="true"
               />
-              <div className="relative z-10 w-full flex items-center justify-between text-xs font-bold text-[#0F172A]">
+              <div className="relative z-10 w-full flex items-center justify-between text-xs font-bold text-[#123F46]">
                 <span className="px-3 py-1 rounded-xl bg-white/90 shadow-sm">
                   {petDef.label}
                 </span>
@@ -1098,14 +1098,14 @@ export function SaluvePlayView({
 
               <div className="relative z-10 w-full flex flex-col items-center gap-2.5">
                 {tapSpeech && (
-                  <div className="px-3.5 py-1.5 rounded-2xl bg-white/95 shadow-md text-xs font-bold text-[#0F172A] max-w-xs animate-soft-pop">
+                  <div className="px-3.5 py-1.5 rounded-2xl bg-white/95 shadow-md text-xs font-bold text-[#123F46] max-w-xs animate-soft-pop">
                     {tapSpeech}
                   </div>
                 )}
                 <button
                   type="button"
                   onClick={() => setSubTab('sanctuary')}
-                  className="saluve-play-btn min-h-[42px] px-5 py-2 rounded-xl bg-white text-[#C95B12] text-xs font-bold hover:bg-[#FFF7ED] cursor-pointer"
+                  className="saluve-play-btn min-h-[42px] px-5 py-2 rounded-xl bg-white text-[#FF6F61] text-xs font-bold hover:bg-[#FFF0EB] cursor-pointer"
                 >
                   {petDef.id === 'fox'
                     ? 'Visitar Casa da Raposa'
@@ -1130,10 +1130,10 @@ export function SaluvePlayView({
                       setActiveCategory(world.categoryIds[0]);
                     }}
                     className={`saluve-play-tile rounded-[1.75rem] overflow-hidden flex flex-col text-left cursor-pointer ${
-                      isActiveWorld ? 'ring-2 ring-[#EA580C]' : ''
+                      isActiveWorld ? 'ring-2 ring-[#FF9848]' : ''
                     }`}
                   >
-                    <div className="relative h-36 sm:h-40 w-full overflow-hidden bg-[#EFF6FF]">
+                    <div className="relative h-36 sm:h-40 w-full overflow-hidden bg-[#E4F8F5]">
                       <img
                         src={world.image}
                         alt={world.title}
@@ -1143,10 +1143,10 @@ export function SaluvePlayView({
                     </div>
                     <div className="p-4 flex-1 flex flex-col justify-between gap-2 bg-white">
                       <div>
-                        <h3 className="font-display font-bold text-sm text-[#0F172A] leading-snug">
+                        <h3 className="font-display font-bold text-sm text-[#123F46] leading-snug">
                           {world.title}
                         </h3>
-                        <p className="text-[11px] text-[#475569] mt-1 leading-relaxed">
+                        <p className="text-[11px] text-[#385558] mt-1 leading-relaxed">
                           {world.subtitle}
                         </p>
                       </div>
@@ -1166,14 +1166,14 @@ export function SaluvePlayView({
           {/* 10 Educational Categories Filter Rail */}
           <div className="saluve-play-tile rounded-2xl p-3.5 sm:p-4 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-[#475569]">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#385558]">
                 Trilhas por habilidade ({visibleMissions.length} missões)
               </p>
               {activeCategory !== 'all' && (
                 <button
                   type="button"
                   onClick={() => setActiveCategory('all')}
-                  className="text-xs font-bold text-[#0B74B8] hover:underline cursor-pointer"
+                  className="text-xs font-bold text-[#21B8A8] hover:underline cursor-pointer"
                 >
                   Mostrar todas
                 </button>
@@ -1185,8 +1185,8 @@ export function SaluvePlayView({
                 onClick={() => setActiveCategory('all')}
                 className={`min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                   activeCategory === 'all'
-                    ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                    : 'bg-[#F8FAFC] text-[#475569] border-[#E2E8F0] hover:border-[#94A3B8]'
+                    ? 'bg-[#123F46] text-white border-[#123F46]'
+                    : 'bg-[#EEF4F2] text-[#385558] border-[#CFE0DC] hover:border-[#769092]'
                 }`}
               >
                 Todas as trilhas
@@ -1201,7 +1201,7 @@ export function SaluvePlayView({
                     className={`min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                       selected
                         ? 'text-white border-transparent shadow-sm'
-                        : 'bg-[#F8FAFC] text-[#0F172A] border-[#E2E8F0] hover:border-[#94A3B8]'
+                        : 'bg-[#EEF4F2] text-[#123F46] border-[#CFE0DC] hover:border-[#769092]'
                     }`}
                     style={selected ? { backgroundColor: cat.color } : undefined}
                   >
@@ -1214,7 +1214,7 @@ export function SaluvePlayView({
           </div>
 
           {/* Explorable Island Map */}
-          <div className="relative rounded-[2rem] overflow-hidden border-2 border-white shadow-[0_8px_0_rgba(11,116,184,0.12),0_20px_40px_-20px_rgba(11,116,184,0.35)] bg-[#2D8BC9]">
+          <div className="relative rounded-[2rem] overflow-hidden border-2 border-white shadow-[0_8px_0_rgba(33,184,168,0.12),0_20px_40px_-20px_rgba(33,184,168,0.35)] bg-[#2D8BC9]">
             <img
               src={saluveIslandMap}
               alt="Mapa explorável da Ilha Saluve"
@@ -1238,9 +1238,9 @@ export function SaluvePlayView({
                   >
                     {doneCount > 0 ? <Check className="w-5 h-5" /> : <MapPin className="w-5 h-5" />}
                   </span>
-                  <span className="mt-1 px-2.5 py-0.5 rounded-lg bg-[#0F172A]/88 text-white text-[11px] font-semibold whitespace-nowrap shadow inline-flex items-center gap-1">
+                  <span className="mt-1 px-2.5 py-0.5 rounded-lg bg-[#123F46]/88 text-white text-[11px] font-semibold whitespace-nowrap shadow inline-flex items-center gap-1">
                     {m.title}
-                    {isSuggested && <Star className="w-3 h-3 text-[#FFC938] fill-[#FFC938]" />}
+                    {isSuggested && <Star className="w-3 h-3 text-[#FFD34E] fill-[#FFD34E]" />}
                   </span>
                 </button>
               );
@@ -1263,7 +1263,7 @@ export function SaluvePlayView({
                       <span className="font-bold" style={{ color: m.accentColor }}>
                         {m.domain}
                       </span>
-                      <span className="text-[#475569] tabular-nums">
+                      <span className="text-[#385558] tabular-nums">
                         {doneCount > 0
                           ? `${doneCount}x feita`
                           : isSuggested
@@ -1271,13 +1271,13 @@ export function SaluvePlayView({
                             : m.zoneLabel}
                       </span>
                     </div>
-                    <h3 className="font-display font-bold text-base text-[#0F172A] mt-1">
+                    <h3 className="font-display font-bold text-base text-[#123F46] mt-1">
                       {m.title}
                     </h3>
-                    <p className="text-xs text-[#475569] mt-1 leading-relaxed">{m.objective}</p>
+                    <p className="text-xs text-[#385558] mt-1 leading-relaxed">{m.objective}</p>
                   </div>
-                  <div className="flex items-center justify-between pt-3 border-t border-[#F1F5F9] gap-2">
-                    <span className="inline-flex items-center gap-2 text-xs font-medium text-[#475569] min-w-0">
+                  <div className="flex items-center justify-between pt-3 border-t border-[#E3ECE9] gap-2">
+                    <span className="inline-flex items-center gap-2 text-xs font-medium text-[#385558] min-w-0">
                       <span
                         className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
                         style={{ backgroundColor: food.bg, color: food.color }}
@@ -1336,7 +1336,7 @@ export function SaluvePlayView({
           <div
             className={`lg:col-span-5 saluve-play-tile bg-gradient-to-br ${decDef.bgClass} rounded-[2rem] p-8 flex flex-col items-center text-center justify-center relative overflow-hidden`}
           >
-            <span className="text-xs font-bold text-[#475569] mb-3">{decDef.label}</span>
+            <span className="text-xs font-bold text-[#385558] mb-3">{decDef.label}</span>
             <div className="relative">
               <AnimatedMascot
                 mascotId={petDef.id}
@@ -1362,18 +1362,18 @@ export function SaluvePlayView({
               />
             </div>
             {tapSpeech && (
-              <div className="mt-5 px-4 py-1.5 rounded-2xl bg-white/95 border border-[#E2E8F0] shadow-sm text-xs font-semibold text-[#0F172A] max-w-xs animate-soft-pop">
+              <div className="mt-5 px-4 py-1.5 rounded-2xl bg-white/95 border border-[#CFE0DC] shadow-sm text-xs font-semibold text-[#123F46] max-w-xs animate-soft-pop">
                 {tapSpeech}
               </div>
             )}
-            <h2 className="font-display text-2xl font-bold text-[#0F172A] mt-3">{pet.name}</h2>
-            <p className="text-xs text-[#475569] mt-1">
+            <h2 className="font-display text-2xl font-bold text-[#123F46] mt-3">{pet.name}</h2>
+            <p className="text-xs text-[#385558] mt-1">
               {getStageLabel(pet.stage)} · {pet.feedsCount} lanches recebidos
               {accDef.id !== 'none' ? ` · ${accDef.label}` : ''}
             </p>
-            <div className="w-full max-w-xs h-3 rounded-full bg-white/85 overflow-hidden mt-4 border border-[#E2E8F0]">
+            <div className="w-full max-w-xs h-3 rounded-full bg-white/85 overflow-hidden mt-4 border border-[#CFE0DC]">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#C95B12] to-[#FFC938] transition-all"
+                className="h-full rounded-full bg-gradient-to-r from-[#FF6F61] to-[#FFD34E] transition-all"
                 style={{
                   width: `${Math.min(100, (pet.xp || 0) % 100 || (pet.xp >= 260 ? 100 : 12))}%`,
                 }}
@@ -1381,7 +1381,7 @@ export function SaluvePlayView({
             </div>
 
             <div className="mt-5 w-full max-w-sm space-y-2.5">
-              <p className="text-[11px] font-bold text-[#475569]">Ações de {petDef.label}</p>
+              <p className="text-[11px] font-bold text-[#385558]">Ações de {petDef.label}</p>
               <div className="grid grid-cols-2 gap-2">
                 {SPECIES_ACTIONS[petDef.id].map((act) => {
                   const active = petMood === act.id;
@@ -1392,8 +1392,8 @@ export function SaluvePlayView({
                       onClick={() => triggerSpeciesAction(act)}
                       className={`saluve-play-btn inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
                         active
-                          ? 'bg-[#C95B12] text-white border-[#C95B12] shadow-sm'
-                          : 'bg-white/95 text-[#0F172A] border-[#E2E8F0] hover:border-[#C95B12]/45'
+                          ? 'bg-[#FF6F61] text-white border-[#FF6F61] shadow-sm'
+                          : 'bg-white/95 text-[#123F46] border-[#CFE0DC] hover:border-[#FF6F61]/45'
                       }`}
                     >
                       <SpeciesActionIcon name={act.iconName} className="w-3.5 h-3.5 shrink-0" />
@@ -1436,8 +1436,8 @@ export function SaluvePlayView({
                     }}
                     className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-all cursor-pointer ${
                       active
-                        ? 'bg-[#0F172A] text-white border-[#0F172A] shadow-sm'
-                        : 'bg-white/90 text-[#475569] border-[#E2E8F0] hover:border-[#0B74B8]/40'
+                        ? 'bg-[#123F46] text-white border-[#123F46] shadow-sm'
+                        : 'bg-white/90 text-[#385558] border-[#CFE0DC] hover:border-[#21B8A8]/40'
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
@@ -1447,7 +1447,7 @@ export function SaluvePlayView({
               })}
             </div>
 
-            <p className="text-[11px] font-medium text-[#158055] mt-4 inline-flex items-center gap-1.5">
+            <p className="text-[11px] font-medium text-[#155B52] mt-4 inline-flex items-center gap-1.5">
               <Heart className="w-3.5 h-3.5" />
               {`Toque em ${pet.name} para carinho. Sem penalidades por dias sem jogar.`}
             </p>
@@ -1455,11 +1455,11 @@ export function SaluvePlayView({
 
           <div className="lg:col-span-7 space-y-6">
             <div className="saluve-play-tile rounded-3xl p-6 sm:p-7">
-              <h3 className="font-display text-xl font-bold text-[#0F172A] flex items-center gap-2">
-                <Gift className="w-5 h-5 text-[#C95B12]" />
+              <h3 className="font-display text-xl font-bold text-[#123F46] flex items-center gap-2">
+                <Gift className="w-5 h-5 text-[#FF6F61]" />
                 Mochila de alimentos
               </h3>
-              <p className="text-xs text-[#475569] mt-1 mb-5">
+              <p className="text-xs text-[#385558] mt-1 mb-5">
                 Toque em um alimento conquistado nas missões para alimentar {pet.name}.
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
@@ -1474,8 +1474,8 @@ export function SaluvePlayView({
                       onClick={() => handleFeedPet(key)}
                       className="saluve-play-btn p-4 rounded-2xl border-2 text-left transition-all disabled:opacity-45 disabled:shadow-none cursor-pointer"
                       style={{
-                        backgroundColor: qty > 0 ? food.bg : '#F8FAFC',
-                        borderColor: qty > 0 ? `${food.color}40` : '#E2E8F0',
+                        backgroundColor: qty > 0 ? food.bg : '#EEF4F2',
+                        borderColor: qty > 0 ? `${food.color}40` : '#CFE0DC',
                       }}
                     >
                       <div className="flex items-center justify-between">
@@ -1485,11 +1485,11 @@ export function SaluvePlayView({
                         >
                           <FoodIcon name={food.iconName} className="w-6 h-6" />
                         </span>
-                        <span className="font-display font-bold text-2xl tabular-nums text-[#0F172A]">
+                        <span className="font-display font-bold text-2xl tabular-nums text-[#123F46]">
                           {qty}
                         </span>
                       </div>
-                      <p className="text-xs font-bold text-[#0F172A] mt-3">{food.label}</p>
+                      <p className="text-xs font-bold text-[#123F46] mt-3">{food.label}</p>
                     </button>
                   );
                 })}
@@ -1497,12 +1497,12 @@ export function SaluvePlayView({
             </div>
 
             <div className="saluve-play-tile rounded-3xl p-6 sm:p-7 space-y-5">
-              <h3 className="font-display text-xl font-bold text-[#0F172A] flex items-center gap-2">
-                <Award className="w-5 h-5 text-[#C98A00]" />
+              <h3 className="font-display text-xl font-bold text-[#123F46] flex items-center gap-2">
+                <Award className="w-5 h-5 text-[#BA8808]" />
                 Personalizar {pet.name}
               </h3>
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-[#475569]">Companheiro da ilha</p>
+                <p className="text-xs font-semibold text-[#385558]">Companheiro da ilha</p>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {PET_SPECIES_LIST.map((sp) => {
                     const isSelected = currentSpeciesId === sp.id;
@@ -1513,8 +1513,8 @@ export function SaluvePlayView({
                         onClick={() => handleCustomize(cleanAccessoryId, pet.decoration, sp.id)}
                         className={`p-2.5 rounded-2xl border-2 text-center transition-all cursor-pointer flex flex-col items-center ${
                           isSelected
-                            ? 'border-[#C95B12] bg-[#FFF7ED] shadow-sm'
-                            : 'border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#C95B12]/40'
+                            ? 'border-[#FF6F61] bg-[#FFF0EB] shadow-sm'
+                            : 'border-[#CFE0DC] bg-[#EEF4F2] hover:border-[#FF6F61]/40'
                         }`}
                       >
                         <div className="w-14 h-14 mx-auto flex items-center justify-center overflow-hidden rounded-xl">
@@ -1531,7 +1531,7 @@ export function SaluvePlayView({
                             allowAutonomous={false}
                           />
                         </div>
-                        <p className="font-display text-[11px] font-bold text-[#0F172A] mt-1.5 leading-tight">
+                        <p className="font-display text-[11px] font-bold text-[#123F46] mt-1.5 leading-tight">
                           {sp.label}
                         </p>
                       </button>
@@ -1540,7 +1540,7 @@ export function SaluvePlayView({
                 </div>
               </div>
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-[#475569]">Acessório</p>
+                <p className="text-xs font-semibold text-[#385558]">Acessório</p>
                 <div className="flex flex-wrap gap-2">
                   {PET_ACCESSORIES.map((acc) => (
                     <button
@@ -1549,8 +1549,8 @@ export function SaluvePlayView({
                       onClick={() => handleCustomize(acc.id, pet.decoration)}
                       className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
                         cleanAccessoryId === acc.id
-                          ? 'bg-[#0B74B8] border-[#0B74B8] text-white'
-                          : 'border-[#E2E8F0] text-[#0F172A] bg-[#F8FAFC]'
+                          ? 'bg-[#21B8A8] border-[#21B8A8] text-white'
+                          : 'border-[#CFE0DC] text-[#123F46] bg-[#EEF4F2]'
                       }`}
                     >
                       <AccessoryIcon name={acc.iconName} className="w-3.5 h-3.5" />
@@ -1560,7 +1560,7 @@ export function SaluvePlayView({
                 </div>
               </div>
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-[#475569]">Cenário favorito</p>
+                <p className="text-xs font-semibold text-[#385558]">Cenário favorito</p>
                 <div className="flex flex-wrap gap-2">
                   {PET_DECORATIONS.map((dec) => (
                     <button
@@ -1569,8 +1569,8 @@ export function SaluvePlayView({
                       onClick={() => handleCustomize(cleanAccessoryId, dec.id)}
                       className={`px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
                         pet.decoration === dec.id
-                          ? 'bg-[#158055] border-[#158055] text-white'
-                          : 'border-[#E2E8F0] text-[#0F172A] bg-[#F8FAFC]'
+                          ? 'bg-[#155B52] border-[#155B52] text-white'
+                          : 'border-[#CFE0DC] text-[#123F46] bg-[#EEF4F2]'
                       }`}
                     >
                       {dec.label}
@@ -1586,25 +1586,25 @@ export function SaluvePlayView({
       {/* HISTORY FOR PROFESSIONAL */}
       {subTab === 'history' && !isChildLocked && (
         <div className="space-y-6">
-          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-4 shadow-xs">
+          <div className="bg-white border border-[#CFE0DC] rounded-2xl p-6 sm:p-8 space-y-4 shadow-xs">
             <div>
-              <h3 className="font-display text-lg font-bold text-[#0F172A]">
+              <h3 className="font-display text-lg font-bold text-[#123F46]">
                 Registros das missões — {activePatient?.name}
               </h3>
-              <p className="text-xs text-[#475569] mt-1">
+              <p className="text-xs text-[#385558] mt-1">
                 Os dados apoiam o acompanhamento das intervenções e não representam diagnóstico ou
                 avaliação clínica isolada.
               </p>
             </div>
             {patientLogs.length === 0 ? (
-              <p className="text-sm text-[#475569] py-8 text-center">
+              <p className="text-sm text-[#385558] py-8 text-center">
                 Nenhuma missão registrada ainda para este paciente.
               </p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse min-w-[680px]">
                   <thead>
-                    <tr className="border-b border-[#E2E8F0] text-xs font-bold text-[#475569]">
+                    <tr className="border-b border-[#CFE0DC] text-xs font-bold text-[#385558]">
                       <th className="py-3 pr-4">Missão</th>
                       <th className="py-3 px-3">Habilidade</th>
                       <th className="py-3 px-3">Nível</th>
@@ -1614,20 +1614,20 @@ export function SaluvePlayView({
                       <th className="py-3 pl-3 text-right">Tempo</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#F1F5F9] text-sm tabular-nums">
+                  <tbody className="divide-y divide-[#E3ECE9] text-sm tabular-nums">
                     {patientLogs.map((l) => (
-                      <tr key={l.id} className="hover:bg-[#F8FAFC]">
-                        <td className="py-3 pr-4 font-semibold text-[#0F172A]">{l.missionTitle}</td>
-                        <td className="py-3 px-3 text-xs text-[#475569]">{l.domain}</td>
-                        <td className="py-3 px-3 text-xs capitalize text-[#475569]">
+                      <tr key={l.id} className="hover:bg-[#EEF4F2]">
+                        <td className="py-3 pr-4 font-semibold text-[#123F46]">{l.missionTitle}</td>
+                        <td className="py-3 px-3 text-xs text-[#385558]">{l.domain}</td>
+                        <td className="py-3 px-3 text-xs capitalize text-[#385558]">
                           {l.difficulty}
                         </td>
-                        <td className="py-3 px-3 text-xs text-[#475569]">{l.promptLevel}</td>
+                        <td className="py-3 px-3 text-xs text-[#385558]">{l.promptLevel}</td>
                         <td className="py-3 px-3 text-right">{l.attempts}</td>
-                        <td className="py-3 px-3 text-right text-[#158055] font-bold">
+                        <td className="py-3 px-3 text-right text-[#155B52] font-bold">
                           {l.correctCount}
                         </td>
-                        <td className="py-3 pl-3 text-right text-[#475569] font-mono">
+                        <td className="py-3 pl-3 text-right text-[#385558] font-mono">
                           {l.durationSec}s
                         </td>
                       </tr>
@@ -1638,33 +1638,33 @@ export function SaluvePlayView({
             )}
           </div>
 
-          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-4 shadow-xs">
-            <h3 className="font-display text-lg font-bold text-[#0F172A]">
+          <div className="bg-white border border-[#CFE0DC] rounded-2xl p-6 sm:p-8 space-y-4 shadow-xs">
+            <h3 className="font-display text-lg font-bold text-[#123F46]">
               Histórico de cuidados e alimentação ({patientFeeds.length})
             </h3>
             {patientFeeds.length === 0 ? (
-              <p className="text-sm text-[#475569] py-4 text-center">
+              <p className="text-sm text-[#385558] py-4 text-center">
                 Os lanches oferecidos a {pet.name} aparecerão aqui automaticamente.
               </p>
             ) : (
-              <div className="divide-y divide-[#F1F5F9] text-sm">
+              <div className="divide-y divide-[#E3ECE9] text-sm">
                 {patientFeeds.slice(0, 15).map((f) => {
                   const food = FOOD_CATALOG[f.foodKey];
                   return (
                     <div key={f.id} className="py-2.5 flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-2.5 text-[#0F172A] font-medium">
+                      <span className="inline-flex items-center gap-2.5 text-[#123F46] font-medium">
                         <span
                           className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
                           style={{
-                            backgroundColor: food?.bg || '#ECFDF5',
-                            color: food?.color || '#158055',
+                            backgroundColor: food?.bg || '#E4F8F5',
+                            color: food?.color || '#155B52',
                           }}
                         >
                           <FoodIcon name={food?.iconName || 'sprout'} className="w-4 h-4" />
                         </span>
                         {f.foodLabel}
                       </span>
-                      <span className="text-xs text-[#475569] tabular-nums">
+                      <span className="text-xs text-[#385558] tabular-nums">
                         +{f.xpGained} XP ·{' '}
                         {f.createdAt?.toDate().toLocaleDateString('pt-BR') || '—'}
                       </span>

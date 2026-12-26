@@ -107,7 +107,7 @@ export function EvaluationsView({
   return (
     <div className="module-workspace module-workspace--clinical space-y-6 animate-soft-pop">
       <ModuleHeader
-        theme="yellow"
+        theme="violet"
         icon={Layers}
         eyebrow="Investigação clínica"
         title="Avaliação psicopedagógica"
@@ -116,25 +116,25 @@ export function EvaluationsView({
           <button
             onClick={openNew}
             disabled={patients.length === 0}
-            className="saluve-btn-tactile min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-sm font-semibold disabled:opacity-50 whitespace-nowrap"
+            className="saluve-btn-tactile min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-[#F3F6F4] text-[#5B35B5] text-sm font-bold disabled:opacity-50 whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             Nova avaliação
           </button>
         }
         meta={
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[#475569] font-medium tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-white/95 font-medium tabular-nums">
             <span>{visible.length} avaliação(ões)</span>
             <span aria-hidden="true">·</span>
-            <span className="text-[#158055] font-semibold">{completedCount} concluída(s)</span>
+            <span className="text-[#FFD34E] font-bold">{completedCount} concluída(s)</span>
             <span aria-hidden="true">·</span>
             <span>{visible.length - completedCount} em andamento</span>
           </div>
         }
       />
 
-      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-3 shadow-xs">
-        <label className="text-xs font-semibold text-[#475569] shrink-0">
+      <div className="bg-white border border-[#CFE0DC] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-3 shadow-xs">
+        <label className="text-xs font-semibold text-[#385558] shrink-0">
           Filtrar por paciente:
         </label>
         <select
@@ -154,10 +154,10 @@ export function EvaluationsView({
       {showForm && (
         <form
           onSubmit={handleSave}
-          className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-5 shadow-xs"
+          className="bg-white border border-[#CFE0DC] rounded-2xl p-6 sm:p-8 space-y-5 shadow-xs"
         >
-          <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3.5">
-            <h2 className="font-display text-xl font-bold text-[#0F172A]">
+          <div className="flex items-center justify-between border-b border-[#E3ECE9] pb-3.5">
+            <h2 className="font-display text-xl font-bold text-[#123F46]">
               {editing ? 'Editar avaliação psicopedagógica' : 'Nova avaliação psicopedagógica'}
             </h2>
             <button
@@ -166,14 +166,14 @@ export function EvaluationsView({
                 setShowForm(false);
                 setEditing(null);
               }}
-              className="text-xs font-semibold text-[#475569] hover:text-[#0F172A]"
+              className="text-xs font-semibold text-[#385558] hover:text-[#123F46]"
             >
               Fechar
             </button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#475569]">Paciente *</span>
+              <span className="text-xs font-semibold text-[#385558]">Paciente *</span>
               <select
                 required
                 value={form.patientId}
@@ -188,7 +188,7 @@ export function EvaluationsView({
               </select>
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#475569]">Título *</span>
+              <span className="text-xs font-semibold text-[#385558]">Título *</span>
               <input
                 required
                 value={form.title}
@@ -198,7 +198,7 @@ export function EvaluationsView({
               />
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#475569]">Área</span>
+              <span className="text-xs font-semibold text-[#385558]">Área</span>
               <select
                 value={form.area}
                 onChange={(e) => setForm({ ...form, area: e.target.value })}
@@ -212,7 +212,7 @@ export function EvaluationsView({
               </select>
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#475569]">Recurso / Instrumento</span>
+              <span className="text-xs font-semibold text-[#385558]">Recurso / Instrumento</span>
               <input
                 value={form.instrument}
                 onChange={(e) => setForm({ ...form, instrument: e.target.value })}
@@ -220,7 +220,7 @@ export function EvaluationsView({
               />
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#475569]">Desempenho observado</span>
+              <span className="text-xs font-semibold text-[#385558]">Desempenho observado</span>
               <select
                 value={form.performanceLevel}
                 onChange={(e) => setForm({ ...form, performanceLevel: e.target.value })}
@@ -238,7 +238,7 @@ export function EvaluationsView({
               </select>
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#475569]">Data / Status</span>
+              <span className="text-xs font-semibold text-[#385558]">Data / Status</span>
               <div className="flex gap-2">
                 <input
                   type="date"
@@ -258,7 +258,7 @@ export function EvaluationsView({
             </label>
           </div>
           <label className="space-y-1.5 block">
-            <span className="text-xs font-semibold text-[#475569]">Síntese avaliativa</span>
+            <span className="text-xs font-semibold text-[#385558]">Síntese avaliativa</span>
             <textarea
               rows={2}
               value={form.summary}
@@ -267,7 +267,7 @@ export function EvaluationsView({
             />
           </label>
           <label className="space-y-1.5 block">
-            <span className="text-xs font-semibold text-[#475569]">Hipóteses de aprendizagem</span>
+            <span className="text-xs font-semibold text-[#385558]">Hipóteses de aprendizagem</span>
             <textarea
               rows={2}
               value={form.hypotheses}
@@ -277,7 +277,7 @@ export function EvaluationsView({
             />
           </label>
           <label className="space-y-1.5 block">
-            <span className="text-xs font-semibold text-[#475569]">Observações complementares</span>
+            <span className="text-xs font-semibold text-[#385558]">Observações complementares</span>
             <textarea
               rows={2}
               value={form.observations}
@@ -289,7 +289,7 @@ export function EvaluationsView({
             <button
               type="submit"
               disabled={saving}
-              className="saluve-btn-tactile min-h-[44px] px-6 py-2.5 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-sm font-semibold disabled:opacity-50"
+              className="saluve-btn-tactile min-h-[44px] px-6 py-2.5 rounded-xl bg-[#123F46] hover:bg-[#155B52] text-white text-sm font-semibold disabled:opacity-50"
             >
               {saving ? 'Salvando…' : editing ? 'Salvar alterações' : 'Salvar avaliação'}
             </button>
@@ -299,7 +299,7 @@ export function EvaluationsView({
                 setShowForm(false);
                 setEditing(null);
               }}
-              className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#CBD5E1] bg-white text-sm font-medium text-[#334155] hover:bg-[#F8FAFC]"
+              className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#B7CECB] bg-white text-sm font-medium text-[#1D4A4E] hover:bg-[#EEF4F2]"
             >
               Cancelar
             </button>
@@ -308,14 +308,14 @@ export function EvaluationsView({
       )}
 
       {visible.length === 0 ? (
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-12 text-center shadow-xs">
-          <div className="w-14 h-14 rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] text-[#B45309] flex items-center justify-center mx-auto mb-3">
+        <div className="bg-white border border-[#CFE0DC] rounded-2xl p-12 text-center shadow-xs">
+          <div className="w-14 h-14 rounded-2xl bg-[#FFF8DC] border border-[#F5DC86] text-[#C94437] flex items-center justify-center mx-auto mb-3">
             <Layers className="w-7 h-7" />
           </div>
-          <p className="font-display font-bold text-lg text-[#0F172A] mb-1">
+          <p className="font-display font-bold text-lg text-[#123F46] mb-1">
             Nenhuma avaliação registrada
           </p>
-          <p className="text-sm text-[#475569]">
+          <p className="text-sm text-[#385558]">
             Use o botão “Nova avaliação” para iniciar a investigação clínica.
           </p>
         </div>
@@ -326,16 +326,16 @@ export function EvaluationsView({
             return (
               <div
                 key={ev.id}
-                className="bg-white border border-[#E2E8F0] hover:border-[#CBD5E1] rounded-2xl overflow-hidden flex flex-col shadow-xs transition-colors"
+                className="bg-white border border-[#CFE0DC] hover:border-[#B7CECB] rounded-2xl overflow-hidden flex flex-col shadow-xs transition-colors"
               >
-                <div className="px-5 py-3.5 bg-[#F8FAFC] border-b border-[#F1F5F9] flex items-center justify-between gap-2">
+                <div className="px-5 py-3.5 bg-[#EEF4F2] border-b border-[#E3ECE9] flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <span
                       className={`w-2 h-2 rounded-full shrink-0 ${
-                        isDone ? 'bg-[#158055]' : 'bg-[#D97706]'
+                        isDone ? 'bg-[#155B52]' : 'bg-[#D6A111]'
                       }`}
                     />
-                    <p className="text-xs font-semibold text-[#334155] truncate">
+                    <p className="text-xs font-semibold text-[#1D4A4E] truncate">
                       {ev.area} · {isDone ? 'Concluída' : 'Em andamento'}
                     </p>
                   </div>
@@ -346,7 +346,7 @@ export function EvaluationsView({
                           await saveEvaluation(ownerUid, { ...ev, status: 'completed' }, ev.id);
                           await onRefresh();
                         }}
-                        className="p-1.5 rounded-lg text-[#158055] hover:bg-white transition-colors"
+                        className="p-1.5 rounded-lg text-[#155B52] hover:bg-white transition-colors"
                         title="Marcar como concluída"
                       >
                         <CheckCircle2 className="w-4 h-4" />
@@ -354,7 +354,7 @@ export function EvaluationsView({
                     )}
                     <button
                       onClick={() => openEdit(ev)}
-                      className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0B74B8] hover:bg-white transition-colors"
+                      className="p-1.5 rounded-lg text-[#5A7679] hover:text-[#21B8A8] hover:bg-white transition-colors"
                       title="Editar"
                     >
                       <Edit3 className="w-4 h-4" />
@@ -364,7 +364,7 @@ export function EvaluationsView({
                         await deleteRecord('evaluations', ev.id);
                         await onRefresh();
                       }}
-                      className="p-1.5 rounded-lg text-[#64748B] hover:text-red-700 hover:bg-red-50 transition-colors"
+                      className="p-1.5 rounded-lg text-[#5A7679] hover:text-red-700 hover:bg-red-50 transition-colors"
                       title="Excluir"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -374,11 +374,11 @@ export function EvaluationsView({
 
                 <div className="p-5 space-y-3 flex-1">
                   <div>
-                    <h3 className="font-display font-bold text-lg text-[#0F172A] leading-snug">
+                    <h3 className="font-display font-bold text-lg text-[#123F46] leading-snug">
                       {ev.title}
                     </h3>
-                    <p className="text-xs text-[#64748B] mt-1">
-                      <span className="font-medium text-[#334155]">
+                    <p className="text-xs text-[#5A7679] mt-1">
+                      <span className="font-medium text-[#1D4A4E]">
                         {patients.find((p) => p.id === ev.patientId)?.name || 'Paciente'}
                       </span>
                       {' · '}
@@ -389,14 +389,14 @@ export function EvaluationsView({
                     </p>
                   </div>
                   {ev.performanceLevel && (
-                    <p className="text-xs font-semibold text-[#0B74B8]">{ev.performanceLevel}</p>
+                    <p className="text-xs font-semibold text-[#21B8A8]">{ev.performanceLevel}</p>
                   )}
                   {ev.summary && (
-                    <p className="text-sm text-[#475569] leading-relaxed">{ev.summary}</p>
+                    <p className="text-sm text-[#385558] leading-relaxed">{ev.summary}</p>
                   )}
                   {ev.hypotheses && (
-                    <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-3.5 py-2.5 text-xs text-[#334155] leading-relaxed">
-                      <span className="font-semibold text-[#0F172A]">Hipóteses: </span>
+                    <div className="rounded-xl bg-[#EEF4F2] border border-[#CFE0DC] px-3.5 py-2.5 text-xs text-[#1D4A4E] leading-relaxed">
+                      <span className="font-semibold text-[#123F46]">Hipóteses: </span>
                       {ev.hypotheses}
                     </div>
                   )}
@@ -510,7 +510,7 @@ export function InterventionsView({
   return (
     <div className="module-workspace module-workspace--clinical space-y-6 animate-soft-pop">
       <ModuleHeader
-        theme="green"
+        theme="lime"
         icon={Target}
         eyebrow="Metas e estratégias"
         title="Plano de intervenção"
@@ -519,25 +519,25 @@ export function InterventionsView({
           <button
             onClick={openNew}
             disabled={patients.length === 0}
-            className="saluve-btn-tactile min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#158055] hover:bg-[#116845] text-white text-sm font-semibold disabled:opacity-50 whitespace-nowrap"
+            className="saluve-btn-tactile min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#FFD34E] hover:bg-[#ffdc6a] text-[#123F46] text-sm font-bold disabled:opacity-50 whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             Novo objetivo
           </button>
         }
         meta={
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[#475569] tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-white/95 tabular-nums">
             <span>{visible.length} objetivo(s)</span>
             <span aria-hidden="true">·</span>
-            <span className="font-semibold text-[#158055]">Progresso médio: {avgProgress}%</span>
+            <span className="text-[#E8FF99] font-bold">Progresso médio: {avgProgress}%</span>
             <span aria-hidden="true">·</span>
             <span>{visible.filter((i) => i.status === 'achieved').length} alcançado(s)</span>
           </div>
         }
       />
 
-      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-3 shadow-xs">
-        <label className="text-xs font-semibold text-[#475569] shrink-0">
+      <div className="bg-white border border-[#CFE0DC] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-3 shadow-xs">
+        <label className="text-xs font-semibold text-[#385558] shrink-0">
           Filtrar por paciente:
         </label>
         <select
@@ -557,10 +557,10 @@ export function InterventionsView({
       {showForm && (
         <form
           onSubmit={handleSave}
-          className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-5 shadow-xs"
+          className="bg-white border border-[#CFE0DC] rounded-2xl p-6 sm:p-8 space-y-5 shadow-xs"
         >
-          <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3.5">
-            <h2 className="font-display text-xl font-bold text-[#0F172A]">
+          <div className="flex items-center justify-between border-b border-[#E3ECE9] pb-3.5">
+            <h2 className="font-display text-xl font-bold text-[#123F46]">
               {editing ? 'Editar objetivo de intervenção' : 'Novo objetivo de intervenção'}
             </h2>
             <button
@@ -569,14 +569,14 @@ export function InterventionsView({
                 setShowForm(false);
                 setEditing(null);
               }}
-              className="text-xs font-semibold text-[#475569] hover:text-[#0F172A]"
+              className="text-xs font-semibold text-[#385558] hover:text-[#123F46]"
             >
               Fechar
             </button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#475569]">Paciente *</span>
+              <span className="text-xs font-semibold text-[#385558]">Paciente *</span>
               <select
                 required
                 value={form.patientId}
@@ -591,7 +591,7 @@ export function InterventionsView({
               </select>
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#475569]">
+              <span className="text-xs font-semibold text-[#385558]">
                 Área de desenvolvimento *
               </span>
               <select
@@ -607,7 +607,7 @@ export function InterventionsView({
               </select>
             </label>
             <label className="space-y-1.5 block md:col-span-2">
-              <span className="text-xs font-semibold text-[#475569]">Título do objetivo *</span>
+              <span className="text-xs font-semibold text-[#385558]">Título do objetivo *</span>
               <input
                 required
                 value={form.title}
@@ -617,7 +617,7 @@ export function InterventionsView({
               />
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#475569]">Prazo-alvo (opcional)</span>
+              <span className="text-xs font-semibold text-[#385558]">Prazo-alvo (opcional)</span>
               <input
                 type="date"
                 value={form.targetDate}
@@ -626,7 +626,7 @@ export function InterventionsView({
               />
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#475569]">Frequência semanal</span>
+              <span className="text-xs font-semibold text-[#385558]">Frequência semanal</span>
               <input
                 value={form.weeklyFrequency}
                 onChange={(e) => setForm({ ...form, weeklyFrequency: e.target.value })}
@@ -636,7 +636,7 @@ export function InterventionsView({
             </label>
           </div>
           <label className="space-y-1.5 block">
-            <span className="text-xs font-semibold text-[#475569]">Descrição do objetivo *</span>
+            <span className="text-xs font-semibold text-[#385558]">Descrição do objetivo *</span>
             <textarea
               required
               rows={2}
@@ -646,7 +646,7 @@ export function InterventionsView({
             />
           </label>
           <label className="space-y-1.5 block">
-            <span className="text-xs font-semibold text-[#475569]">Estratégias e recursos</span>
+            <span className="text-xs font-semibold text-[#385558]">Estratégias e recursos</span>
             <textarea
               rows={2}
               value={form.strategies}
@@ -655,7 +655,7 @@ export function InterventionsView({
             />
           </label>
           <label className="space-y-1.5 block">
-            <span className="text-xs font-semibold text-[#475569]">
+            <span className="text-xs font-semibold text-[#385558]">
               Critério de revisão / alcance
             </span>
             <input
@@ -667,8 +667,8 @@ export function InterventionsView({
           </label>
 
           {suggestedMissions.length > 0 && (
-            <div className="p-4 rounded-xl bg-[#FFF9EE] border border-[#F3DEC0] space-y-2.5">
-              <p className="text-xs font-semibold text-[#9A420C]">
+            <div className="p-4 rounded-xl bg-[#FFF8DC] border border-[#F5DC86] space-y-2.5">
+              <p className="text-xs font-semibold text-[#9E3127]">
                 Missões do Saluve Play compatíveis com {form.domain}:
               </p>
               <div className="flex flex-wrap gap-2">
@@ -688,8 +688,8 @@ export function InterventionsView({
                       }
                       className={`px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors ${
                         active
-                          ? 'bg-[#C95B12] border-[#C95B12] text-white'
-                          : 'bg-white border-[#F3DEC0] text-[#0F172A] hover:border-[#C95B12]/50'
+                          ? 'bg-[#FF6F61] border-[#FF6F61] text-white'
+                          : 'bg-white border-[#F5DC86] text-[#123F46] hover:border-[#FF6F61]/50'
                       }`}
                     >
                       {m.title}
@@ -704,7 +704,7 @@ export function InterventionsView({
             <button
               type="submit"
               disabled={saving}
-              className="saluve-btn-tactile min-h-[44px] px-6 py-2.5 rounded-xl bg-[#158055] hover:bg-[#116845] text-white text-sm font-semibold disabled:opacity-50"
+              className="saluve-btn-tactile min-h-[44px] px-6 py-2.5 rounded-xl bg-[#155B52] hover:bg-[#123F46] text-white text-sm font-semibold disabled:opacity-50"
             >
               {saving ? 'Salvando…' : editing ? 'Salvar alterações' : 'Salvar objetivo'}
             </button>
@@ -714,7 +714,7 @@ export function InterventionsView({
                 setShowForm(false);
                 setEditing(null);
               }}
-              className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#CBD5E1] bg-white text-sm font-medium text-[#334155] hover:bg-[#F8FAFC]"
+              className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#B7CECB] bg-white text-sm font-medium text-[#1D4A4E] hover:bg-[#EEF4F2]"
             >
               Cancelar
             </button>
@@ -723,14 +723,14 @@ export function InterventionsView({
       )}
 
       {visible.length === 0 ? (
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-12 text-center shadow-xs">
-          <div className="w-14 h-14 rounded-2xl bg-[#ECFDF5] border border-[#BBF7D0] text-[#158055] flex items-center justify-center mx-auto mb-3">
+        <div className="bg-white border border-[#CFE0DC] rounded-2xl p-12 text-center shadow-xs">
+          <div className="w-14 h-14 rounded-2xl bg-[#E4F8F5] border border-[#88DDD2] text-[#155B52] flex items-center justify-center mx-auto mb-3">
             <Target className="w-7 h-7" />
           </div>
-          <p className="font-display font-bold text-lg text-[#0F172A] mb-1">
+          <p className="font-display font-bold text-lg text-[#123F46] mb-1">
             Nenhum plano de intervenção cadastrado
           </p>
-          <p className="text-sm text-[#475569]">
+          <p className="text-sm text-[#385558]">
             Crie um novo objetivo para acompanhar metas clínicas e conectar missões do Saluve Play.
           </p>
         </div>
@@ -742,20 +742,20 @@ export function InterventionsView({
             return (
               <div
                 key={item.id}
-                className="bg-white border border-[#E2E8F0] hover:border-[#CBD5E1] rounded-2xl overflow-hidden flex flex-col shadow-xs transition-colors"
+                className="bg-white border border-[#CFE0DC] hover:border-[#B7CECB] rounded-2xl overflow-hidden flex flex-col shadow-xs transition-colors"
               >
-                <div className="px-5 py-3.5 bg-[#F8FAFC] border-b border-[#F1F5F9] flex items-center justify-between gap-2">
+                <div className="px-5 py-3.5 bg-[#EEF4F2] border-b border-[#E3ECE9] flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <span
                       className={`w-2 h-2 rounded-full shrink-0 ${
                         isAchieved
-                          ? 'bg-[#158055]'
+                          ? 'bg-[#155B52]'
                           : isPaused
-                            ? 'bg-[#94A3B8]'
-                            : 'bg-[#0B74B8]'
+                            ? 'bg-[#769092]'
+                            : 'bg-[#21B8A8]'
                       }`}
                     />
-                    <p className="text-xs font-semibold text-[#334155] truncate">
+                    <p className="text-xs font-semibold text-[#1D4A4E] truncate">
                       {item.domain} ·{' '}
                       {isAchieved ? 'Alcançado' : isPaused ? 'Pausa' : 'Ativo'}
                     </p>
@@ -763,7 +763,7 @@ export function InterventionsView({
                   <div className="flex items-center gap-1 shrink-0">
                     <button
                       onClick={() => openEdit(item)}
-                      className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0B74B8] hover:bg-white transition-colors"
+                      className="p-1.5 rounded-lg text-[#5A7679] hover:text-[#21B8A8] hover:bg-white transition-colors"
                       title="Editar"
                     >
                       <Edit3 className="w-4 h-4" />
@@ -773,7 +773,7 @@ export function InterventionsView({
                         await deleteRecord('interventions', item.id);
                         await onRefresh();
                       }}
-                      className="p-1.5 rounded-lg text-[#64748B] hover:text-red-700 hover:bg-red-50 transition-colors"
+                      className="p-1.5 rounded-lg text-[#5A7679] hover:text-red-700 hover:bg-red-50 transition-colors"
                       title="Excluir"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -784,11 +784,11 @@ export function InterventionsView({
                 <div className="p-5 space-y-4 flex-1 flex flex-col justify-between">
                   <div className="space-y-2">
                     <div>
-                      <h3 className="font-display font-bold text-lg text-[#0F172A] leading-snug">
+                      <h3 className="font-display font-bold text-lg text-[#123F46] leading-snug">
                         {item.title}
                       </h3>
-                      <p className="text-xs text-[#64748B] mt-1 tabular-nums">
-                        <span className="font-medium text-[#334155]">
+                      <p className="text-xs text-[#5A7679] mt-1 tabular-nums">
+                        <span className="font-medium text-[#1D4A4E]">
                           {patients.find((p) => p.id === item.patientId)?.name || 'Paciente'}
                         </span>
                         {item.weeklyFrequency ? ` · ${item.weeklyFrequency}` : ''}
@@ -797,20 +797,20 @@ export function InterventionsView({
                           : ''}
                       </p>
                     </div>
-                    <p className="text-sm text-[#475569] leading-relaxed">{item.objective}</p>
+                    <p className="text-sm text-[#385558] leading-relaxed">{item.objective}</p>
                     {item.reviewCriteria && (
-                      <p className="text-xs text-[#334155]">
-                        <span className="font-semibold text-[#158055]">Critério:</span>{' '}
+                      <p className="text-xs text-[#1D4A4E]">
+                        <span className="font-semibold text-[#155B52]">Critério:</span>{' '}
                         {item.reviewCriteria}
                       </p>
                     )}
                   </div>
 
                   <div className="space-y-3 pt-2">
-                    <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-4 py-3 space-y-2">
+                    <div className="rounded-xl bg-[#EEF4F2] border border-[#CFE0DC] px-4 py-3 space-y-2">
                       <div className="flex justify-between text-xs tabular-nums">
-                        <span className="font-medium text-[#475569]">Evolução do objetivo</span>
-                        <span className="font-mono font-bold text-sm text-[#158055]">
+                        <span className="font-medium text-[#385558]">Evolução do objetivo</span>
+                        <span className="font-mono font-bold text-sm text-[#155B52]">
                           {item.progress}%
                         </span>
                       </div>
@@ -833,12 +833,12 @@ export function InterventionsView({
                           );
                           await onRefresh();
                         }}
-                        className="w-full accent-[#158055] cursor-pointer"
+                        className="w-full accent-[#155B52] cursor-pointer"
                       />
                     </div>
                     <button
                       onClick={() => onOpenPlay(item.patientId)}
-                      className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-[#FFF9EE] hover:bg-[#FFF3DC] border border-[#F3DEC0] text-[#9A420C] text-xs font-semibold transition-colors"
+                      className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-[#FFF8DC] hover:bg-[#FFF1BF] border border-[#F5DC86] text-[#9E3127] text-xs font-semibold transition-colors"
                     >
                       <Compass className="w-4 h-4" />
                       Abrir missões compatíveis no Saluve Play

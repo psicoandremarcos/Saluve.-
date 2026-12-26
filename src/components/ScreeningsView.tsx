@@ -19,10 +19,10 @@ interface ScreeningsViewProps {
 }
 
 const LEVEL_ACCENTS = [
-  { dot: 'bg-[#0B74B8]', label: 'text-[#0B74B8]' },
-  { dot: 'bg-[#D97706]', label: 'text-[#B45309]' },
-  { dot: 'bg-[#C95B12]', label: 'text-[#C95B12]' },
-  { dot: 'bg-[#158055]', label: 'text-[#158055]' },
+  { dot: 'bg-[#21B8A8]', label: 'text-[#21B8A8]' },
+  { dot: 'bg-[#D6A111]', label: 'text-[#C94437]' },
+  { dot: 'bg-[#FF6F61]', label: 'text-[#FF6F61]' },
+  { dot: 'bg-[#155B52]', label: 'text-[#155B52]' },
 ];
 
 export function ScreeningsView({
@@ -128,7 +128,7 @@ export function ScreeningsView({
       </div>
 
       <ModuleHeader
-        theme="orange"
+        theme="coral"
         icon={Compass}
         eyebrow="Domínios do desenvolvimento"
         title="Rastreamento do desenvolvimento"
@@ -137,7 +137,7 @@ export function ScreeningsView({
           <div className="flex flex-wrap gap-2">
             <button
               onClick={() => window.print()}
-              className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#334155] text-sm font-semibold whitespace-nowrap"
+              className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#B7CECB] bg-white hover:bg-[#EEF4F2] text-[#1D4A4E] text-sm font-semibold whitespace-nowrap"
             >
               <Printer className="w-4 h-4" />
               Imprimir
@@ -145,7 +145,7 @@ export function ScreeningsView({
             <button
               onClick={openNew}
               disabled={patients.length === 0}
-              className="saluve-btn-tactile min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#C95B12] hover:bg-[#B44F0D] text-white text-sm font-semibold disabled:opacity-50 whitespace-nowrap"
+              className="saluve-btn-tactile min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#FFD34E] hover:bg-[#ffdc6a] text-[#123F46] text-sm font-bold disabled:opacity-50 whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
               Novo registro
@@ -153,7 +153,7 @@ export function ScreeningsView({
           </div>
         }
         meta={
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[#475569] tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-white/95 tabular-nums">
             <span>{visible.length} registro(s)</span>
             <span aria-hidden="true">·</span>
             <span>{DSM_SCREENING_DOMAINS.length} domínios de referência</span>
@@ -168,20 +168,20 @@ export function ScreeningsView({
           return (
             <div
               key={lvl.id}
-              className="bg-white border border-[#E2E8F0] rounded-2xl p-4 shadow-xs"
+              className="bg-white border border-[#CFE0DC] rounded-2xl p-4 shadow-xs"
             >
               <div className="flex items-center gap-2">
                 <span className={`w-2 h-2 rounded-full shrink-0 ${st.dot}`} />
                 <p className={`font-display font-bold text-sm ${st.label}`}>{lvl.label}</p>
               </div>
-              <p className="text-xs text-[#475569] mt-1.5 leading-relaxed">{lvl.description}</p>
+              <p className="text-xs text-[#385558] mt-1.5 leading-relaxed">{lvl.description}</p>
             </div>
           );
         })}
       </div>
 
       {/* Filters */}
-      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-4 flex flex-col sm:flex-row gap-3 no-print shadow-xs">
+      <div className="bg-white border border-[#CFE0DC] rounded-2xl p-4 flex flex-col sm:flex-row gap-3 no-print shadow-xs">
         <select
           value={selectedPatientId}
           onChange={(e) => setSelectedPatientId(e.target.value)}
@@ -211,10 +211,10 @@ export function ScreeningsView({
       {showForm && (
         <form
           onSubmit={handleSave}
-          className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-5 shadow-xs"
+          className="bg-white border border-[#CFE0DC] rounded-2xl p-6 sm:p-8 space-y-5 shadow-xs"
         >
-          <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3.5">
-            <h2 className="font-display text-xl font-bold text-[#0F172A]">
+          <div className="flex items-center justify-between border-b border-[#E3ECE9] pb-3.5">
+            <h2 className="font-display text-xl font-bold text-[#123F46]">
               {editing ? 'Editar registro de rastreamento' : 'Novo registro de rastreamento'}
             </h2>
             <button
@@ -223,13 +223,13 @@ export function ScreeningsView({
                 setShowForm(false);
                 setEditing(null);
               }}
-              className="text-xs font-semibold text-[#475569] hover:text-[#0F172A]"
+              className="text-xs font-semibold text-[#385558] hover:text-[#123F46]"
             >
               Fechar
             </button>
           </div>
-          <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#FFF9EE] border border-[#F3DEC0] text-xs text-[#334155]">
-            <Info className="w-4 h-4 text-[#C95B12] shrink-0 mt-0.5" />
+          <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#FFF8DC] border border-[#F5DC86] text-xs text-[#1D4A4E]">
+            <Info className="w-4 h-4 text-[#FF6F61] shrink-0 mt-0.5" />
             <span>
               Registre apenas metadados e observações clínicas/descritivas autorizadas. Não insira
               itens integrais de testes ou escalas protegidas por direitos autorais.
@@ -237,7 +237,7 @@ export function ScreeningsView({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-[#475569]">Paciente *</span>
+              <span className="text-xs font-semibold text-[#385558]">Paciente *</span>
               <select
                 required
                 value={selectedPatientId}
@@ -252,7 +252,7 @@ export function ScreeningsView({
               </select>
             </label>
             <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-[#475569]">Domínio DSM-5-TR *</span>
+              <span className="text-xs font-semibold text-[#385558]">Domínio DSM-5-TR *</span>
               <select
                 value={form.domain}
                 onChange={(e) => setForm({ ...form, domain: e.target.value })}
@@ -266,7 +266,7 @@ export function ScreeningsView({
               </select>
             </label>
             <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-[#475569]">
+              <span className="text-xs font-semibold text-[#385558]">
                 Nome do instrumento / protocolo *
               </span>
               <input
@@ -278,7 +278,7 @@ export function ScreeningsView({
               />
             </label>
             <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-[#475569]">Versão / edição</span>
+              <span className="text-xs font-semibold text-[#385558]">Versão / edição</span>
               <input
                 value={form.instrumentVersion}
                 onChange={(e) => setForm({ ...form, instrumentVersion: e.target.value })}
@@ -286,7 +286,7 @@ export function ScreeningsView({
               />
             </label>
             <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-[#475569]">Faixa etária</span>
+              <span className="text-xs font-semibold text-[#385558]">Faixa etária</span>
               <input
                 value={form.ageRange}
                 onChange={(e) => setForm({ ...form, ageRange: e.target.value })}
@@ -295,7 +295,7 @@ export function ScreeningsView({
               />
             </label>
             <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-[#475569]">População de referência</span>
+              <span className="text-xs font-semibold text-[#385558]">População de referência</span>
               <input
                 value={form.referencePopulation}
                 onChange={(e) => setForm({ ...form, referencePopulation: e.target.value })}
@@ -303,7 +303,7 @@ export function ScreeningsView({
               />
             </label>
             <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-[#475569]">Informante / respondente</span>
+              <span className="text-xs font-semibold text-[#385558]">Informante / respondente</span>
               <select
                 value={form.respondentType}
                 onChange={(e) =>
@@ -320,7 +320,7 @@ export function ScreeningsView({
               </select>
             </label>
             <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-[#475569]">Classificação do registro</span>
+              <span className="text-xs font-semibold text-[#385558]">Classificação do registro</span>
               <select
                 value={form.classificationLevel}
                 onChange={(e) =>
@@ -339,7 +339,7 @@ export function ScreeningsView({
               </select>
             </label>
             <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-[#475569]">Data da aplicação</span>
+              <span className="text-xs font-semibold text-[#385558]">Data da aplicação</span>
               <input
                 type="date"
                 value={form.appliedDate}
@@ -348,7 +348,7 @@ export function ScreeningsView({
               />
             </label>
             <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-[#475569]">
+              <span className="text-xs font-semibold text-[#385558]">
                 Licenciamento / condições de uso
               </span>
               <input
@@ -360,7 +360,7 @@ export function ScreeningsView({
             </label>
           </div>
           <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-[#475569]">
+            <span className="text-xs font-semibold text-[#385558]">
               Referência técnica e finalidade
             </span>
             <input
@@ -370,7 +370,7 @@ export function ScreeningsView({
             />
           </label>
           <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-[#475569]">
+            <span className="text-xs font-semibold text-[#385558]">
               Pontos que merecem investigação
             </span>
             <textarea
@@ -381,7 +381,7 @@ export function ScreeningsView({
             />
           </label>
           <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-[#475569]">Observações descritivas</span>
+            <span className="text-xs font-semibold text-[#385558]">Observações descritivas</span>
             <textarea
               rows={3}
               value={form.observations}
@@ -393,7 +393,7 @@ export function ScreeningsView({
             <button
               type="submit"
               disabled={saving}
-              className="saluve-btn-tactile min-h-[44px] px-6 py-2.5 rounded-xl bg-[#C95B12] hover:bg-[#B44F0D] text-white text-sm font-semibold disabled:opacity-50"
+              className="saluve-btn-tactile min-h-[44px] px-6 py-2.5 rounded-xl bg-[#FF6F61] hover:bg-[#C94437] text-white text-sm font-semibold disabled:opacity-50"
             >
               {saving ? 'Salvando…' : editing ? 'Salvar alterações' : 'Salvar rastreamento'}
             </button>
@@ -403,7 +403,7 @@ export function ScreeningsView({
                 setShowForm(false);
                 setEditing(null);
               }}
-              className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#CBD5E1] bg-white text-sm font-medium text-[#334155] hover:bg-[#F8FAFC]"
+              className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#B7CECB] bg-white text-sm font-medium text-[#1D4A4E] hover:bg-[#EEF4F2]"
             >
               Cancelar
             </button>
@@ -412,14 +412,14 @@ export function ScreeningsView({
       )}
 
       {visible.length === 0 ? (
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-12 text-center shadow-xs">
-          <div className="w-14 h-14 rounded-2xl bg-[#FFF9EE] border border-[#F3DEC0] text-[#C95B12] flex items-center justify-center mx-auto mb-3.5">
+        <div className="bg-white border border-[#CFE0DC] rounded-2xl p-12 text-center shadow-xs">
+          <div className="w-14 h-14 rounded-2xl bg-[#FFF8DC] border border-[#F5DC86] text-[#FF6F61] flex items-center justify-center mx-auto mb-3.5">
             <Compass className="w-7 h-7" />
           </div>
-          <p className="font-display font-bold text-lg text-[#0F172A] mb-1">
+          <p className="font-display font-bold text-lg text-[#123F46] mb-1">
             Nenhum registro de rastreamento encontrado
           </p>
-          <p className="text-sm text-[#475569]">
+          <p className="text-sm text-[#385558]">
             Cadastre observações estruturadas por domínio do DSM-5-TR.
           </p>
         </div>
@@ -433,19 +433,19 @@ export function ScreeningsView({
             return (
               <div
                 key={s.id}
-                className="bg-white border border-[#E2E8F0] hover:border-[#CBD5E1] rounded-2xl overflow-hidden shadow-xs transition-colors"
+                className="bg-white border border-[#CFE0DC] hover:border-[#B7CECB] rounded-2xl overflow-hidden shadow-xs transition-colors"
               >
-                <div className="px-5 py-3.5 bg-[#F8FAFC] border-b border-[#F1F5F9] flex flex-wrap items-center justify-between gap-2">
+                <div className="px-5 py-3.5 bg-[#EEF4F2] border-b border-[#E3ECE9] flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="w-2 h-2 rounded-full bg-[#C95B12] shrink-0" />
-                    <p className="text-xs font-semibold text-[#9A420C]">
+                    <span className="w-2 h-2 rounded-full bg-[#FF6F61] shrink-0" />
+                    <p className="text-xs font-semibold text-[#9E3127]">
                       {s.domain} · {lvl}
                     </p>
                   </div>
                   <div className="flex items-center gap-1 no-print">
                     <button
                       onClick={() => openEdit(s)}
-                      className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0B74B8] hover:bg-white transition-colors"
+                      className="p-1.5 rounded-lg text-[#5A7679] hover:text-[#21B8A8] hover:bg-white transition-colors"
                       title="Editar registro"
                     >
                       <Edit3 className="w-4 h-4" />
@@ -455,7 +455,7 @@ export function ScreeningsView({
                         await deleteRecord('screenings', s.id);
                         await onRefresh();
                       }}
-                      className="p-1.5 rounded-lg text-[#64748B] hover:text-red-700 hover:bg-red-50 transition-colors"
+                      className="p-1.5 rounded-lg text-[#5A7679] hover:text-red-700 hover:bg-red-50 transition-colors"
                       title="Remover registro"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -465,26 +465,26 @@ export function ScreeningsView({
 
                 <div className="p-5 space-y-2.5">
                   <div>
-                    <h3 className="font-display font-bold text-lg text-[#0F172A]">
+                    <h3 className="font-display font-bold text-lg text-[#123F46]">
                       {s.instrumentName}
                       {s.instrumentVersion ? ` (${s.instrumentVersion})` : ''}
                     </h3>
-                    <p className="text-xs text-[#64748B] mt-1 tabular-nums">
-                      <span className="font-medium text-[#334155]">{patName}</span> · Respondente:{' '}
+                    <p className="text-xs text-[#5A7679] mt-1 tabular-nums">
+                      <span className="font-medium text-[#1D4A4E]">{patName}</span> · Respondente:{' '}
                       {RESPONDENT_LABELS[s.respondentType]} ·{' '}
                       <span className="font-mono">{s.appliedDate.split('-').reverse().join('/')}</span>
                     </p>
                   </div>
                   {s.attentionPoints && (
-                    <div className="rounded-xl bg-[#FFFBEB] border border-[#FDE68A] px-3.5 py-2.5 text-sm text-[#0F172A]">
-                      <span className="font-semibold text-[#B45309]">Pontos de atenção: </span>
+                    <div className="rounded-xl bg-[#FFF8DC] border border-[#F5DC86] px-3.5 py-2.5 text-sm text-[#123F46]">
+                      <span className="font-semibold text-[#C94437]">Pontos de atenção: </span>
                       {s.attentionPoints}
                     </div>
                   )}
                   {s.observations && (
-                    <p className="text-sm text-[#475569] leading-relaxed">{s.observations}</p>
+                    <p className="text-sm text-[#385558] leading-relaxed">{s.observations}</p>
                   )}
-                  <p className="text-xs text-[#64748B] pt-2.5 border-t border-[#F1F5F9]">
+                  <p className="text-xs text-[#5A7679] pt-2.5 border-t border-[#E3ECE9]">
                     {s.technicalReference}
                     {s.ageRange ? ` · Faixa etária: ${s.ageRange}` : ''}
                     {s.licensingNotes ? ` · Uso: ${s.licensingNotes}` : ''}

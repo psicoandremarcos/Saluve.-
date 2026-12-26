@@ -24,10 +24,10 @@ export function SaluveLogo({
         src={SALUVE_LOGO_URL}
         alt="Saluve"
         referrerPolicy="no-referrer"
-        className={`${dims} w-auto object-contain drop-shadow-[0_6px_12px_rgba(11,64,104,0.20)]`}
+        className={`${dims} w-auto object-contain drop-shadow-[0_6px_12px_rgba(18,63,70,0.22)]`}
       />
       {withTagline && (
-        <span className="mt-1 text-[11px] font-semibold tracking-wide text-[#0B74B8] whitespace-nowrap">
+        <span className="mt-1 text-[11px] font-bold tracking-wide text-[#155B52] whitespace-nowrap">
           Desenvolvimento &amp; Aprendizagem
         </span>
       )}

@@ -58,7 +58,7 @@ export function SettingsView({
   };
 
   return (
-    <div className="space-y-6 animate-soft-pop">
+    <div className="module-workspace module-workspace--settings space-y-6 animate-soft-pop">
       <ModuleHeader
         theme="navy"
         icon={Settings}
@@ -71,19 +71,19 @@ export function SettingsView({
         {/* Profile Form */}
         <form
           onSubmit={handleSaveProfile}
-          className="lg:col-span-7 bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-7 space-y-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
+          className="lg:col-span-7 saluve-card p-6 sm:p-7 space-y-5"
         >
-          <div className="border-b border-[#E2E8F0] pb-4">
-            <h2 className="font-heading text-lg font-bold text-[#0F172A]">
+          <div className="border-b border-[#E3ECE9] pb-4">
+            <h2 className="font-display text-xl font-semibold text-[#123F46]">
               Identificação profissional
             </h2>
-            <p className="text-xs text-[#64748B] mt-0.5">
+            <p className="text-xs text-[#4F6D70] mt-0.5">
               Estes dados identificam a autoria nos pareceres técnicos e relatórios em PDF.
             </p>
           </div>
 
           {savedMsg && (
-            <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-4 py-3 text-xs font-semibold text-[#158055] flex items-center gap-2">
+            <div className="rounded-xl bg-[#E4F8F5] border border-[#88DDD2] px-4 py-3 text-xs font-semibold text-[#123F46] flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{savedMsg}</span>
             </div>
@@ -91,7 +91,7 @@ export function SettingsView({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#475569]">Nome completo *</span>
+              <span className="text-xs font-semibold text-[#385558]">Nome completo *</span>
               <input
                 required
                 value={displayName}
@@ -100,7 +100,7 @@ export function SettingsView({
               />
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-[#475569]">
+              <span className="text-xs font-semibold text-[#385558]">
                 Especialidade / Registro (CBO, CRP, ABPp)
               </span>
               <input
@@ -112,18 +112,14 @@ export function SettingsView({
             </label>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[#F1F5F9]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#E3ECE9]">
             <div className="space-y-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-                E-mail vinculado
-              </span>
-              <p className="text-sm font-medium text-[#0F172A] truncate">{profile?.email}</p>
+              <span className="text-[11px] font-semibold text-[#7A8C81]">E-mail vinculado</span>
+              <p className="text-sm font-medium text-[#123F46] truncate">{profile?.email}</p>
             </div>
             <div className="space-y-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-                Perfil de acesso
-              </span>
-              <p className="text-sm font-medium text-[#0F172A]">
+              <span className="text-[11px] font-semibold text-[#7A8C81]">Perfil de acesso</span>
+              <p className="text-sm font-medium text-[#123F46]">
                 {isAdmin ? 'Administração principal' : 'Profissional aprovado'}
               </p>
             </div>
@@ -133,7 +129,7 @@ export function SettingsView({
             <button
               type="submit"
               disabled={saving}
-              className="saluve-btn-tactile inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-sm font-semibold disabled:opacity-50 cursor-pointer"
+              className="saluve-btn-tactile min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#123F46] to-[#21B8A8] text-white text-sm font-bold disabled:opacity-50 cursor-pointer"
             >
               <Save className="w-4 h-4" />
               {saving ? 'Salvando alterações…' : 'Salvar perfil profissional'}
@@ -143,24 +139,24 @@ export function SettingsView({
 
         {/* Preferences & Data Security */}
         <div className="lg:col-span-5 space-y-5">
-          <section className="bg-white border border-[#E2E8F0] rounded-2xl p-6 space-y-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-            <div className="border-b border-[#E2E8F0] pb-3">
-              <h2 className="font-heading text-base font-bold text-[#0F172A]">
+          <section className="saluve-card p-6 space-y-4">
+            <div className="border-b border-[#E3ECE9] pb-3">
+              <h2 className="font-display text-lg font-semibold text-[#123F46]">
                 Conforto sensorial &amp; Saluve Play
               </h2>
-              <p className="text-xs text-[#64748B] mt-0.5">
+              <p className="text-xs text-[#4F6D70] mt-0.5">
                 Adapte estímulos visuais e sonoros para atendimentos neurodiversos.
               </p>
             </div>
 
-            <div className="divide-y divide-[#F1F5F9]">
-              <div className="py-3 flex items-center justify-between gap-4">
+            <div className="divide-y divide-[#E3ECE9]">
+              <div className="py-3.5 flex items-center justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[#0F172A] flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-[#0B74B8]" />
+                  <p className="text-sm font-semibold text-[#123F46] flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-[#9670E8]" />
                     Modo calmo global
                   </p>
-                  <p className="text-xs text-[#64748B] mt-0.5">
+                  <p className="text-xs text-[#4F6D70] mt-0.5">
                     Reduz movimento de mascotes, partículas e suaviza feedback sonoro.
                   </p>
                 </div>
@@ -170,7 +166,7 @@ export function SettingsView({
                   aria-checked={calmMode}
                   onClick={onToggleCalmMode}
                   className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-                    calmMode ? 'bg-[#158055]' : 'bg-[#CBD5E1]'
+                    calmMode ? 'bg-[#21B8A8]' : 'bg-[#D5DDD2]'
                   }`}
                 >
                   <span
@@ -181,17 +177,17 @@ export function SettingsView({
                 </button>
               </div>
 
-              <div className="py-3 flex items-center justify-between gap-4">
+              <div className="py-3.5 flex items-center justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[#0F172A] flex items-center gap-1.5">
+                  <p className="text-sm font-semibold text-[#123F46] flex items-center gap-1.5">
                     {soundEnabled ? (
-                      <Volume2 className="w-4 h-4 text-[#158055]" />
+                      <Volume2 className="w-4 h-4 text-[#21B8A8]" />
                     ) : (
-                      <VolumeX className="w-4 h-4 text-[#64748B]" />
+                      <VolumeX className="w-4 h-4 text-[#5F7A7D]" />
                     )}
                     Efeitos sonoros no Saluve Play
                   </p>
-                  <p className="text-xs text-[#64748B] mt-0.5">
+                  <p className="text-xs text-[#4F6D70] mt-0.5">
                     Tons musicais gentis ao concluir desafios e cuidar dos mascotes.
                   </p>
                 </div>
@@ -207,7 +203,7 @@ export function SettingsView({
                     }
                   }}
                   className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-                    soundEnabled ? 'bg-[#0B74B8]' : 'bg-[#CBD5E1]'
+                    soundEnabled ? 'bg-[#21B8A8]' : 'bg-[#D5DDD2]'
                   }`}
                 >
                   <span
@@ -220,47 +216,47 @@ export function SettingsView({
             </div>
           </section>
 
-          <section className="bg-white border border-[#E2E8F0] rounded-2xl p-6 space-y-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+          <section className="saluve-card p-6 space-y-4">
             <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-lg bg-[#F1F5F9] text-[#0F172A] flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-[#E4F8F5] text-[#21B8A8] flex items-center justify-center shrink-0">
                 <Lock className="w-4 h-4" />
               </div>
               <div>
-                <h2 className="font-heading text-base font-bold text-[#0F172A]">
+                <h2 className="font-display text-lg font-semibold text-[#123F46]">
                   Privacidade &amp; Backup (LGPD)
                 </h2>
-                <p className="text-xs text-[#64748B] mt-0.5">
+                <p className="text-xs text-[#4F6D70] mt-0.5">
                   Todos os prontuários são isolados na sua conta profissional e sincronizados em nuvem.
                 </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-3 divide-x divide-[#E2E8F0] border border-[#E2E8F0] rounded-xl bg-[#F8FAFC] py-3 text-center tabular-nums">
+            <div className="grid grid-cols-3 divide-x divide-[#D4E1DE] border border-[#CFE0DC] rounded-xl bg-[#EEF4F2] py-3 text-center tabular-nums">
               <div>
-                <p className="text-[11px] font-medium text-[#64748B]">Pacientes</p>
-                <p className="font-mono text-base font-bold text-[#0F172A] mt-0.5">{patientsCount}</p>
+                <p className="text-[11px] font-medium text-[#5A7679]">Pacientes</p>
+                <p className="font-mono text-base font-bold text-[#123F46] mt-0.5">{patientsCount}</p>
               </div>
               <div>
-                <p className="text-[11px] font-medium text-[#64748B]">Evoluções</p>
-                <p className="font-mono text-base font-bold text-[#0F172A] mt-0.5">{evolutionsCount}</p>
+                <p className="text-[11px] font-medium text-[#5A7679]">Evoluções</p>
+                <p className="font-mono text-base font-bold text-[#123F46] mt-0.5">{evolutionsCount}</p>
               </div>
               <div>
-                <p className="text-[11px] font-medium text-[#64748B]">Sessões ABA</p>
-                <p className="font-mono text-base font-bold text-[#0F172A] mt-0.5">{sessionsCount}</p>
+                <p className="text-[11px] font-medium text-[#5A7679]">Sessões ABA</p>
+                <p className="font-mono text-base font-bold text-[#123F46] mt-0.5">{sessionsCount}</p>
               </div>
             </div>
 
             <button
               type="button"
               onClick={onExportBackup}
-              className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-sm font-semibold text-[#0F172A] transition-colors cursor-pointer"
+              className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#C4D6D4] bg-white hover:bg-[#F3F7F2] text-sm font-semibold text-[#123F46] transition-colors cursor-pointer"
             >
-              <Download className="w-4 h-4 text-[#0B74B8]" />
+              <Download className="w-4 h-4 text-[#21B8A8]" />
               Exportar cópia completa (JSON)
             </button>
 
-            <p className="text-[11px] text-[#64748B] flex items-center gap-1.5">
-              <Shield className="w-3.5 h-3.5 text-[#158055] shrink-0" />
+            <p className="text-[11px] text-[#5A7679] flex items-center gap-1.5">
+              <Shield className="w-3.5 h-3.5 text-[#21B8A8] shrink-0" />
               <span>Exportação local direta no navegador sem compartilhamento externo.</span>
             </p>
           </section>

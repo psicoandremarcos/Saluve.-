@@ -209,14 +209,14 @@ export function AnamnesisView({
           title="Anamnese psicopedagógica"
           description="Formulário estruturado em 16 etapas com salvamento automático e adaptação à faixa etária."
         />
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-12 text-center">
-          <div className="w-12 h-12 rounded-xl bg-[#ECFDF5] text-[#158055] flex items-center justify-center mx-auto mb-3">
+        <div className="bg-white border border-[#CFE0DC] rounded-2xl p-12 text-center">
+          <div className="w-12 h-12 rounded-xl bg-[#E4F8F5] text-[#155B52] flex items-center justify-center mx-auto mb-3">
             <ClipboardList className="w-6 h-6" />
           </div>
-          <h2 className="font-heading text-base font-bold text-[#0F172A]">
+          <h2 className="font-heading text-base font-bold text-[#123F46]">
             Cadastre um paciente primeiro
           </h2>
-          <p className="text-sm text-[#64748B] mt-1">
+          <p className="text-sm text-[#5A7679] mt-1">
             A anamnese estruturada em 16 etapas fica vinculada diretamente ao prontuário do paciente.
           </p>
         </div>
@@ -238,7 +238,7 @@ export function AnamnesisView({
             <button
               onClick={startNew}
               disabled={!selectedPatientId}
-              className="saluve-btn-tactile inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#158055] hover:bg-[#116845] text-white text-xs font-semibold disabled:opacity-50 whitespace-nowrap cursor-pointer"
+              className="saluve-btn-tactile inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FFD34E] hover:bg-[#ffdc6a] text-[#123F46] text-xs font-bold disabled:opacity-50 whitespace-nowrap cursor-pointer"
             >
               <FilePlus2 className="w-4 h-4" />
               Nova anamnese (16 etapas)
@@ -253,8 +253,8 @@ export function AnamnesisView({
           }
         />
 
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3">
-          <label className="text-xs font-semibold text-[#475569] shrink-0">
+        <div className="bg-white border border-[#CFE0DC] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3">
+          <label className="text-xs font-semibold text-[#385558] shrink-0">
             Paciente selecionado:
           </label>
           <select
@@ -272,17 +272,17 @@ export function AnamnesisView({
         </div>
 
         {patientRecords.length === 0 ? (
-          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-12 text-center">
-            <div className="w-12 h-12 rounded-xl bg-[#ECFDF5] text-[#158055] flex items-center justify-center mx-auto mb-3">
+          <div className="bg-white border border-[#CFE0DC] rounded-2xl p-12 text-center">
+            <div className="w-12 h-12 rounded-xl bg-[#E4F8F5] text-[#155B52] flex items-center justify-center mx-auto mb-3">
               <ClipboardList className="w-6 h-6" />
             </div>
-            <p className="text-sm text-[#475569]">
+            <p className="text-sm text-[#385558]">
               Nenhuma anamnese registrada para{' '}
-              <span className="font-semibold text-[#0F172A]">{activePatient?.name}</span>.
+              <span className="font-semibold text-[#123F46]">{activePatient?.name}</span>.
             </p>
             <button
               onClick={startNew}
-              className="saluve-btn-tactile min-h-[42px] mt-5 px-5 py-2.5 rounded-xl bg-[#158055] hover:bg-[#116845] text-white text-xs font-semibold cursor-pointer"
+              className="saluve-btn-tactile min-h-[42px] mt-5 px-5 py-2.5 rounded-xl bg-[#155B52] hover:bg-[#123F46] text-white text-xs font-semibold cursor-pointer"
             >
               Iniciar anamnese estruturada
             </button>
@@ -294,46 +294,46 @@ export function AnamnesisView({
               return (
                 <div
                   key={rec.id}
-                  className="bg-white border border-[#E2E8F0] hover:border-[#CBD5E1] rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all"
+                  className="bg-white border border-[#CFE0DC] hover:border-[#B7CECB] rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-[0_1px_2px_rgba(18,63,70,0.03)] transition-all"
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#158055]">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#155B52]">
                           {rec.status === 'completed' ? 'Concluída' : 'Rascunho em andamento'}
                         </p>
-                        <h3 className="font-heading font-bold text-base text-[#0F172A] mt-0.5">
+                        <h3 className="font-heading font-bold text-base text-[#123F46] mt-0.5">
                           {rec.version === 'legacy'
                             ? 'Anamnese anterior (preservada)'
                             : 'Anamnese estruturada'}
                         </h3>
                       </div>
-                      <span className="font-mono text-xl font-bold text-[#158055] tabular-nums">
+                      <span className="font-mono text-xl font-bold text-[#155B52] tabular-nums">
                         {pct}%
                       </span>
                     </div>
                     <div className="space-y-1.5">
-                      <p className="text-xs text-[#64748B] tabular-nums">
+                      <p className="text-xs text-[#5A7679] tabular-nums">
                         {rec.completedStagesCount} de 16 etapas preenchidas
                       </p>
-                      <div className="w-full h-2 rounded-full bg-[#E2E8F0] overflow-hidden">
+                      <div className="w-full h-2 rounded-full bg-[#CFE0DC] overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-[#158055] transition-all"
+                          className="h-full rounded-full bg-[#155B52] transition-all"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 pt-2 border-t border-[#F1F5F9]">
+                  <div className="flex items-center gap-2 pt-2 border-t border-[#E3ECE9]">
                     <button
                       onClick={() => openExisting(rec, false)}
-                      className="min-h-[40px] flex-1 py-2 px-3 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-semibold cursor-pointer transition-colors"
+                      className="min-h-[40px] flex-1 py-2 px-3 rounded-xl bg-[#123F46] hover:bg-[#155B52] text-white text-xs font-semibold cursor-pointer transition-colors"
                     >
                       {rec.status === 'completed' ? 'Editar respostas' : 'Continuar preenchimento'}
                     </button>
                     <button
                       onClick={() => openExisting(rec, true)}
-                      className="min-h-[40px] py-2 px-3.5 rounded-xl border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer transition-colors"
+                      className="min-h-[40px] py-2 px-3.5 rounded-xl border border-[#B7CECB] bg-white text-xs font-semibold text-[#123F46] hover:bg-[#EEF4F2] cursor-pointer transition-colors"
                     >
                       Resumo / PDF
                     </button>
@@ -354,7 +354,7 @@ export function AnamnesisView({
         <div className="flex flex-wrap items-center justify-between gap-3 no-print">
           <button
             onClick={() => setMode('list')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-[#475569] hover:text-[#0F172A] hover:bg-white border border-transparent hover:border-[#E2E8F0] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-[#385558] hover:text-[#123F46] hover:bg-white border border-transparent hover:border-[#CFE0DC] cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
             Voltar à lista
@@ -370,20 +370,20 @@ export function AnamnesisView({
                   stages,
                 })
               }
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#B7CECB] bg-white text-xs font-semibold text-[#123F46] hover:bg-[#EEF4F2] cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 text-[#0B74B8]" />
+              <Download className="w-3.5 h-3.5 text-[#21B8A8]" />
               Exportar JSON
             </button>
             <button
               onClick={() => setMode('wizard')}
-              className="px-4 py-2 rounded-xl border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer"
+              className="px-4 py-2 rounded-xl border border-[#B7CECB] bg-white text-xs font-semibold text-[#123F46] hover:bg-[#EEF4F2] cursor-pointer"
             >
               Editar respostas
             </button>
             <button
               onClick={() => window.print()}
-              className="saluve-btn-tactile inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#158055] hover:bg-[#116845] text-white text-xs font-semibold cursor-pointer"
+              className="saluve-btn-tactile inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#155B52] hover:bg-[#123F46] text-white text-xs font-semibold cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               Imprimir / Salvar PDF
@@ -391,23 +391,23 @@ export function AnamnesisView({
           </div>
         </div>
 
-        <article className="bg-white border border-[#E2E8F0] rounded-2xl p-7 sm:p-10 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2E8F0] pb-5">
+        <article className="bg-white border border-[#CFE0DC] rounded-2xl p-7 sm:p-10 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#CFE0DC] pb-5">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#158055]">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#155B52]">
                 Documento Clínico · Coleta Estruturada
               </p>
-              <h1 className="font-display text-2xl font-bold text-[#0F172A] mt-1">
+              <h1 className="font-display text-2xl font-bold text-[#123F46] mt-1">
                 Resumo da Anamnese Psicopedagógica
               </h1>
-              <p className="text-sm text-[#475569] mt-1">
+              <p className="text-sm text-[#385558] mt-1">
                 {activePatient?.name}
                 {patientAge !== null ? ` · ${patientAge} anos` : ''}
                 {activePatient?.schoolStage ? ` · ${activePatient.schoolStage}` : ''}
                 {' · '}
                 {status === 'completed' ? 'Concluída' : 'Rascunho'}
               </p>
-              <p className="text-xs text-[#64748B] mt-2">
+              <p className="text-xs text-[#5A7679] mt-2">
                 Registro descritivo de coleta inicial. Não constitui diagnóstico nem instrumento
                 psicométrico padronizado.
               </p>
@@ -427,13 +427,13 @@ export function AnamnesisView({
             return (
               <div
                 key={st.number}
-                className="space-y-2 border-b border-[#F1F5F9] pb-5 last:border-none"
+                className="space-y-2 border-b border-[#E3ECE9] pb-5 last:border-none"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h2 className="font-heading text-sm font-bold text-[#0F172A]">
+                  <h2 className="font-heading text-sm font-bold text-[#123F46]">
                     {st.number}. {st.title}
                   </h2>
-                  <span className="text-xs font-medium text-[#158055]">
+                  <span className="text-xs font-medium text-[#155B52]">
                     {getSourceLabel(stData?.source)}
                   </span>
                 </div>
@@ -441,15 +441,15 @@ export function AnamnesisView({
                   {answered.map((q) => {
                     const v = stData.answers[q.id];
                     return (
-                      <p key={q.id} className="text-[#475569]">
-                        <span className="font-semibold text-[#0F172A]">{q.label}:</span>{' '}
+                      <p key={q.id} className="text-[#385558]">
+                        <span className="font-semibold text-[#123F46]">{q.label}:</span>{' '}
                         {Array.isArray(v) ? v.join('; ') : v}
                       </p>
                     );
                   })}
                   {stData?.notes?.trim() && (
-                    <p className="text-[#475569] pt-1">
-                      <span className="font-semibold text-[#0F172A]">Observações:</span>{' '}
+                    <p className="text-[#385558] pt-1">
+                      <span className="font-semibold text-[#123F46]">Observações:</span>{' '}
                       {stData.notes}
                     </p>
                   )}
@@ -486,7 +486,7 @@ export function AnamnesisView({
             if (dirtyRef.current) await persistDraft(stages, currentStage, status);
             setMode('list');
           }}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-[#475569] hover:text-[#0F172A] hover:bg-white border border-transparent hover:border-[#E2E8F0] cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-[#385558] hover:text-[#123F46] hover:bg-white border border-transparent hover:border-[#CFE0DC] cursor-pointer"
         >
           <ChevronLeft className="w-4 h-4" />
           Voltar para anamneses
@@ -498,8 +498,8 @@ export function AnamnesisView({
               saveState === 'error'
                 ? 'text-red-700'
                 : saveState === 'saved'
-                  ? 'text-[#158055]'
-                  : 'text-[#64748B]'
+                  ? 'text-[#155B52]'
+                  : 'text-[#5A7679]'
             }`}
           >
             {saveState === 'saving'
@@ -512,37 +512,37 @@ export function AnamnesisView({
           </span>
           <button
             onClick={() => persistDraft(stages, currentStage, status)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#CBD5E1] bg-white font-semibold text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#B7CECB] bg-white font-semibold text-[#123F46] hover:bg-[#EEF4F2] cursor-pointer"
           >
-            <Save className="w-3.5 h-3.5 text-[#158055]" />
+            <Save className="w-3.5 h-3.5 text-[#155B52]" />
             Salvar agora
           </button>
         </div>
       </div>
 
       {/* Stepped Progress Rail */}
-      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 sm:p-6 space-y-4">
+      <div className="bg-white border border-[#CFE0DC] rounded-2xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold text-[#158055]">
+            <p className="text-xs font-semibold text-[#155B52]">
               {activePatient?.name}
               {patientAge !== null ? ` · ${patientAge} anos (adaptada à faixa etária)` : ''}
             </p>
-            <p className="font-heading text-base font-bold text-[#0F172A] mt-0.5 tabular-nums">
+            <p className="font-heading text-base font-bold text-[#123F46] mt-0.5 tabular-nums">
               Etapa {currentStage} de 16 · {completedCount} preenchidas ({progressPct}%)
             </p>
           </div>
           <button
             onClick={() => setMode('summary')}
-            className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-semibold text-[#158055] hover:bg-[#D1FAE5] whitespace-nowrap cursor-pointer"
+            className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#E4F8F5] border border-[#88DDD2] text-xs font-semibold text-[#155B52] hover:bg-[#CCF2EB] whitespace-nowrap cursor-pointer"
           >
             Ver resumo geral
           </button>
         </div>
 
-        <div className="w-full h-2 rounded-full bg-[#E2E8F0] overflow-hidden">
+        <div className="w-full h-2 rounded-full bg-[#CFE0DC] overflow-hidden">
           <div
-            className="h-full rounded-full bg-[#158055] transition-all duration-300"
+            className="h-full rounded-full bg-[#155B52] transition-all duration-300"
             style={{ width: `${Math.max(progressPct, 4)}%` }}
           />
         </div>
@@ -563,10 +563,10 @@ export function AnamnesisView({
                 onClick={() => setCurrentStage(st.number)}
                 className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                   isCurrent
-                    ? 'bg-[#0F172A] text-white'
+                    ? 'bg-[#123F46] text-white'
                     : hasContent
-                      ? 'bg-[#ECFDF5] text-[#158055] hover:bg-[#D1FAE5]'
-                      : 'bg-[#F1F5F9] text-[#475569] hover:bg-[#E2E8F0]'
+                      ? 'bg-[#E4F8F5] text-[#155B52] hover:bg-[#CCF2EB]'
+                      : 'bg-[#E3ECE9] text-[#385558] hover:bg-[#CFE0DC]'
                 }`}
               >
                 {hasContent && !isCurrent && <Check className="w-3 h-3 shrink-0" />}
@@ -579,21 +579,21 @@ export function AnamnesisView({
       </div>
 
       {/* Stage Questions Card */}
-      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-[#E2E8F0] pb-5">
+      <div className="bg-white border border-[#CFE0DC] rounded-2xl p-6 sm:p-8 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-[#CFE0DC] pb-5">
           <div className="flex items-start gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#158055] font-mono font-bold text-base flex items-center justify-center shrink-0 tabular-nums">
+            <div className="w-10 h-10 rounded-xl bg-[#E4F8F5] border border-[#88DDD2] text-[#155B52] font-mono font-bold text-base flex items-center justify-center shrink-0 tabular-nums">
               {stageDef.number}
             </div>
             <div>
-              <h2 className="font-heading text-lg sm:text-xl font-bold text-[#0F172A]">
+              <h2 className="font-heading text-lg sm:text-xl font-bold text-[#123F46]">
                 {stageDef.title}
               </h2>
-              <p className="text-sm text-[#475569] mt-1">{stageDef.description}</p>
+              <p className="text-sm text-[#385558] mt-1">{stageDef.description}</p>
             </div>
           </div>
           <label className="block shrink-0 space-y-1">
-            <span className="text-[11px] font-semibold text-[#64748B]">Origem da informação</span>
+            <span className="text-[11px] font-semibold text-[#5A7679]">Origem da informação</span>
             <select
               value={stageData.source || stageDef.defaultSource}
               onChange={(e) =>
@@ -610,8 +610,8 @@ export function AnamnesisView({
 
         <div className="space-y-6">
           {visibleQuestions.length === 0 ? (
-            <div className="flex items-start gap-2.5 p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-[#475569]">
-              <AlertCircle className="w-4 h-4 text-[#0B74B8] mt-0.5 shrink-0" />
+            <div className="flex items-start gap-2.5 p-4 rounded-xl bg-[#EEF4F2] border border-[#CFE0DC] text-sm text-[#385558]">
+              <AlertCircle className="w-4 h-4 text-[#21B8A8] mt-0.5 shrink-0" />
               <span>
                 Algumas questões acadêmicas desta etapa são ocultadas automaticamente para a faixa
                 etária cadastrada. Utilize o campo de observações se desejar complementar.
@@ -622,10 +622,10 @@ export function AnamnesisView({
               const val = stageData.answers?.[q.id];
               return (
                 <div key={q.id} className="space-y-2.5">
-                  <p className="text-sm font-semibold text-[#0F172A]">
+                  <p className="text-sm font-semibold text-[#123F46]">
                     {q.label}
                     {q.type === 'multi' && (
-                      <span className="ml-2 text-xs font-normal text-[#64748B]">
+                      <span className="ml-2 text-xs font-normal text-[#5A7679]">
                         (selecione uma ou mais)
                       </span>
                     )}
@@ -647,8 +647,8 @@ export function AnamnesisView({
                           }
                           className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all text-left cursor-pointer ${
                             selected
-                              ? 'bg-[#0F172A] border-[#0F172A] text-white'
-                              : 'bg-white border-[#CBD5E1] text-[#334155] hover:border-[#0B74B8] hover:bg-[#F8FAFC]'
+                              ? 'bg-[#123F46] border-[#123F46] text-white'
+                              : 'bg-white border-[#B7CECB] text-[#1D4A4E] hover:border-[#21B8A8] hover:bg-[#EEF4F2]'
                           }`}
                         >
                           {selected && <Check className="w-3.5 h-3.5 shrink-0" />}
@@ -663,7 +663,7 @@ export function AnamnesisView({
           )}
 
           <label className="block space-y-1.5 pt-2">
-            <span className="text-xs font-semibold text-[#0F172A]">
+            <span className="text-xs font-semibold text-[#123F46]">
               Observações complementares desta etapa (opcional)
             </span>
             <textarea
@@ -677,12 +677,12 @@ export function AnamnesisView({
         </div>
 
         {/* Navigation Buttons */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-5 border-t border-[#E2E8F0]">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-5 border-t border-[#CFE0DC]">
           <button
             type="button"
             disabled={currentStage === 1}
             onClick={() => setCurrentStage((s) => Math.max(1, s - 1))}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC] disabled:opacity-40 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#B7CECB] bg-white text-xs font-semibold text-[#123F46] hover:bg-[#EEF4F2] disabled:opacity-40 cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
             Anterior
@@ -697,7 +697,7 @@ export function AnamnesisView({
                   setCurrentStage(next);
                   if (dirtyRef.current) await persistDraft(stages, next, status);
                 }}
-                className="saluve-btn-tactile inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-semibold cursor-pointer"
+                className="saluve-btn-tactile inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#123F46] hover:bg-[#155B52] text-white text-xs font-semibold cursor-pointer"
               >
                 Avançar
                 <ChevronRight className="w-4 h-4" />
@@ -709,7 +709,7 @@ export function AnamnesisView({
                   await persistDraft(stages, 16, 'completed');
                   setMode('summary');
                 }}
-                className="saluve-btn-tactile inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#158055] hover:bg-[#116845] text-white text-xs font-semibold cursor-pointer"
+                className="saluve-btn-tactile inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#155B52] hover:bg-[#123F46] text-white text-xs font-semibold cursor-pointer"
               >
                 <Check className="w-4 h-4" />
                 Concluir e ver resumo

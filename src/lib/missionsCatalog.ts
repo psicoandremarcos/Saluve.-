@@ -36,7 +36,7 @@ export const PET_SPECIES_LIST: PetSpeciesDef[] = [
     label: 'Raposa Exploradora',
     description: 'Curiosa, atenta aos detalhes e apaixonada por trilhas de descoberta.',
     image: '/assets/mascots/raposa_exploradora.png',
-    accent: '#DC6819',
+    accent: '#FF9848',
     transparent: true,
   },
   {
@@ -44,7 +44,7 @@ export const PET_SPECIES_LIST: PetSpeciesDef[] = [
     label: 'Tartaruga Guardiã',
     description: 'Calma, persistente e adora avançar cada desafio no próprio ritmo.',
     image: '/assets/mascots/tartaruga_guardia.png',
-    accent: '#1F8A5B',
+    accent: '#21B8A8',
     transparent: true,
   },
   {
@@ -52,7 +52,7 @@ export const PET_SPECIES_LIST: PetSpeciesDef[] = [
     label: 'Bem-te-vi da Ilha',
     description: 'Alegre, comunicativo e pronto para cantar a cada nova conquista.',
     image: '/assets/mascots/bem_te_vi.png',
-    accent: '#0B74B8',
+    accent: '#7750CC',
     transparent: true,
   },
   {
@@ -76,7 +76,7 @@ export const PET_SPECIES_LIST: PetSpeciesDef[] = [
     label: 'Coelho Saltitante',
     description: 'Alegre, brincalhão e cheio de energia para comemorar cada salto.',
     image: '/assets/mascots/coelho_saltitante.png',
-    accent: '#C98500',
+    accent: '#BA8808',
     transparent: true,
   },
 ];
@@ -143,23 +143,23 @@ export function resolveLegacyPetDisplay(
 }
 
 export const PET_ACCESSORIES: { id: string; label: string; iconName: AccessoryIconName; color: string }[] = [
-  { id: 'none', label: 'Visual natural', iconName: 'none', color: '#506575' },
-  { id: 'scarf_leaf', label: 'Lenço folha verde', iconName: 'leaf', color: '#1F8A5B' },
-  { id: 'sun_hat', label: 'Chapéu explorador', iconName: 'crown', color: '#C98500' },
-  { id: 'blue_ribbon', label: 'Laço brisa azul', iconName: 'ribbon', color: '#0B74B8' },
-  { id: 'gold_star', label: 'Broche estrela solar', iconName: 'star', color: '#DC6819' },
+  { id: 'none', label: 'Visual natural', iconName: 'none', color: '#476568' },
+  { id: 'scarf_leaf', label: 'Lenço folha verde', iconName: 'leaf', color: '#21B8A8' },
+  { id: 'sun_hat', label: 'Chapéu explorador', iconName: 'crown', color: '#BA8808' },
+  { id: 'blue_ribbon', label: 'Laço brisa azul', iconName: 'ribbon', color: '#7750CC' },
+  { id: 'gold_star', label: 'Broche estrela solar', iconName: 'star', color: '#FF9848' },
   { id: 'explorer_scarf_red', label: 'Lenço aventura coral', iconName: 'ribbon', color: '#DC2626' },
-  { id: 'flower_crown', label: 'Coroa de flores', iconName: 'leaf', color: '#D97706' },
+  { id: 'flower_crown', label: 'Coroa de flores', iconName: 'leaf', color: '#D6A111' },
   { id: 'forest_cape', label: 'Capa da floresta', iconName: 'star', color: '#166534' },
-  { id: 'cozy_vest', label: 'Colete quentinho', iconName: 'star', color: '#C98500' },
-  { id: 'sky_poncho', label: 'Poncho brisa azul', iconName: 'ribbon', color: '#0B74B8' },
+  { id: 'cozy_vest', label: 'Colete quentinho', iconName: 'star', color: '#BA8808' },
+  { id: 'sky_poncho', label: 'Poncho brisa azul', iconName: 'ribbon', color: '#7750CC' },
 ];
 
 export const PET_DECORATIONS = [
-  { id: 'meadow', label: 'Clareira ensolarada', bgClass: 'from-[#F0F9F4] via-[#FFF9EC] to-[#F7F8F5]' },
-  { id: 'orchard', label: 'Pomar das frutas', bgClass: 'from-[#FFF4EC] via-[#FFFBEB] to-[#F0FDF4]' },
-  { id: 'cove', label: 'Enseada tranquila', bgClass: 'from-[#EBF6FC] via-[#F0F9FF] to-[#F7F8F5]' },
-  { id: 'lanterns', label: 'Jardim das lanternas', bgClass: 'from-[#FEF3C7] via-[#FFEDD5] to-[#FFFBEB]' },
+  { id: 'meadow', label: 'Clareira ensolarada', bgClass: 'from-[#E4F8F5] via-[#FFF8DC] to-[#F3F6F4]' },
+  { id: 'orchard', label: 'Pomar das frutas', bgClass: 'from-[#FFF0EB] via-[#FFF8DC] to-[#E4F8F5]' },
+  { id: 'cove', label: 'Enseada tranquila', bgClass: 'from-[#F2ECFF] via-[#F5F8F6] to-[#F3F6F4]' },
+  { id: 'lanterns', label: 'Jardim das lanternas', bgClass: 'from-[#FEF3C7] via-[#FFEDD5] to-[#FFF8DC]' },
 ];
 
 export type EducationalCategoryId =
@@ -195,16 +195,16 @@ export interface EducationalCategoryDef {
 }
 
 export const EDUCATIONAL_CATEGORIES: EducationalCategoryDef[] = [
-  { id: 'linguagem', label: 'Linguagem e alfabetização', shortLabel: 'Linguagem', color: '#DC6819', iconName: 'book' },
-  { id: 'fonologica', label: 'Consciência fonológica', shortLabel: 'Fonológica', color: '#C4550E', iconName: 'volume' },
-  { id: 'letras_sons', label: 'Letras e sons', shortLabel: 'Letras e sons', color: '#0B74B8', iconName: 'type' },
-  { id: 'silabas', label: 'Formação de sílabas', shortLabel: 'Sílabas', color: '#1F8A5B', iconName: 'puzzle' },
-  { id: 'palavras', label: 'Formação de palavras', shortLabel: 'Palavras', color: '#DC6819', iconName: 'spell' },
-  { id: 'leitura', label: 'Leitura e compreensão', shortLabel: 'Leitura', color: '#B45309', iconName: 'read' },
-  { id: 'memoria', label: 'Memória', shortLabel: 'Memória', color: '#D97706', iconName: 'brain' },
-  { id: 'atencao', label: 'Atenção', shortLabel: 'Atenção', color: '#1F8A5B', iconName: 'eye' },
-  { id: 'logica', label: 'Raciocínio lógico', shortLabel: 'Lógica', color: '#0B74B8', iconName: 'logic' },
-  { id: 'percepcao', label: 'Percepção visual', shortLabel: 'Percepção visual', color: '#0D9488', iconName: 'scan' },
+  { id: 'linguagem', label: 'Linguagem e alfabetização', shortLabel: 'Linguagem', color: '#FF9848', iconName: 'book' },
+  { id: 'fonologica', label: 'Consciência fonológica', shortLabel: 'Fonológica', color: '#E25446', iconName: 'volume' },
+  { id: 'letras_sons', label: 'Letras e sons', shortLabel: 'Letras e sons', color: '#7750CC', iconName: 'type' },
+  { id: 'silabas', label: 'Formação de sílabas', shortLabel: 'Sílabas', color: '#21B8A8', iconName: 'puzzle' },
+  { id: 'palavras', label: 'Formação de palavras', shortLabel: 'Palavras', color: '#FF9848', iconName: 'spell' },
+  { id: 'leitura', label: 'Leitura e compreensão', shortLabel: 'Leitura', color: '#C94437', iconName: 'read' },
+  { id: 'memoria', label: 'Memória', shortLabel: 'Memória', color: '#D6A111', iconName: 'brain' },
+  { id: 'atencao', label: 'Atenção', shortLabel: 'Atenção', color: '#21B8A8', iconName: 'eye' },
+  { id: 'logica', label: 'Raciocínio lógico', shortLabel: 'Lógica', color: '#7750CC', iconName: 'logic' },
+  { id: 'percepcao', label: 'Percepção visual', shortLabel: 'Percepção visual', color: '#127C82', iconName: 'scan' },
 ];
 
 export type MissionGameType =
@@ -253,7 +253,7 @@ export const ISLAND_MISSIONS: IslandMission[] = [
     rewardQty: 2,
     mapX: 16,
     mapY: 52,
-    accentColor: '#0B74B8',
+    accentColor: '#7750CC',
   },
   {
     id: 'missao_formacao_silabas',
@@ -268,7 +268,7 @@ export const ISLAND_MISSIONS: IslandMission[] = [
     rewardQty: 2,
     mapX: 36,
     mapY: 54,
-    accentColor: '#1F8A5B',
+    accentColor: '#21B8A8',
   },
   {
     id: 'missao_formacao_palavras',
@@ -283,7 +283,7 @@ export const ISLAND_MISSIONS: IslandMission[] = [
     rewardQty: 2,
     mapX: 59,
     mapY: 36,
-    accentColor: '#DC6819',
+    accentColor: '#FF9848',
   },
   {
     id: 'missao_leitura_compreensao',
@@ -298,7 +298,7 @@ export const ISLAND_MISSIONS: IslandMission[] = [
     rewardQty: 2,
     mapX: 84,
     mapY: 75,
-    accentColor: '#D97706',
+    accentColor: '#D6A111',
   },
   {
     id: 'missao_foco_bosque',
@@ -313,7 +313,7 @@ export const ISLAND_MISSIONS: IslandMission[] = [
     rewardQty: 2,
     mapX: 22,
     mapY: 36,
-    accentColor: '#1F8A5B',
+    accentColor: '#21B8A8',
   },
   {
     id: 'missao_memoria_anfiteatro',
@@ -328,7 +328,7 @@ export const ISLAND_MISSIONS: IslandMission[] = [
     rewardQty: 2,
     mapX: 48,
     mapY: 46,
-    accentColor: '#E5A500',
+    accentColor: '#D6A111',
   },
   {
     id: 'missao_sons_jardim',
@@ -343,7 +343,7 @@ export const ISLAND_MISSIONS: IslandMission[] = [
     rewardQty: 2,
     mapX: 24,
     mapY: 70,
-    accentColor: '#DC6819',
+    accentColor: '#FF9848',
   },
   {
     id: 'missao_numeros_enseada',
@@ -358,7 +358,7 @@ export const ISLAND_MISSIONS: IslandMission[] = [
     rewardQty: 2,
     mapX: 69,
     mapY: 76,
-    accentColor: '#0B74B8',
+    accentColor: '#7750CC',
   },
   {
     id: 'missao_logica_colina',
@@ -373,7 +373,7 @@ export const ISLAND_MISSIONS: IslandMission[] = [
     rewardQty: 2,
     mapX: 54,
     mapY: 22,
-    accentColor: '#1F8A5B',
+    accentColor: '#21B8A8',
   },
   {
     id: 'missao_emocoes_cabana',
@@ -388,7 +388,7 @@ export const ISLAND_MISSIONS: IslandMission[] = [
     rewardQty: 2,
     mapX: 77,
     mapY: 36,
-    accentColor: '#DC6819',
+    accentColor: '#FF9848',
   },
   {
     id: 'missao_mem_trabalho_mirante',
@@ -403,7 +403,7 @@ export const ISLAND_MISSIONS: IslandMission[] = [
     rewardQty: 2,
     mapX: 36,
     mapY: 24,
-    accentColor: '#0B74B8',
+    accentColor: '#7750CC',
   },
   {
     id: 'missao_escrita_palavras',
@@ -418,7 +418,7 @@ export const ISLAND_MISSIONS: IslandMission[] = [
     rewardQty: 2,
     mapX: 46,
     mapY: 73,
-    accentColor: '#E5A500',
+    accentColor: '#D6A111',
   },
   {
     id: 'missao_percepcao_farol',
@@ -433,7 +433,7 @@ export const ISLAND_MISSIONS: IslandMission[] = [
     rewardQty: 2,
     mapX: 83,
     mapY: 56,
-    accentColor: '#1F8A5B',
+    accentColor: '#21B8A8',
   },
   {
     id: 'missao_executivas_trilha',
@@ -448,7 +448,7 @@ export const ISLAND_MISSIONS: IslandMission[] = [
     rewardQty: 2,
     mapX: 64,
     mapY: 52,
-    accentColor: '#DC6819',
+    accentColor: '#FF9848',
   },
 ];
 

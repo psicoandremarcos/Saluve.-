@@ -20,18 +20,18 @@ import type { PetSpecies } from '../types/saluve';
 function MemorySymbolIcon({ symbol }: { symbol: string }) {
   switch (symbol) {
     case 'Sol':
-      return <Sun className="w-7 h-7 text-[#D97706]" />;
+      return <Sun className="w-7 h-7 text-[#D6A111]" />;
     case 'Folha':
-      return <Leaf className="w-7 h-7 text-[#158055]" />;
+      return <Leaf className="w-7 h-7 text-[#155B52]" />;
     case 'Rio':
-      return <Droplets className="w-7 h-7 text-[#0B74B8]" />;
+      return <Droplets className="w-7 h-7 text-[#21B8A8]" />;
     case 'Flor':
-      return <Flower2 className="w-7 h-7 text-[#C95B12]" />;
+      return <Flower2 className="w-7 h-7 text-[#FF6F61]" />;
     case 'Nuvem':
-      return <Cloud className="w-7 h-7 text-[#0E7A9D]" />;
+      return <Cloud className="w-7 h-7 text-[#127C82]" />;
     case 'Estrela':
     default:
-      return <Star className="w-7 h-7 text-[#D97706] fill-[#F59E0B]" />;
+      return <Star className="w-7 h-7 text-[#D6A111] fill-[#F59E0B]" />;
   }
 }
 
@@ -424,14 +424,14 @@ export function MissionRunner({
       <div className="saluve-play-tile p-6 sm:p-10 max-w-2xl mx-auto space-y-6 animate-soft-pop">
         <button
           onClick={onCancel}
-          className="min-h-[44px] inline-flex items-center gap-1.5 text-sm font-semibold text-[#475569] hover:text-[#0F172A] cursor-pointer"
+          className="min-h-[44px] inline-flex items-center gap-1.5 text-sm font-semibold text-[#385558] hover:text-[#123F46] cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           Voltar para a ilha
         </button>
 
         <div className="flex flex-col sm:flex-row sm:items-center gap-5">
-          <div className="shrink-0 mx-auto sm:mx-0 rounded-2xl bg-[#FFF9EE] border border-[#F3DEC0] p-3">
+          <div className="shrink-0 mx-auto sm:mx-0 rounded-2xl bg-[#FFF8DC] border border-[#F5DC86] p-3">
             <ArticulatedMascot
               mascotId={species}
               name={petName}
@@ -446,17 +446,17 @@ export function MissionRunner({
             <p className="text-xs font-bold uppercase tracking-wider" style={{ color: mission.accentColor }}>
               {mission.zoneLabel} · {mission.domain}
             </p>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A] mt-1 leading-tight">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#123F46] mt-1 leading-tight">
               {mission.title}
             </h2>
-            <p className="text-sm text-[#475569] mt-2 leading-relaxed">{mission.instructions}</p>
+            <p className="text-sm text-[#385558] mt-2 leading-relaxed">{mission.instructions}</p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#F3DEC0]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#F5DC86]">
           <div className="space-y-2">
-            <span className="text-xs font-semibold text-[#475569]">Nível da missão</span>
-            <div className="flex gap-1.5 p-1 bg-[#FFF9EE] border border-[#F3DEC0] rounded-2xl">
+            <span className="text-xs font-semibold text-[#385558]">Nível da missão</span>
+            <div className="flex gap-1.5 p-1 bg-[#FFF8DC] border border-[#F5DC86] rounded-2xl">
               {(['leve', 'moderado', 'desafio'] as const).map((lvl) => (
                 <button
                   key={lvl}
@@ -464,8 +464,8 @@ export function MissionRunner({
                   onClick={() => setDifficulty(lvl)}
                   className={`flex-1 py-2 text-xs font-bold rounded-xl capitalize transition-all cursor-pointer ${
                     difficulty === lvl
-                      ? 'bg-[#0F172A] text-white shadow-xs'
-                      : 'text-[#475569] hover:text-[#0F172A]'
+                      ? 'bg-[#123F46] text-white shadow-xs'
+                      : 'text-[#385558] hover:text-[#123F46]'
                   }`}
                 >
                   {lvl}
@@ -475,7 +475,7 @@ export function MissionRunner({
           </div>
 
           <label className="space-y-2 block">
-            <span className="text-xs font-semibold text-[#475569]">
+            <span className="text-xs font-semibold text-[#385558]">
               Nível de ajuda (registro profissional)
             </span>
             <select
@@ -506,7 +506,7 @@ export function MissionRunner({
     return (
       <div className="saluve-play-tile p-8 sm:p-10 max-w-xl mx-auto text-center space-y-5 animate-soft-pop">
         <div className="flex flex-col items-center">
-          <div className="rounded-3xl bg-[#FFF9EE] border border-[#F3DEC0] p-3">
+          <div className="rounded-3xl bg-[#FFF8DC] border border-[#F5DC86] p-3">
             <ArticulatedMascot
               mascotId={species}
               name={petName}
@@ -517,32 +517,32 @@ export function MissionRunner({
               interactive={false}
             />
           </div>
-          <div className="w-10 h-10 -mt-3 rounded-xl bg-[#ECFDF5] text-[#158055] border border-white shadow-sm flex items-center justify-center">
+          <div className="w-10 h-10 -mt-3 rounded-xl bg-[#E4F8F5] text-[#155B52] border border-white shadow-sm flex items-center justify-center">
             <CheckCircle2 className="w-6 h-6" />
           </div>
         </div>
-        <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A]">
+        <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#123F46]">
           Missão concluída com carinho!
         </h2>
-        <p className="text-sm text-[#475569] leading-relaxed">
-          Parabéns por explorar <span className="font-semibold text-[#0F172A]">{mission.title}</span>!{' '}
+        <p className="text-sm text-[#385558] leading-relaxed">
+          Parabéns por explorar <span className="font-semibold text-[#123F46]">{mission.title}</span>!{' '}
           {petName} ganhou{' '}
-          <span className="font-bold text-[#C95B12]">{mission.rewardQty} alimentos</span> na mochila
+          <span className="font-bold text-[#FF6F61]">{mission.rewardQty} alimentos</span> na mochila
           da ilha para celebrar a sua participação.
         </p>
 
-        <div className="grid grid-cols-3 gap-3 py-4 border-y border-[#F3DEC0] text-sm tabular-nums">
+        <div className="grid grid-cols-3 gap-3 py-4 border-y border-[#F5DC86] text-sm tabular-nums">
           <div>
-            <p className="text-xs text-[#64748B]">Tentativas</p>
-            <p className="font-editorial text-2xl font-bold text-[#0F172A]">{attempts}</p>
+            <p className="text-xs text-[#5A7679]">Tentativas</p>
+            <p className="font-editorial text-2xl font-bold text-[#123F46]">{attempts}</p>
           </div>
           <div>
-            <p className="text-xs text-[#64748B]">Acertos</p>
-            <p className="font-editorial text-2xl font-bold text-[#158055]">{correct}</p>
+            <p className="text-xs text-[#5A7679]">Acertos</p>
+            <p className="font-editorial text-2xl font-bold text-[#155B52]">{correct}</p>
           </div>
           <div>
-            <p className="text-xs text-[#64748B]">Tempo</p>
-            <p className="font-editorial text-2xl font-bold text-[#0B74B8]">{elapsedSec}s</p>
+            <p className="text-xs text-[#5A7679]">Tempo</p>
+            <p className="font-editorial text-2xl font-bold text-[#21B8A8]">{elapsedSec}s</p>
           </div>
         </div>
 
@@ -557,7 +557,7 @@ export function MissionRunner({
               difficulty,
             })
           }
-          className="saluve-play-btn min-h-[52px] w-full py-3.5 bg-[#158055] hover:bg-[#116845] text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+          className="saluve-play-btn min-h-[52px] w-full py-3.5 bg-[#155B52] hover:bg-[#123F46] text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
         >
           <HeartHandshake className="w-4 h-4" />
           Guardar recompensa e voltar à ilha
@@ -583,15 +583,15 @@ export function MissionRunner({
               showShadow={false}
             />
             <div>
-              <p className="text-xs font-semibold text-[#64748B]">{mission.title}</p>
-              <h3 className="font-display text-xl font-bold text-[#0F172A]">
+              <p className="text-xs font-semibold text-[#5A7679]">{mission.title}</p>
+              <h3 className="font-display text-xl font-bold text-[#123F46]">
                 Encontre os {pairCount} pares
               </h3>
             </div>
           </div>
           <button
             onClick={onCancel}
-            className="min-h-[44px] px-3.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold text-[#475569] hover:text-[#0F172A] cursor-pointer"
+            className="min-h-[44px] px-3.5 rounded-xl border border-[#CFE0DC] bg-white text-xs font-semibold text-[#385558] hover:text-[#123F46] cursor-pointer"
           >
             Sair
           </button>
@@ -607,10 +607,10 @@ export function MissionRunner({
                 onClick={() => setFlipped((prev) => [...prev, idx])}
                 className={`min-h-[104px] py-3 px-2 rounded-2xl border-2 text-xs sm:text-sm font-display font-bold transition-all flex flex-col items-center justify-center gap-1.5 cursor-pointer ${
                   card.matched
-                    ? 'bg-[#ECFDF5] border-[#158055] text-[#158055]'
+                    ? 'bg-[#E4F8F5] border-[#155B52] text-[#155B52]'
                     : isOpen
-                      ? 'bg-[#FFFBEB] border-[#D97706] text-[#0F172A]'
-                      : 'bg-[#FFF9EE] border-[#F3DEC0] text-[#0B74B8] hover:border-[#0B74B8] hover:bg-white'
+                      ? 'bg-[#FFF8DC] border-[#D6A111] text-[#123F46]'
+                      : 'bg-[#FFF8DC] border-[#F5DC86] text-[#21B8A8] hover:border-[#21B8A8] hover:bg-white'
                 }`}
               >
                 {isOpen ? (
@@ -644,19 +644,19 @@ export function MissionRunner({
             interactive={false}
             showShadow={false}
           />
-          <span className="text-xs font-semibold text-[#475569] tabular-nums truncate">
+          <span className="text-xs font-semibold text-[#385558] tabular-nums truncate">
             Desafio {roundIdx + 1} de {rounds.length} · {mission.title}
           </span>
         </div>
         <button
           onClick={onCancel}
-          className="min-h-[44px] px-3.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold text-[#475569] hover:text-[#0F172A] shrink-0 cursor-pointer"
+          className="min-h-[44px] px-3.5 rounded-xl border border-[#CFE0DC] bg-white text-xs font-semibold text-[#385558] hover:text-[#123F46] shrink-0 cursor-pointer"
         >
           Sair
         </button>
       </div>
 
-      <div className="w-full h-3 rounded-full bg-[#F3DEC0]/60 overflow-hidden">
+      <div className="w-full h-3 rounded-full bg-[#F5DC86]/60 overflow-hidden">
         <div
           className="h-full rounded-full transition-all duration-300"
           style={{
@@ -666,12 +666,12 @@ export function MissionRunner({
         />
       </div>
 
-      <h3 className="font-display text-xl sm:text-2xl font-bold text-[#0F172A] leading-snug">
+      <h3 className="font-display text-xl sm:text-2xl font-bold text-[#123F46] leading-snug">
         {currentRound.prompt}
       </h3>
 
       {currentRound.visual && (
-        <div className="py-6 px-4 rounded-2xl bg-[#FFF9EE] border-2 border-[#F3DEC0] text-center font-display text-2xl sm:text-3xl font-bold tracking-wider text-[#0F172A]">
+        <div className="py-6 px-4 rounded-2xl bg-[#FFF8DC] border-2 border-[#F5DC86] text-center font-display text-2xl sm:text-3xl font-bold tracking-wider text-[#123F46]">
           {currentRound.visual}
         </div>
       )}
@@ -690,14 +690,14 @@ export function MissionRunner({
                 mission.gameType === 'attention' ? 'text-4xl' : 'text-base'
               } ${
                 isMatch
-                  ? 'bg-[#ECFDF5] border-[#158055] text-[#158055] scale-[1.02]'
+                  ? 'bg-[#E4F8F5] border-[#155B52] text-[#155B52] scale-[1.02]'
                   : isRetry
-                    ? 'bg-[#FFFBEB] border-[#D97706] text-[#B45309]'
-                    : 'border-[#E2E8F0] bg-white hover:border-[#0B74B8] hover:bg-[#F0F7FD] text-[#0F172A]'
+                    ? 'bg-[#FFF8DC] border-[#D6A111] text-[#C94437]'
+                    : 'border-[#CFE0DC] bg-white hover:border-[#21B8A8] hover:bg-[#E4F8F5] text-[#123F46]'
               }`}
             >
               <span>{opt.label}</span>
-              {isMatch && <CheckCircle2 className="w-5 h-5 text-[#158055] shrink-0" />}
+              {isMatch && <CheckCircle2 className="w-5 h-5 text-[#155B52] shrink-0" />}
             </button>
           );
         })}
@@ -706,7 +706,7 @@ export function MissionRunner({
       {feedback && (
         <p
           className={`text-sm font-semibold text-center pt-1 ${
-            selectedOptOk === false ? 'text-[#B45309]' : 'text-[#158055]'
+            selectedOptOk === false ? 'text-[#C94437]' : 'text-[#155B52]'
           }`}
         >
           {feedback}
