@@ -2777,3 +2777,14 @@
 @media (prefers-reduced-motion: reduce) {
   .saluve-demo-shell::before,.saluve-demo-shell::after { animation: none !important; }
 }
+
+
+/* AJUSTE FINO — remover a placa retangular atrás dos cards, sem tocar nos cards */
+.saluve-demo-shell .saluve-dashboard > section:nth-of-type(3) {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
