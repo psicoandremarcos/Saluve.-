@@ -423,37 +423,33 @@ export function DashboardView({
         data-preview-part="hero"
         className="dashboard-hero saluve-enter relative isolate overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#123F46] via-[#155B52] to-[#3978F6] text-white shadow-[0_26px_54px_-22px_rgba(18,63,70,0.52)]"
       >
-        {/* Formas orgânicas e círculos gráficos vibrantes */}
+        {/* Formas orgânicas e círculos gráficos vibrantes (z-0, fora da área de texto) */}
         <div
-          className="pointer-events-none absolute -right-16 -top-20 h-80 w-80 rounded-full bg-[#21B8A8]/45 blur-2xl"
+          className="pointer-events-none absolute z-0 -right-16 -top-20 h-80 w-80 rounded-full bg-[#21B8A8]/45 blur-2xl"
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute -bottom-24 left-[32%] h-72 w-72 rounded-full bg-[#FF9848]/32 blur-3xl"
+          className="pointer-events-none absolute z-0 -bottom-24 left-[32%] h-72 w-72 rounded-full bg-[#FF9848]/32 blur-3xl"
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute left-10 -top-10 h-32 w-32 rounded-full border-4 border-[#FFD34E]/45"
+          className="pointer-events-none absolute z-0 hidden sm:block -left-16 -top-16 h-24 w-24 rounded-full border-4 border-[#FFD34E]/40"
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute right-[36%] top-8 h-6 w-6 rounded-full bg-[#FFD34E]"
+          className="pointer-events-none absolute z-0 hidden sm:block right-7 top-7 h-4 w-4 rounded-full bg-[#A8D94D]"
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute left-[46%] bottom-8 h-5 w-5 rounded-full bg-[#A8D94D]"
+          className="pointer-events-none absolute z-0 hidden sm:block right-8 bottom-8 h-24 w-24 rounded-full border-2 border-[#55C5E8]/55"
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute right-8 bottom-8 h-24 w-24 rounded-full border-2 border-[#55C5E8]/55 hidden sm:block"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute inset-0 saluve-dots opacity-30"
+          className="pointer-events-none absolute z-0 inset-0 saluve-dots opacity-30"
           aria-hidden="true"
         />
 
-        <div className="relative grid grid-cols-1 items-center gap-6 px-6 py-8 sm:grid-cols-[minmax(0,1.25fr)_minmax(230px,0.75fr)] sm:px-10 sm:py-9">
+        <div className="relative z-10 grid grid-cols-1 items-center gap-6 px-6 py-8 sm:grid-cols-[minmax(0,1.25fr)_minmax(230px,0.75fr)] sm:px-10 sm:py-9">
           <div className="min-w-0 max-w-xl">
             <p className="inline-flex items-center gap-2 text-xs font-bold tracking-wide text-[#FFD34E]">
               <Sparkles className="h-4 w-4 shrink-0" />
