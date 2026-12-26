@@ -48,6 +48,7 @@ import {
   type IslandMission,
 } from '../../lib/missionsCatalog';
 import { foxAudio } from '../../lib/foxAudio';
+import { updatePetState } from '../../lib/firestoreService';
 import {
   applyCareBoost,
   FOX_WORLD_CONFIG,
@@ -180,12 +181,15 @@ export function FoxPetHome({
   const speechTimerRef = useRef<number | null>(null);
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
   const justFedByDragRef = useRef(false);
+  const feedingRef = useRef(false);
 
   const isRabbit = config.species === 'rabbit';
   const bedroomDef = config.rooms.find((r) => r.id === 'bedroom') || config.rooms[0];
   const bedSleepPos = bedroomDef.bedSleepPos || { x: 24.5, y: 73.5, scale: 0.78 };
 
   const [prefs, setPrefs] = useState<PetLocalPrefs>(() => config.loadPrefs(ownerUid, pet.patientId));
+  const [prefsReadyKey, setPrefsReadyKey] = useState<string | null>(null);
+  const activePrefsKey = `${ownerUid}::${pet.patientId}`;
   const [room, setRoom] = useState<PetRoomId>(() => prefs.lastRoom || 'playroom');
   const [foxAction, setFoxAction] = useState<ArticulatedAction>(
     prefs.isSleeping ? 'sleep' : 'idle'
@@ -228,18 +232,32 @@ export function FoxPetHome({
   }, [isRabbit]);
 
   useEffect(() => {
-    const loaded = config.loadPrefs(ownerUid, pet.patientId);
+    setPrefsReadyKey(null);
+    const localPrefs = config.loadPrefs(ownerUid, pet.patientId);
+    const loaded = pet.careStats
+      ? { ...localPrefs, care: pet.careStats }
+      : localPrefs;
     const startRoom = loaded.lastRoom || 'playroom';
     const def = config.rooms.find((r) => r.id === startRoom) || config.rooms[0];
     const sleepPt = def.bedSleepPos || bedSleepPos;
     setPrefs(loaded);
+    setPrefsReadyKey(activePrefsKey);
     setRoom(startRoom);
     setFoxPos(startRoom === 'bedroom' && loaded.isSleeping ? { x: sleepPt.x, y: sleepPt.y } : { x: def.petDefaultX, y: def.petDefaultY });
     setFoxAction(loaded.isSleeping ? 'sleep' : 'idle');
     setCareMode('none');
     setActiveMiniGame(null);
     onCalmModeChange?.(loaded.calmMode);
-  }, [config, ownerUid, pet.patientId, onCalmModeChange]);
+  }, [config, ownerUid, pet.patientId, activePrefsKey, onCalmModeChange]);
+
+  useEffect(() => {
+    // Só sincroniza depois que as preferências do paciente atualmente aberto
+    // foram carregadas; evita gravar os dados do paciente anterior na troca.
+    if (prefsReadyKey !== activePrefsKey) return;
+    void updatePetState(pet.patientId, { careStats: prefs.care }).catch(() => {
+      // A cópia local permanece disponível caso a sincronização esteja temporariamente indisponível.
+    });
+  }, [prefsReadyKey, activePrefsKey, prefs.care, pet.patientId]);
 
   useEffect(() => {
     foxAudio.configure({
@@ -358,11 +376,16 @@ export function FoxPetHome({
 
   // Feeding (click OR drag-and-drop onto mouth!)
   const handleFeedInsideRoom = async (foodKey: FoodKey) => {
+    // Impede consumo duplicado por toques rápidos.
+    if (feedingRef.current) return;
+
     const qty = pet.inventory?.[foodKey] || 0;
     if (qty <= 0) {
       showSpeech('Essa frutinha acabou! Conclua uma missão para colher mais.', 2800);
       return;
     }
+
+    feedingRef.current = true;
     foxAudio.unlock();
     foxAudio.play('eat');
     const reaction = config.foodReactions[foodKey];
@@ -370,20 +393,30 @@ export function FoxPetHome({
     setEatingFoodKey(foodKey);
     setFoxAction('eating');
     showSpeech(`Nham nham… ${FOOD_CATALOG[foodKey].label}!`, 2600);
-    updatePrefs((p) => ({
-      ...p,
-      isSleeping: false,
-      care: applyCareBoost(p.care, { feeding: reaction.feedingBoost, fun: reaction.funBoost }),
-    }));
 
-    await onFeedPet(foodKey);
+    try {
+      // Só concede os benefícios depois que o alimento for debitado.
+      await onFeedPet(foodKey);
+      updatePrefs((p) => ({
+        ...p,
+        isSleeping: false,
+        care: applyCareBoost(p.care, { feeding: reaction.feedingBoost, fun: reaction.funBoost }),
+      }));
 
-    if (moodTimerRef.current) window.clearTimeout(moodTimerRef.current);
-    moodTimerRef.current = window.setTimeout(() => {
+      if (moodTimerRef.current) window.clearTimeout(moodTimerRef.current);
+      moodTimerRef.current = window.setTimeout(() => {
+        setEatingFoodKey(null);
+        foxAudio.play('eat_happy');
+        triggerFoxAction(reaction.action, reaction.speech, 2600);
+      }, 1250);
+    } catch (error) {
       setEatingFoodKey(null);
-      foxAudio.play('eat_happy');
-      triggerFoxAction(reaction.action, reaction.speech, 2600);
-    }, 1250);
+      setFoxAction('idle');
+      showSpeech('Não consegui concluir a alimentação. Tente novamente.', 3000);
+      // A falha já foi comunicada visualmente; mantém a interação estável.
+    } finally {
+      feedingRef.current = false;
+    }
   };
 
   // Drink fresh water (always available!)

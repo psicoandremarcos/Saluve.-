@@ -484,6 +484,13 @@ function ArticulatedPuppet({
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       if (!interactive || careOverlay) return;
+      // Mantém o gesto capturado mesmo quando o dedo/mouse ultrapassa a
+      // silhueta da mascote; evita interromper o carinho no meio do arraste.
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Alguns WebViews podem não oferecer captura para todos os ponteiros.
+      }
       draggingRef.current = true;
       dragDistRef.current = 0;
       startPtRef.current = { x: e.clientX, y: e.clientY };

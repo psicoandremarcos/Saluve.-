@@ -207,7 +207,8 @@ service cloud.firestore {
 
     function isValidPet(data) {
       return data.keys().hasAll(['ownerId', 'patientId', 'name', 'species', 'accessory', 'decoration', 'stage', 'xp', 'feedsCount', 'missionsCompleted', 'inventory', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['ownerId', 'patientId', 'name', 'species', 'accessory', 'decoration', 'stage', 'xp', 'feedsCount', 'missionsCompleted', 'inventory', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'patientId', 'name', 'species', 'accessory', 'decoration', 'stage', 'xp', 'feedsCount', 'missionsCompleted', 'inventory', 'careStats', 'createdAt', 'updatedAt']) &&
+        (!('careStats' in data) || (data.careStats is map && data.careStats.keys().hasAll(['feeding', 'hygiene', 'rest', 'fun']) && data.careStats.keys().hasOnly(['feeding', 'hygiene', 'rest', 'fun']) && data.careStats.feeding is number && data.careStats.feeding >= 0 && data.careStats.feeding <= 100 && data.careStats.hygiene is number && data.careStats.hygiene >= 0 && data.careStats.hygiene <= 100 && data.careStats.rest is number && data.careStats.rest >= 0 && data.careStats.rest <= 100 && data.careStats.fun is number && data.careStats.fun >= 0 && data.careStats.fun <= 100)) &&
         isValidId(data.ownerId) &&
         isValidId(data.patientId) &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
@@ -519,7 +520,7 @@ service cloud.firestore {
         incoming().patientId == existing().patientId &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'species', 'accessory', 'decoration', 'stage', 'xp', 'feedsCount', 'missionsCompleted', 'inventory', 'updatedAt']) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'species', 'accessory', 'decoration', 'stage', 'xp', 'feedsCount', 'missionsCompleted', 'inventory', 'careStats', 'updatedAt']) &&
         (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
       allow delete: if isValidId(patientId) && isAdmin();
     }
