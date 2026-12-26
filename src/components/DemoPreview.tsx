@@ -84,9 +84,21 @@ export function DemoPreview() {
       </aside>
       <div className="min-w-0 flex-1">
         <header className="flex min-h-16 items-center justify-between border-b border-[#E2EBE2] bg-[#FCFEFC]/95 px-4 sm:px-7">
-          <div className="flex items-center gap-2"><span className="text-sm font-semibold text-[#56705D]">Saluve</span><span className="text-[#B5C6B5]">/</span><span className="text-sm font-bold text-[#203B32]">Início</span></div>
+          <div className="flex items-center gap-2"><span className="text-sm font-semibold text-[#56705D]">Saluve</span><span className="text-[#B5C6B5]">/</span><span className="text-sm font-bold text-[#203B32]">{({ home: 'Início', patients: 'Pacientes', anamnesis: 'Anamnese', evaluations: 'Avaliação', interventions: 'Intervenção', saluve_play: 'Saluve Play', evolutions: 'Evoluções', schedule: 'Agenda', finance: 'Financeiro', library: 'Biblioteca' } as Record<string, string>)[selectedModule] || 'Início'}</span></div>
           <div className="flex items-center gap-2 rounded-full border border-[#DCE9DC] bg-white px-3 py-1.5 text-xs font-semibold text-[#3D7650]"><ShieldCheck size={14}/> Prévia isolada</div>
         </header>
+        <nav aria-label="Navegação dos módulos" className="flex gap-2 overflow-x-auto border-b border-[#E2EBE2] bg-white/90 px-4 py-2.5 lg:hidden">
+          {([
+            ['home', 'Início'], ['patients', 'Pacientes'], ['anamnesis', 'Anamnese'],
+            ['evaluations', 'Avaliação'], ['interventions', 'Intervenção'],
+            ['saluve_play', 'Saluve Play'], ['evolutions', 'Evoluções'],
+            ['schedule', 'Agenda'], ['finance', 'Financeiro'], ['library', 'Biblioteca']
+          ] as [string, string][]).map(([key, label]) => (
+            <button key={key} type="button" onClick={() => handleNavigate(key)} aria-current={selectedModule === key ? 'page' : undefined} className={`shrink-0 rounded-full border px-3.5 py-2 text-xs font-bold transition ${selectedModule === key ? 'border-[#2F8050] bg-[#2F8050] text-white shadow-sm' : 'border-[#DFE9DF] bg-[#F7FAF6] text-[#45604C] hover:border-[#9BC7A4]'}`}>
+              {label}
+            </button>
+          ))}
+        </nav>
         {feedback && <div role="status" aria-live="polite" className="saluve-demo-feedback fixed bottom-5 right-5 z-50 max-w-sm rounded-2xl border border-white/60 px-5 py-3 text-sm font-bold text-white shadow-2xl" onAnimationEnd={() => undefined}>{feedback}<button type="button" className="ml-3 rounded-full bg-white/20 px-2 py-1" onClick={() => setFeedback('')} aria-label="Fechar aviso">×</button></div>}
         <main className="mx-auto max-w-[1460px] p-4 pb-10 sm:p-6 lg:p-8">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#CDE4D0] bg-[#F0F8F0] px-4 py-3 text-xs text-[#356447]">
