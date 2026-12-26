@@ -157,7 +157,7 @@ export function DashboardView({
         </div>
       </header>
 
-      <section className="relative isolate min-h-[170px] overflow-hidden rounded-[1.55rem] border border-[#F5D87C] bg-gradient-to-r from-[#FFF0A8] via-[#FFF5C9] to-[#E6F6D9] px-6 py-6 shadow-[0_5px_18px_rgba(153,128,44,.08)] sm:min-h-[190px] sm:px-9">
+      <section data-preview-part="hero" className="dashboard-hero relative isolate min-h-[170px] overflow-hidden rounded-[1.55rem] border border-[#F5D87C] bg-gradient-to-r from-[#FFF0A8] via-[#FFF5C9] to-[#E6F6D9] px-6 py-6 shadow-[0_5px_18px_rgba(153,128,44,.08)] sm:min-h-[190px] sm:px-9">
         <div className="absolute -right-8 -top-16 h-64 w-64 rounded-full bg-white/40 blur-2xl" />
         <div className="absolute bottom-0 left-[38%] h-12 w-56 rounded-t-full bg-[#8DCB68]/35 blur-sm" />
         <div className="relative z-10 max-w-[62%] sm:max-w-[58%]">
@@ -170,7 +170,7 @@ export function DashboardView({
         <span className="absolute right-5 top-5 text-4xl text-[#3A9C5A] opacity-80" aria-hidden="true">♡</span>
       </section>
 
-      <section aria-label="Indicadores principais" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <section data-preview-part="metrics" aria-label="Indicadores principais" className="dashboard-metrics grid grid-cols-2 gap-3 xl:grid-cols-4">
         {metrics.map(item => {
           const Icon = item.icon;
           return (
@@ -186,9 +186,9 @@ export function DashboardView({
         })}
       </section>
 
-      <section className="grid gap-4">
+      <section data-preview-part="overview" className="dashboard-overview grid gap-4">
         <div className="grid gap-4 md:grid-cols-2">
-          <section className="rounded-[1.35rem] border border-[#E0E8F1] bg-white p-4 shadow-[0_4px_16px_rgba(45,67,90,.045)] sm:p-5">
+          <section data-preview-part="panel" className="dashboard-panel rounded-[1.35rem] border border-[#E0E8F1] bg-white p-4 shadow-[0_4px_16px_rgba(45,67,90,.045)] sm:p-5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#25384D]"><CalendarDays className="h-5 w-5 text-[#237DC2]" /> Agenda Semanal</h2>
               <button onClick={() => onNavigate('schedule')} className="text-[11px] font-bold text-[#2676C3] hover:underline">Ver agenda completa →</button>
@@ -213,7 +213,7 @@ export function DashboardView({
             ) : <p className="mt-4 rounded-xl bg-[#F7FAFC] p-4 text-xs text-[#7A8A98]">Nenhum atendimento futuro registrado.</p>}
           </section>
 
-          <section className="rounded-[1.35rem] border border-[#E5E2F0] bg-white p-4 shadow-[0_4px_16px_rgba(45,67,90,.045)] sm:p-5">
+          <section data-preview-part="panel" className="dashboard-panel rounded-[1.35rem] border border-[#E5E2F0] bg-white p-4 shadow-[0_4px_16px_rgba(45,67,90,.045)] sm:p-5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#25384D]"><Star className="h-5 w-5 fill-[#FFB73C] text-[#F5A623]" /> Atividades Recentes</h2>
             </div>
@@ -238,7 +238,7 @@ export function DashboardView({
           </section>
         </div>
 
-        <section className="relative isolate overflow-hidden rounded-[1.35rem] border border-[#B9DCC6] bg-[#8ED8E8] p-4 shadow-[0_4px_16px_rgba(45,67,90,.08)] sm:p-5">
+        <section data-preview-part="play" className="dashboard-play relative isolate overflow-hidden rounded-[1.35rem] border border-[#B9DCC6] bg-[#8ED8E8] p-4 shadow-[0_4px_16px_rgba(45,67,90,.08)] sm:p-5">
           <img src={saluveIslandMap} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-contain object-center" />
           <div className="absolute inset-0 bg-gradient-to-b from-[#DFF5F3]/25 via-[#D5F0E0]/10 to-[#174D3C]/35" />
           <div className="relative z-10 flex items-start justify-between gap-2">
@@ -266,8 +266,8 @@ export function DashboardView({
         </section>
       </section>
 
-      <section className="grid gap-4 xl:grid-cols-[1.35fr_1fr]">
-        <section className="rounded-[1.35rem] border border-[#DCE7F4] bg-white p-4 shadow-[0_4px_16px_rgba(45,67,90,.045)] sm:p-5">
+      <section data-preview-part="analytics" className="dashboard-analytics grid gap-4 xl:grid-cols-[1.35fr_1fr]">
+        <section data-preview-part="panel" className="dashboard-panel rounded-[1.35rem] border border-[#DCE7F4] bg-white p-4 shadow-[0_4px_16px_rgba(45,67,90,.045)] sm:p-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#25384D]"><TrendingUp className="h-5 w-5 text-[#287DC2]" /> Evolução dos registros</h2>
             <span className="rounded-full border border-[#E1E8F4] bg-[#F7F9FE] px-3 py-1 text-[10px] font-bold text-[#61728A]">Últimos 6 meses</span>
@@ -286,7 +286,7 @@ export function DashboardView({
           <p className="mt-1 text-[10px] text-[#8795A2]">Total de registros criados por mês, considerando os módulos clínicos e missões.</p>
         </section>
 
-        <section className="rounded-[1.35rem] border border-[#E6E1F0] bg-white p-4 shadow-[0_4px_16px_rgba(45,67,90,.045)] sm:p-5">
+        <section data-preview-part="panel" className="dashboard-panel rounded-[1.35rem] border border-[#E6E1F0] bg-white p-4 shadow-[0_4px_16px_rgba(45,67,90,.045)] sm:p-5">
           <h2 className="font-display text-lg font-bold text-[#25384D]">Acesso Rápido</h2>
           <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5 xl:grid-cols-3 2xl:grid-cols-5">
             {quickAccess.map(item => {
