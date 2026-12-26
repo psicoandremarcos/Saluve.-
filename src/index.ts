@@ -1,6 +1,7 @@
 import type {
   D1Database,
   Fetcher,
+  R2Bucket,
   Request as CfRequest,
   Response as CfResponse,
 } from '@cloudflare/workers-types';
@@ -9,6 +10,9 @@ export interface Env {
   ASSETS: Fetcher;
   DB: D1Database;
   MERCADOPAGO_ACCESS_TOKEN: string;
+  FIREBASE_API_KEY?: string;
+  FOX_ASSETS?: R2Bucket;
+  FOX_ALLOWED_ORIGINS?: string;
 }
 
 export default {
@@ -33,6 +37,99 @@ export default {
         proxyInit.body = await request.arrayBuffer();
       }
       return fetch(firebaseUrl.toString(), proxyInit);
+    }
+
+
+    if (url.pathname === "/api/mascots/fox/model.glb") {
+      const origin = request.headers.get("Origin");
+      const allowedOrigins = [
+        "https://localhost",
+        ...(env.FOX_ALLOWED_ORIGINS || "").split(",").map((value) => value.trim()).filter(Boolean),
+      ];
+      const originAllowed = !origin || origin === url.origin || allowedOrigins.includes(origin);
+      if (!originAllowed) return Response.json({ success: false, error: "Origem não autorizada." }, { status: 403 });
+
+      if (request.method === "OPTIONS") {
+        if (!origin) return new Response(null, { status: 400 });
+        return new Response(null, {
+          status: 204,
+          headers: {
+            "Access-Control-Allow-Origin": origin,
+            "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+            "Access-Control-Allow-Headers": "Authorization, Content-Type",
+            "Access-Control-Max-Age": "600",
+            Vary: "Origin",
+          },
+        });
+      }
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return Response.json({ success: false, error: "Método não permitido." }, { status: 405 });
+      }
+      if (!env.FIREBASE_API_KEY || !env.FOX_ASSETS) {
+        return Response.json({ success: false, error: "Modelo 3D ainda não configurado." }, { status: 503 });
+      }
+
+      const bearer = request.headers.get("Authorization") || "";
+      const tokenMatch = bearer.match(/^Bearer\\s+(.+)$/i);
+      if (!tokenMatch) return Response.json({ success: false, error: "Acesso não autorizado." }, { status: 401 });
+
+      try {
+        const identityResponse = await fetch(
+          `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(env.FIREBASE_API_KEY)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ idToken: tokenMatch[1] }),
+          }
+        );
+        if (!identityResponse.ok) return Response.json({ success: false, error: "Sessão inválida." }, { status: 401 });
+        const identity = await identityResponse.json() as {
+          users?: Array<{ localId?: string; email?: string; emailVerified?: boolean; disabled?: boolean }>;
+        };
+        const user = identity.users?.[0];
+        if (!user?.localId || user.emailVerified !== true || user.disabled === true) {
+          return Response.json({ success: false, error: "Conta não autorizada." }, { status: 403 });
+        }
+
+        const profileUrl = `https://firestore.googleapis.com/v1/projects/quadratic-infinity-zskhn/databases/ai-studio-00310001-4a99-4660-ba34-a302c66dfd24/documents/users/${encodeURIComponent(user.localId)}`;
+        const profileResponse = await fetch(profileUrl, {
+          headers: { Authorization: `Bearer ${tokenMatch[1]}` },
+        });
+        if (!profileResponse.ok) return Response.json({ success: false, error: "Perfil não aprovado." }, { status: 403 });
+        const profile = await profileResponse.json() as {
+          fields?: {
+            uid?: { stringValue?: string };
+            status?: { stringValue?: string };
+            role?: { stringValue?: string };
+          };
+        };
+        const fields = profile.fields;
+        const role = fields?.role?.stringValue;
+        const approved = fields?.status?.stringValue === "approved";
+        const allowedRole = role === "admin" || role === "professional" ||
+          (user.email || "").trim().toLowerCase() === "andremarcos.am11@gmail.com";
+        if (fields?.uid?.stringValue !== user.localId || !approved || !allowedRole) {
+          return Response.json({ success: false, error: "Perfil não aprovado." }, { status: 403 });
+        }
+
+        const object = await env.FOX_ASSETS.get("fox/raposa_exploradora.glb");
+        if (!object) return Response.json({ success: false, error: "Modelo 3D não publicado." }, { status: 404 });
+        const headers = new Headers();
+        object.writeHttpMetadata(headers);
+        headers.set("Content-Type", "model/gltf-binary");
+        headers.set("Content-Length", String(object.size));
+        headers.set("ETag", object.httpEtag);
+        headers.set("Cache-Control", "private, no-store");
+        headers.set("X-Content-Type-Options", "nosniff");
+        headers.set("Content-Disposition", 'inline; filename="raposa_exploradora.glb"');
+        if (origin) {
+          headers.set("Access-Control-Allow-Origin", origin);
+          headers.set("Vary", "Origin");
+        }
+        return new Response(request.method === "HEAD" ? null : object.body, { status: 200, headers });
+      } catch {
+        return Response.json({ success: false, error: "Não foi possível validar o acesso ao modelo." }, { status: 502 });
+      }
     }
 
     if (url.pathname === "/api/status") {
