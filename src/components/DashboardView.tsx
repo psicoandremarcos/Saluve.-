@@ -257,7 +257,7 @@ export function DashboardView({
             ))}
           </div>
           <div className="relative z-10 mt-3 rounded-lg border border-[#D5A35A] bg-[#F6D18A] px-3 py-2 text-center font-display text-xs font-bold text-[#513B20] shadow-sm">
-            6 amigos, 10 missões, um mundo de descobertas!
+            6 amigos, muitas missões e um mundo de descobertas!
           </div>
           <div className="relative z-10 mt-2 flex items-center justify-between gap-2 text-[10px] font-semibold text-[#22566A]">
             <span>{pets.length} companheiro(s) · {missionLogs.length} missões registradas</span>
