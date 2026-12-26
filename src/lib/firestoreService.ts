@@ -410,7 +410,7 @@ export async function createOrUpdatePet(
 
 export async function updatePetState(
   patientId: string,
-  updates: Partial<Pick<SaluvePet, 'name' | 'species' | 'accessory' | 'decoration' | 'stage' | 'xp' | 'feedsCount' | 'missionsCompleted' | 'inventory'>>
+  updates: Partial<Pick<SaluvePet, 'name' | 'species' | 'accessory' | 'decoration' | 'stage' | 'xp' | 'feedsCount' | 'missionsCompleted' | 'inventory' | 'careStats'>>
 ): Promise<void> {
   const sanitized = { ...updates };
   if (typeof sanitized.accessory === 'string') {
