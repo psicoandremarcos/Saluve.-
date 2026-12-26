@@ -144,8 +144,8 @@ export function DashboardView({
   };
 
   return (
-    <main data-dashboard-release="reference-cuidar-desenvolver-v1" className="saluve-dashboard space-y-4 pb-10 text-[#203B32] sm:space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3 px-1">
+    <main data-dashboard-release="reference-cuidar-desenvolver-v2" className="saluve-dashboard relative isolate space-y-5 overflow-hidden rounded-[2rem] px-1 pb-10 text-[#203B32] sm:space-y-6 sm:px-2">
+      <header className="dashboard-welcome relative z-10 flex flex-wrap items-center justify-between gap-3 rounded-[1.5rem] border border-white/80 bg-white/75 px-4 py-4 shadow-[0_12px_35px_-25px_rgba(24,78,58,.45)] backdrop-blur-md sm:px-6">
         <div>
           <h1 className="font-display text-3xl font-bold tracking-tight text-[#203A2C] sm:text-[2.15rem]">
             {greeting}! <span aria-hidden="true">👋</span>
@@ -157,7 +157,7 @@ export function DashboardView({
         </div>
       </header>
 
-      <section data-preview-part="hero" className="dashboard-hero relative isolate min-h-[170px] overflow-hidden rounded-[1.55rem] border border-[#F5D87C] bg-gradient-to-r from-[#FFF0A8] via-[#FFF5C9] to-[#E6F6D9] px-6 py-6 shadow-[0_5px_18px_rgba(153,128,44,.08)] sm:min-h-[190px] sm:px-9">
+      <section data-preview-part="hero" className="dashboard-hero relative z-10 isolate min-h-[190px] overflow-hidden rounded-[2rem] border border-[#E8D17A] bg-[radial-gradient(ellipse_at_78%_15%,rgba(255,255,255,.9),transparent_34%),linear-gradient(118deg,#FFE58C_0%,#FFF2BD_45%,#BDE9CE_100%)] px-6 py-7 shadow-[0_18px_38px_-22px_rgba(112,127,61,.55)] sm:min-h-[220px] sm:px-10">
         <div className="absolute -right-8 -top-16 h-64 w-64 rounded-full bg-white/40 blur-2xl" />
         <div className="absolute bottom-0 left-[38%] h-12 w-56 rounded-t-full bg-[#8DCB68]/35 blur-sm" />
         <div className="relative z-10 max-w-[62%] sm:max-w-[58%]">
@@ -170,12 +170,12 @@ export function DashboardView({
         <span className="absolute right-5 top-5 text-4xl text-[#3A9C5A] opacity-80" aria-hidden="true">♡</span>
       </section>
 
-      <section data-preview-part="metrics" aria-label="Indicadores principais" className="dashboard-metrics grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <section data-preview-part="metrics" aria-label="Indicadores principais" className="dashboard-metrics relative z-10 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {metrics.map(item => {
           const Icon = item.icon;
           return (
-            <button key={item.label} onClick={item.action} className={`group flex min-h-[86px] items-center gap-3 rounded-2xl border bg-white px-4 py-3 text-left shadow-[0_3px_12px_rgba(49,78,59,.045)] transition hover:-translate-y-0.5 hover:shadow-md sm:px-5`}>
-              <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border ${toneClasses[item.tone]}`}><Icon className="h-6 w-6" /></span>
+            <button key={item.label} onClick={item.action} className={`dashboard-metric dashboard-metric--${item.tone} group relative flex min-h-[112px] items-center gap-3 overflow-hidden rounded-[1.45rem] border px-3 py-4 text-left shadow-[0_10px_22px_-14px_rgba(31,65,53,.45)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_28px_-15px_rgba(31,65,53,.38)] sm:min-h-[126px] sm:gap-4 sm:px-5`}>
+              <span className={`dashboard-metric-icon relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-[1.15rem] border bg-white/80 shadow-[0_5px_12px_-7px_rgba(24,55,43,.55)] sm:h-14 sm:w-14 ${toneClasses[item.tone]}`}><Icon className="h-6 w-6 sm:h-7 sm:w-7" /></span>
               <span className="min-w-0 flex-1">
                 <span className="block font-display text-2xl font-bold leading-none text-[#1E2D3E]">{item.value}</span>
                 <span className="mt-1 block text-xs font-semibold leading-tight text-[#53636D]">{item.label}</span>
@@ -186,8 +186,8 @@ export function DashboardView({
         })}
       </section>
 
-      <section data-preview-part="overview" className="dashboard-overview grid gap-4">
-        <div className="grid gap-4 md:grid-cols-2">
+      <section data-preview-part="overview" className="dashboard-overview relative z-10 grid gap-5 sm:gap-6">
+        <div className="grid gap-4 xl:grid-cols-2">
           <section data-preview-part="panel" className="dashboard-panel dashboard-panel--schedule rounded-[1.35rem] border border-[#E0E8F1] bg-white p-4 shadow-[0_4px_16px_rgba(45,67,90,.045)] sm:p-5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#25384D]"><CalendarDays className="h-5 w-5 text-[#237DC2]" /> Agenda Semanal</h2>
@@ -266,7 +266,7 @@ export function DashboardView({
         </section>
       </section>
 
-      <section data-preview-part="analytics" className="dashboard-analytics grid gap-4 xl:grid-cols-[1.35fr_1fr]">
+      <section data-preview-part="analytics" className="dashboard-analytics relative z-10 grid gap-4 xl:grid-cols-[1.35fr_1fr]">
         <section data-preview-part="panel" className="dashboard-panel dashboard-panel--analytics rounded-[1.35rem] border border-[#DCE7F4] bg-white p-4 shadow-[0_4px_16px_rgba(45,67,90,.045)] sm:p-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#25384D]"><TrendingUp className="h-5 w-5 text-[#287DC2]" /> Evolução dos registros</h2>
@@ -302,7 +302,7 @@ export function DashboardView({
         </section>
       </section>
 
-      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E3EAE4] px-1 pt-3 text-[10px] text-[#8B9B8D]">
+      <footer className="relative z-10 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/70 bg-white/55 px-4 py-3 text-[10px] text-[#71877A] backdrop-blur-sm">
         <span>Espaço Saluve · Aprender · Desenvolver · Cuidar</span>
         <button onClick={() => onNavigate('library')} className="inline-flex items-center gap-1.5 font-semibold text-[#67866D]"><BookOpen className="h-3.5 w-3.5" /> Biblioteca técnica</button>
       </footer>
