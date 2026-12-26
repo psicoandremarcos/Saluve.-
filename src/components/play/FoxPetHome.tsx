@@ -180,6 +180,7 @@ export function FoxPetHome({
   const speechTimerRef = useRef<number | null>(null);
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
   const justFedByDragRef = useRef(false);
+  const feedingRef = useRef(false);
 
   const isRabbit = config.species === 'rabbit';
   const bedroomDef = config.rooms.find((r) => r.id === 'bedroom') || config.rooms[0];
@@ -358,11 +359,16 @@ export function FoxPetHome({
 
   // Feeding (click OR drag-and-drop onto mouth!)
   const handleFeedInsideRoom = async (foodKey: FoodKey) => {
+    // Impede consumo duplicado por toques rápidos.
+    if (feedingRef.current) return;
+
     const qty = pet.inventory?.[foodKey] || 0;
     if (qty <= 0) {
       showSpeech('Essa frutinha acabou! Conclua uma missão para colher mais.', 2800);
       return;
     }
+
+    feedingRef.current = true;
     foxAudio.unlock();
     foxAudio.play('eat');
     const reaction = config.foodReactions[foodKey];
@@ -370,20 +376,30 @@ export function FoxPetHome({
     setEatingFoodKey(foodKey);
     setFoxAction('eating');
     showSpeech(`Nham nham… ${FOOD_CATALOG[foodKey].label}!`, 2600);
-    updatePrefs((p) => ({
-      ...p,
-      isSleeping: false,
-      care: applyCareBoost(p.care, { feeding: reaction.feedingBoost, fun: reaction.funBoost }),
-    }));
 
-    await onFeedPet(foodKey);
+    try {
+      // Só concede os benefícios depois que o alimento for debitado.
+      await onFeedPet(foodKey);
+      updatePrefs((p) => ({
+        ...p,
+        isSleeping: false,
+        care: applyCareBoost(p.care, { feeding: reaction.feedingBoost, fun: reaction.funBoost }),
+      }));
 
-    if (moodTimerRef.current) window.clearTimeout(moodTimerRef.current);
-    moodTimerRef.current = window.setTimeout(() => {
+      if (moodTimerRef.current) window.clearTimeout(moodTimerRef.current);
+      moodTimerRef.current = window.setTimeout(() => {
+        setEatingFoodKey(null);
+        foxAudio.play('eat_happy');
+        triggerFoxAction(reaction.action, reaction.speech, 2600);
+      }, 1250);
+    } catch (error) {
       setEatingFoodKey(null);
-      foxAudio.play('eat_happy');
-      triggerFoxAction(reaction.action, reaction.speech, 2600);
-    }, 1250);
+      setFoxAction('idle');
+      showSpeech('Não consegui concluir a alimentação. Tente novamente.', 3000);
+      throw error;
+    } finally {
+      feedingRef.current = false;
+    }
   };
 
   // Drink fresh water (always available!)
