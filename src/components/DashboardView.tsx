@@ -189,3 +189,4 @@ export function DashboardView({
       <footer className="flex flex-wrap items-center justify-between gap-2 px-2 py-2 text-[10px] text-[#92A08F]"><span>Espaço Saluve · Aprender · Desenvolver · Cuidar</span><button onClick={() => onNavigate('library')} className="inline-flex items-center gap-1.5 font-bold text-[#6D916C]"><BookOpen className="h-3.5 w-3.5"/> Biblioteca técnica</button></footer>
     </main>
   );
+}
