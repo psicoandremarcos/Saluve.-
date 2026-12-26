@@ -2788,3 +2788,20 @@
   box-shadow: none !important;
   padding: 0 !important;
 }
+
+
+/* REFINO DOS CARDS — transparência no agrupador e recorte fiel aos cantos */
+.saluve-demo-shell .saluve-dashboard > section:nth-of-type(3),
+.saluve-demo-shell .saluve-dashboard > section:nth-of-type(3) > div {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.saluve-demo-shell .saluve-dashboard > section:nth-of-type(3) > div > section {
+  overflow: hidden;
+  border-radius: 23px !important;
+  background-clip: padding-box !important;
+}
