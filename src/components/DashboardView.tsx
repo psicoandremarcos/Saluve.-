@@ -157,11 +157,11 @@ export function DashboardView({
         </div>
       </header>
 
-      <section data-preview-part="hero" className="dashboard-hero relative z-10 isolate min-h-[220px] overflow-hidden rounded-[2rem] border border-[#167F79] bg-[#123F43] px-6 py-7 shadow-[0_22px_42px_-20px_rgba(9,67,65,.62)] sm:min-h-[250px] sm:px-10">
+      <section data-preview-part="hero" className="dashboard-hero relative z-10 isolate min-h-[220px] overflow-hidden rounded-[2rem] border border-[#F4D56F] bg-[#F8E69B] px-6 py-7 shadow-[0_22px_42px_-20px_rgba(153,116,31,.24)] sm:min-h-[250px] sm:px-10">
         <div className="absolute -right-8 -top-16 h-72 w-72 rounded-full bg-[#55D6C0]/25 blur-3xl" />
         <div className="absolute bottom-0 left-[28%] h-28 w-72 rounded-t-full bg-[#B4E36C]/25 blur-2xl" />
         <div className="relative z-10 max-w-[62%] sm:max-w-[58%]">
-          <h2 className="font-display text-[1.9rem] font-bold leading-[1.08] text-[#F5F9DF] sm:text-[2.8rem]">
+          <h2 className="font-display text-[1.9rem] font-bold leading-[1.08] text-[#245B36] sm:text-[2.8rem]">
             Aprender também<br />é uma forma de cuidar!
           </h2>
           <div className="mt-4 h-2 w-44 -rotate-2 rounded-full bg-[#F5C85B]" />
@@ -186,8 +186,8 @@ export function DashboardView({
         })}
       </section>
 
-      <section data-preview-part="overview" className="dashboard-overview relative z-10 grid gap-5 sm:gap-6">
-        <div className="grid gap-4 xl:grid-cols-2">
+      <section data-preview-part="overview" className="dashboard-overview relative z-10 grid items-stretch gap-5 sm:gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="grid content-start gap-4">
           <section data-preview-part="panel" className="dashboard-panel dashboard-panel--schedule rounded-[1.35rem] border border-[#E0E8F1] bg-white p-4 shadow-[0_4px_16px_rgba(45,67,90,.045)] sm:p-5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#25384D]"><CalendarDays className="h-5 w-5 text-[#237DC2]" /> Agenda Semanal</h2>
