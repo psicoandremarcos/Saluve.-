@@ -188,6 +188,7 @@ export function FoxPetHome({
   const bedSleepPos = bedroomDef.bedSleepPos || { x: 24.5, y: 73.5, scale: 0.78 };
 
   const [prefs, setPrefs] = useState<PetLocalPrefs>(() => config.loadPrefs(ownerUid, pet.patientId));
+  const [prefsReady, setPrefsReady] = useState(false);
   const [room, setRoom] = useState<PetRoomId>(() => prefs.lastRoom || 'playroom');
   const [foxAction, setFoxAction] = useState<ArticulatedAction>(
     prefs.isSleeping ? 'sleep' : 'idle'
@@ -238,6 +239,7 @@ export function FoxPetHome({
     const def = config.rooms.find((r) => r.id === startRoom) || config.rooms[0];
     const sleepPt = def.bedSleepPos || bedSleepPos;
     setPrefs(loaded);
+    setPrefsReady(true);
     setRoom(startRoom);
     setFoxPos(startRoom === 'bedroom' && loaded.isSleeping ? { x: sleepPt.x, y: sleepPt.y } : { x: def.petDefaultX, y: def.petDefaultY });
     setFoxAction(loaded.isSleeping ? 'sleep' : 'idle');
@@ -247,10 +249,11 @@ export function FoxPetHome({
   }, [config, ownerUid, pet.patientId, onCalmModeChange]);
 
   useEffect(() => {
+    if (!prefsReady) return;
     void updatePetState(pet.patientId, { careStats: prefs.care }).catch(() => {
       // A cópia local permanece disponível caso a sincronização esteja temporariamente indisponível.
     });
-  }, [prefs.care, pet.patientId]);
+  }, [prefsReady, prefs.care, pet.patientId]);
 
   useEffect(() => {
     foxAudio.configure({
