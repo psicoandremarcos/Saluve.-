@@ -46,8 +46,10 @@ const missionLogs: MissionLog[] = [];
 
 export function DemoPreview() {
   const [feedback, setFeedback] = useState('');
+  const [selectedModule, setSelectedModule] = useState('home');
   const handleNavigate = (module: string) => {
     const labels: Record<string, string> = { home: 'Início', patients: 'Pacientes', schedule: 'Agenda', evaluations: 'Avaliações', interventions: 'Intervenções', anamnesis: 'Anamnese', evolutions: 'Evoluções', library: 'Biblioteca', finance: 'Financeiro', saluve_play: 'Saluve Play' };
+    setSelectedModule(module);
     setFeedback(`Demonstração: ${labels[module] || module} selecionado.`);
   };
   const handleProtectedPlay = () => setFeedback('Modo protegido demonstrativo: a área infantil ficaria protegida nesta etapa.');
