@@ -188,7 +188,7 @@ export function DashboardView({
 
       <section data-preview-part="overview" className="dashboard-overview grid gap-4">
         <div className="grid gap-4 md:grid-cols-2">
-          <section data-preview-part="panel" className="dashboard-panel rounded-[1.35rem] border border-[#E0E8F1] bg-white p-4 shadow-[0_4px_16px_rgba(45,67,90,.045)] sm:p-5">
+          <section data-preview-part="panel" className="dashboard-panel dashboard-panel--schedule rounded-[1.35rem] border border-[#E0E8F1] bg-white p-4 shadow-[0_4px_16px_rgba(45,67,90,.045)] sm:p-5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#25384D]"><CalendarDays className="h-5 w-5 text-[#237DC2]" /> Agenda Semanal</h2>
               <button onClick={() => onNavigate('schedule')} className="text-[11px] font-bold text-[#2676C3] hover:underline">Ver agenda completa →</button>
@@ -196,7 +196,7 @@ export function DashboardView({
             {upcomingAppointments.length ? (
               <div className="mt-3 space-y-2">
                 {upcomingAppointments.map((a, index) => (
-                  <button key={a.id} onClick={() => onNavigate('schedule')} className="flex w-full items-center gap-2 rounded-xl border border-[#EDF1F6] bg-[#FCFDFE] p-2 text-left transition hover:border-[#CFE1F4] hover:bg-[#F7FBFF]">
+                  <button key={a.id} onClick={() => onNavigate('schedule')} className="dashboard-appointment flex w-full items-center gap-2 rounded-xl border border-[#EDF1F6] bg-[#FCFDFE] p-2 text-left transition hover:border-[#CFE1F4] hover:bg-[#F7FBFF]">
                     <span className={`flex w-[54px] shrink-0 flex-col items-center rounded-lg px-1 py-1.5 text-[10px] font-bold leading-tight ${['bg-[#E8F3FF] text-[#287DC2]','bg-[#EAF7EE] text-[#29945C]','bg-[#F2ECFF] text-[#8A65CE]','bg-[#FFF1E6] text-[#D9772A]'][index % 4]}`}>
                       {new Date(a.date + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}
                       <span className="text-xs">{a.date.slice(8,10)}/{a.date.slice(5,7)}</span>
@@ -213,7 +213,7 @@ export function DashboardView({
             ) : <p className="mt-4 rounded-xl bg-[#F7FAFC] p-4 text-xs text-[#7A8A98]">Nenhum atendimento futuro registrado.</p>}
           </section>
 
-          <section data-preview-part="panel" className="dashboard-panel rounded-[1.35rem] border border-[#E5E2F0] bg-white p-4 shadow-[0_4px_16px_rgba(45,67,90,.045)] sm:p-5">
+          <section data-preview-part="panel" className="dashboard-panel dashboard-panel--activity rounded-[1.35rem] border border-[#E5E2F0] bg-white p-4 shadow-[0_4px_16px_rgba(45,67,90,.045)] sm:p-5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#25384D]"><Star className="h-5 w-5 fill-[#FFB73C] text-[#F5A623]" /> Atividades Recentes</h2>
             </div>
@@ -223,7 +223,7 @@ export function DashboardView({
                   const Icon = item.icon;
                   const tone = item.tone === 'purple' ? 'bg-[#F2EBFF] text-[#8B5CE0]' : item.tone === 'blue' ? 'bg-[#EAF4FF] text-[#2585D0]' : item.tone === 'orange' ? 'bg-[#FFF1E7] text-[#E97928]' : 'bg-[#EAF7EF] text-[#24965B]';
                   return (
-                    <button key={item.id} onClick={() => onNavigate(item.target, item.patientId)} className="flex w-full items-center gap-2.5 text-left">
+                    <button key={item.id} onClick={() => onNavigate(item.target, item.patientId)} className="dashboard-activity-row flex w-full items-center gap-2.5 text-left">
                       <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${tone}`}><Icon className="h-4 w-4" /></span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-xs font-bold text-[#2C3D50]">{item.title}</span>
@@ -267,7 +267,7 @@ export function DashboardView({
       </section>
 
       <section data-preview-part="analytics" className="dashboard-analytics grid gap-4 xl:grid-cols-[1.35fr_1fr]">
-        <section data-preview-part="panel" className="dashboard-panel rounded-[1.35rem] border border-[#DCE7F4] bg-white p-4 shadow-[0_4px_16px_rgba(45,67,90,.045)] sm:p-5">
+        <section data-preview-part="panel" className="dashboard-panel dashboard-panel--analytics rounded-[1.35rem] border border-[#DCE7F4] bg-white p-4 shadow-[0_4px_16px_rgba(45,67,90,.045)] sm:p-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#25384D]"><TrendingUp className="h-5 w-5 text-[#287DC2]" /> Evolução dos registros</h2>
             <span className="rounded-full border border-[#E1E8F4] bg-[#F7F9FE] px-3 py-1 text-[10px] font-bold text-[#61728A]">Últimos 6 meses</span>
@@ -286,7 +286,7 @@ export function DashboardView({
           <p className="mt-1 text-[10px] text-[#8795A2]">Total de registros criados por mês, considerando os módulos clínicos e missões.</p>
         </section>
 
-        <section data-preview-part="panel" className="dashboard-panel rounded-[1.35rem] border border-[#E6E1F0] bg-white p-4 shadow-[0_4px_16px_rgba(45,67,90,.045)] sm:p-5">
+        <section data-preview-part="panel" className="dashboard-panel dashboard-panel--quick rounded-[1.35rem] border border-[#E6E1F0] bg-white p-4 shadow-[0_4px_16px_rgba(45,67,90,.045)] sm:p-5">
           <h2 className="font-display text-lg font-bold text-[#25384D]">Acesso Rápido</h2>
           <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5 xl:grid-cols-3 2xl:grid-cols-5">
             {quickAccess.map(item => {
