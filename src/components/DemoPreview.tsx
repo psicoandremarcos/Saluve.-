@@ -54,13 +54,13 @@ export function DemoPreview() {
   };
   const handleProtectedPlay = () => setFeedback('Modo protegido demonstrativo: a área infantil ficaria protegida nesta etapa.');
   return (
-    <div className="saluve-demo-shell min-h-screen bg-[#F5F8F4] text-[#203B32] lg:flex">
-      <aside className="hidden w-[248px] shrink-0 border-r border-[#E2EBE2] bg-[#FCFEFC] lg:flex lg:flex-col">
-        <div className="flex h-20 items-center gap-3 border-b border-[#E5EDE2] px-5">
+    <div className="saluve-demo-shell saluve-preview-v3 min-h-screen text-[#203B32] lg:flex">
+      <aside className="saluve-preview-sidebar hidden w-[260px] shrink-0 lg:flex lg:flex-col">
+        <div className="saluve-preview-brand flex h-24 items-center gap-3 px-6">
           <SaluveLogo size="sm" />
           <div><p className="font-display text-xl font-bold text-[#203A2C]">Saluve</p><p className="text-[10px] text-[#718272]">Psicopedagogia &amp; Play</p></div>
         </div>
-        <nav className="flex-1 space-y-5 overflow-auto px-3 py-5">
+        <nav className="saluve-preview-nav flex-1 space-y-5 overflow-auto px-4 py-6">
           <div><p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-widest text-[#718272]">Principal</p>
             <button type="button" onClick={() => handleNavigate('home')} className="flex w-full items-center gap-3 rounded-xl bg-[#2F8050] px-3 py-2.5 text-left text-sm font-semibold text-white"><Home size={17}/> Início</button>
             <button type="button" onClick={() => handleNavigate('patients')} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-[#405A48]"><Users size={17}/> Pacientes</button>
@@ -80,14 +80,14 @@ export function DemoPreview() {
             <button type="button" onClick={() => handleNavigate('library')} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-[#405A48]"><BookOpen size={17}/> Biblioteca</button>
           </div>
         </nav>
-        <div className="m-3 rounded-2xl border border-[#E1EADF] bg-[#F2F7EF] p-3"><div className="flex items-center gap-2"><span className="grid h-9 w-9 place-items-center rounded-xl bg-[#DCEFE0] text-sm font-bold text-[#2F8050]">DE</span><div><p className="text-xs font-bold">Demonstração</p><p className="text-[10px] text-[#718272]">Dados fictícios</p></div></div></div>
+        <div className="saluve-preview-profile m-4 rounded-2xl p-3"><div className="flex items-center gap-2"><span className="grid h-9 w-9 place-items-center rounded-xl bg-[#DCEFE0] text-sm font-bold text-[#2F8050]">DE</span><div><p className="text-xs font-bold">Demonstração</p><p className="text-[10px] text-[#718272]">Dados fictícios</p></div></div></div>
       </aside>
-      <div className="min-w-0 flex-1">
-        <header className="flex min-h-16 items-center justify-between border-b border-[#E2EBE2] bg-[#FCFEFC]/95 px-4 sm:px-7">
+      <div className="saluve-preview-content min-w-0 flex-1">
+        <header className="saluve-preview-topbar flex min-h-20 items-center justify-between px-4 sm:px-8">
           <div className="flex items-center gap-2"><span className="text-sm font-semibold text-[#56705D]">Saluve</span><span className="text-[#B5C6B5]">/</span><span className="text-sm font-bold text-[#203B32]">{({ home: 'Início', patients: 'Pacientes', anamnesis: 'Anamnese', evaluations: 'Avaliação', interventions: 'Intervenção', saluve_play: 'Saluve Play', evolutions: 'Evoluções', schedule: 'Agenda', finance: 'Financeiro', library: 'Biblioteca' } as Record<string, string>)[selectedModule] || 'Início'}</span></div>
           <div className="flex items-center gap-2 rounded-full border border-[#DCE9DC] bg-white px-3 py-1.5 text-xs font-semibold text-[#3D7650]"><ShieldCheck size={14}/> Prévia isolada</div>
         </header>
-        <nav aria-label="Navegação dos módulos" className="flex gap-2 overflow-x-auto border-b border-[#E2EBE2] bg-white/90 px-4 py-2.5 lg:hidden">
+        <nav aria-label="Navegação dos módulos" className="saluve-preview-mobile-nav flex gap-2 overflow-x-auto px-4 py-3 lg:hidden">
           {([
             ['home', 'Início'], ['patients', 'Pacientes'], ['anamnesis', 'Anamnese'],
             ['evaluations', 'Avaliação'], ['interventions', 'Intervenção'],
@@ -100,7 +100,7 @@ export function DemoPreview() {
           ))}
         </nav>
         {feedback && <div role="status" aria-live="polite" className="saluve-demo-feedback fixed bottom-5 right-5 z-50 max-w-sm rounded-2xl border border-white/60 px-5 py-3 text-sm font-bold text-white shadow-2xl" onAnimationEnd={() => undefined}>{feedback}<button type="button" className="ml-3 rounded-full bg-white/20 px-2 py-1" onClick={() => setFeedback('')} aria-label="Fechar aviso">×</button></div>}
-        <main className="mx-auto max-w-[1460px] p-4 pb-10 sm:p-6 lg:p-8">
+        <main className="saluve-preview-main mx-auto max-w-[1500px] p-4 pb-10 sm:p-6 lg:p-9">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#CDE4D0] bg-[#F0F8F0] px-4 py-3 text-xs text-[#356447]">
             <span><strong>Modo demonstração:</strong> nomes, agenda e registros são fictícios. Nenhum dado real é consultado ou salvo.</span>
             <span className="font-bold">Visualização do painel inicial</span>
