@@ -144,168 +144,48 @@ export function DashboardView({
   };
 
   return (
-    <main data-dashboard-release="reference-cuidar-desenvolver-v2" className="saluve-dashboard relative isolate space-y-5 overflow-hidden rounded-[2rem] px-1 pb-10 text-[#203B32] sm:space-y-6 sm:px-2">
-      <header className="dashboard-welcome relative z-10 flex flex-wrap items-center justify-between gap-3 rounded-[1.5rem] border border-white/80 bg-white/75 px-4 py-4 shadow-[0_12px_35px_-25px_rgba(24,78,58,.45)] backdrop-blur-md sm:px-6">
-        <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight text-[#203A2C] sm:text-[2.15rem]">
-            {greeting}! <span aria-hidden="true">👋</span>
-          </h1>
-          <p className="mt-1 text-sm text-[#65766B]">Que bom ter você por aqui, <strong className="text-[#314B3A]">{firstName}</strong>!</p>
-        </div>
-        <div className="hidden rounded-full border border-[#E1EAE1] bg-white/85 px-4 py-2 text-xs font-semibold text-[#5F7664] sm:block">
-          {now.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })}
-        </div>
+    <main data-dashboard-release="saluve-dashboard-rebuild-2026-12-26" className="saluve-dashboard saluve-dashboard-rebuild relative isolate space-y-6 overflow-visible px-0 pb-10 text-[#244536] sm:space-y-7">
+      <header className="flex flex-wrap items-end justify-between gap-4 px-1">
+        <div><p className="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-[.16em] text-[#739078]"><Sparkles className="h-4 w-4 text-[#D99A35]"/> Seu espaço de cuidado</p><h1 className="font-display text-[1.8rem] font-extrabold leading-tight tracking-[-.045em] text-[#244B36] sm:text-3xl">{greeting}, {firstName}!</h1><p className="mt-1 text-sm text-[#748477]">Um novo dia para acolher, acompanhar e desenvolver.</p></div>
+        <div className="hidden items-center gap-3 rounded-2xl border border-[#E5EBDD] bg-white/85 px-4 py-3 shadow-sm sm:flex"><span className="grid h-10 w-10 place-items-center rounded-xl bg-[#F4F7E9] text-[#6D9654]"><CalendarDays className="h-5 w-5"/></span><span><span className="block text-[10px] font-bold uppercase tracking-wider text-[#8B9B88]">Hoje</span><span className="block text-xs font-bold capitalize text-[#42634A]">{now.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })}</span></span></div>
       </header>
 
-      <section data-preview-part="hero" className="dashboard-hero relative z-10 isolate min-h-[220px] overflow-hidden rounded-[2rem] border border-[#F4D56F] bg-[#F8E69B] px-6 py-7 shadow-[0_22px_42px_-20px_rgba(153,116,31,.24)] sm:min-h-[250px] sm:px-10">
-        <div className="absolute -right-8 -top-16 h-72 w-72 rounded-full bg-[#55D6C0]/25 blur-3xl" />
-        <div className="absolute bottom-0 left-[28%] h-28 w-72 rounded-t-full bg-[#B4E36C]/25 blur-2xl" />
-        <div className="relative z-10 max-w-[62%] sm:max-w-[58%]">
-          <h2 className="font-display text-[1.9rem] font-bold leading-[1.08] text-[#245B36] sm:text-[2.8rem]">
-            Aprender também<br />é uma forma de cuidar!
-          </h2>
-          <div className="mt-4 h-2 w-44 -rotate-2 rounded-full bg-[#F5C85B]" />
-        </div>
-        <img src="/assets/mascots/raposa_exploradora.png" alt="Raposa Exploradora do Saluve" className="absolute bottom-0 right-2 z-10 h-[158px] w-[158px] object-contain drop-shadow-[0_14px_18px_rgba(0,0,0,.25)] sm:right-[4%] sm:h-[230px] sm:w-[230px]" />
-        <span className="absolute right-5 top-5 text-5xl text-[#B7E66C] opacity-90" aria-hidden="true">♡</span>
+      <section data-preview-part="hero" className="dashboard-hero relative isolate grid min-h-[250px] overflow-hidden rounded-[30px] border border-[#E8D68A] bg-[#F5E6A8] shadow-[0_18px_45px_-28px_rgba(91,112,56,.45)] sm:min-h-[285px] sm:grid-cols-[1.1fr_.9fr]">
+        <div className="relative z-20 flex flex-col items-start justify-center px-6 py-7 sm:px-10 sm:py-9"><span className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#D7DFA0] bg-white/65 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[.13em] text-[#567B43]"><span className="h-2 w-2 rounded-full bg-[#7DAE55]"/> Aprender · Desenvolver · Cuidar</span><h2 className="max-w-[540px] font-display text-[2rem] font-extrabold leading-[1.04] tracking-[-.045em] text-[#315D39] sm:text-[2.8rem]">Cada pequena conquista merece ser celebrada.</h2><p className="mt-3 max-w-[390px] text-sm leading-relaxed text-[#61764B]">Acompanhe sua rotina clínica e transforme cada encontro em novas possibilidades.</p><button onClick={() => onNavigate('patients')} className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#397B4C] px-5 py-3 text-xs font-extrabold text-white shadow-[0_5px_0_#285E3A,0_12px_20px_-12px_rgba(31,83,47,.7)] transition hover:-translate-y-0.5">Acompanhar pacientes <ArrowRight className="h-4 w-4"/></button></div>
+        <div className="pointer-events-none absolute inset-y-0 right-0 z-0 w-[62%] overflow-hidden sm:w-[54%]"><div className="absolute -right-12 top-[-28%] h-[360px] w-[360px] rounded-full border-[34px] border-white/20"/><div className="absolute bottom-[-42%] right-[8%] h-[330px] w-[460px] rounded-[50%] bg-[#A9CE76]/50"/><div className="absolute bottom-[-48%] right-[-10%] h-[270px] w-[390px] rounded-[50%] bg-[#83B88B]/45"/><img src="/assets/mascots/raposa_exploradora.png" alt="Raposa Exploradora do Saluve" className="absolute bottom-0 right-[4%] z-10 h-[205px] w-[205px] object-contain drop-shadow-[0_18px_16px_rgba(70,83,42,.25)] sm:right-[9%] sm:h-[270px] sm:w-[270px]"/><span className="absolute right-[12%] top-[17%] text-3xl text-white/90">✦</span><span className="absolute right-[54%] top-[34%] text-xl text-[#86A85A]">✧</span></div>
+        <div className="pointer-events-none absolute inset-0 opacity-30" style={{backgroundImage:'radial-gradient(#8DA75C 1px,transparent 1px)',backgroundSize:'19px 19px',maskImage:'linear-gradient(90deg,transparent,black)'}}/>
       </section>
 
-      <section data-preview-part="metrics" aria-label="Indicadores principais" className="dashboard-metrics relative z-10 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        {metrics.map(item => {
-          const Icon = item.icon;
-          return (
-            <button key={item.label} onClick={item.action} className={`dashboard-metric dashboard-metric--${item.tone} group relative flex min-h-[112px] items-center gap-3 overflow-hidden rounded-[1.45rem] border px-3 py-4 text-left shadow-[0_10px_22px_-14px_rgba(31,65,53,.45)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_28px_-15px_rgba(31,65,53,.38)] sm:min-h-[126px] sm:gap-4 sm:px-5`}>
-              <span className={`dashboard-metric-icon relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-[1.15rem] border bg-white/80 shadow-[0_5px_12px_-7px_rgba(24,55,43,.55)] sm:h-14 sm:w-14 ${toneClasses[item.tone]}`}><Icon className="h-6 w-6 sm:h-7 sm:w-7" /></span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-display text-2xl font-bold leading-none text-[#1E2D3E]">{item.value}</span>
-                <span className="mt-1 block text-xs font-semibold leading-tight text-[#53636D]">{item.label}</span>
-              </span>
-              <span className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full border border-current text-current opacity-70 sm:flex"><ArrowRight className="h-4 w-4" /></span>
-            </button>
-          );
-        })}
+      <section data-preview-part="metrics" aria-label="Resumo da clínica" className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+        {metrics.map((item,index) => { const Icon=item.icon; const themes=['from-[#E0F1FF] to-[#C7E5F8] border-[#C4E2F5] text-[#287EB2]','from-[#E2F5E6] to-[#C9EACF] border-[#C9E7CE] text-[#398653]','from-[#F0E8FF] to-[#DFD1F7] border-[#DFD2F4] text-[#805BB6]','from-[#FFF0D9] to-[#F9DDB7] border-[#F3D9B4] text-[#B8782F]']; return <button key={item.label} onClick={item.action} className={'group relative flex min-h-[126px] flex-col justify-between overflow-hidden rounded-[23px] border bg-gradient-to-br '+themes[index]+' p-4 text-left shadow-[0_12px_25px_-20px_rgba(42,74,52,.5)] transition duration-200 hover:-translate-y-1 hover:shadow-lg sm:min-h-[145px] sm:p-5'}><span className="flex items-center justify-between"><span className="grid h-10 w-10 place-items-center rounded-[14px] bg-white/75 shadow-sm"><Icon className="h-5 w-5"/></span><ArrowRight className="h-4 w-4 opacity-50 transition group-hover:translate-x-1"/></span><span><span className="block font-display text-[2rem] font-extrabold leading-none text-[#29483A]">{item.value}</span><span className="mt-1.5 block max-w-[150px] text-[11px] font-bold leading-tight text-[#536C5B]">{item.label}</span></span></button>; })}
       </section>
 
-      <section data-preview-part="overview" className="dashboard-overview relative z-10 grid items-stretch gap-5 sm:gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="grid content-start gap-4">
-          <section data-preview-part="panel" className="dashboard-panel dashboard-panel--schedule rounded-[1.35rem] border border-[#E0E8F1] bg-white p-4 shadow-[0_4px_16px_rgba(45,67,90,.045)] sm:p-5">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#25384D]"><CalendarDays className="h-5 w-5 text-[#237DC2]" /> Agenda Semanal</h2>
-              <button onClick={() => onNavigate('schedule')} className="text-[11px] font-bold text-[#2676C3] hover:underline">Ver agenda completa →</button>
-            </div>
-            {upcomingAppointments.length ? (
-              <div className="mt-3 space-y-2">
-                {upcomingAppointments.map((a, index) => (
-                  <button key={a.id} onClick={() => onNavigate('schedule')} className="dashboard-appointment flex w-full items-center gap-2 rounded-xl border border-[#EDF1F6] bg-[#FCFDFE] p-2 text-left transition hover:border-[#CFE1F4] hover:bg-[#F7FBFF]">
-                    <span className={`flex w-[54px] shrink-0 flex-col items-center rounded-lg px-1 py-1.5 text-[10px] font-bold leading-tight ${['bg-[#E8F3FF] text-[#287DC2]','bg-[#EAF7EE] text-[#29945C]','bg-[#F2ECFF] text-[#8A65CE]','bg-[#FFF1E6] text-[#D9772A]'][index % 4]}`}>
-                      {new Date(a.date + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}
-                      <span className="text-xs">{a.date.slice(8,10)}/{a.date.slice(5,7)}</span>
-                    </span>
-                    <span className="h-2 w-2 shrink-0 rounded-full bg-[#39A9E8]" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xs font-bold text-[#314256]">{a.patientName || 'Atendimento'}</span>
-                      <span className="block truncate text-[10px] text-[#778696]">{a.sessionType || 'Atendimento'}</span>
-                    </span>
-                    <span className="text-[11px] font-bold tabular-nums text-[#4A5C70]">{a.time}</span>
-                  </button>
-                ))}
-              </div>
-            ) : <p className="mt-4 rounded-xl bg-[#F7FAFC] p-4 text-xs text-[#7A8A98]">Nenhum atendimento futuro registrado.</p>}
-          </section>
+      <section data-preview-part="overview" className="grid items-start gap-5 xl:grid-cols-[1.05fr_.95fr]">
+        <section data-preview-part="panel" className="dashboard-panel overflow-hidden rounded-[26px] border border-[#E2EBDD] bg-white shadow-[0_14px_34px_-27px_rgba(44,78,51,.45)]">
+          <div className="flex items-center justify-between gap-3 border-b border-[#EDF1E9] px-5 py-4 sm:px-6"><div><p className="text-[10px] font-extrabold uppercase tracking-[.15em] text-[#91A18D]">Organização da rotina</p><h2 className="mt-1 flex items-center gap-2 font-display text-xl font-extrabold text-[#31533C]"><CalendarDays className="h-5 w-5 text-[#6B9A69]"/> Agenda da semana</h2></div><button onClick={() => onNavigate('schedule')} className="rounded-full bg-[#F0F6EA] px-3 py-2 text-[10px] font-extrabold text-[#527B4C] transition hover:bg-[#E3F0D9]">Abrir agenda <ArrowRight className="ml-1 inline h-3 w-3"/></button></div>
+          <div className="space-y-2.5 p-4 sm:p-5">{upcomingAppointments.length ? upcomingAppointments.map((a,index) => <button key={a.id} onClick={() => onNavigate('schedule')} className="group flex w-full items-center gap-3 rounded-[17px] border border-[#EEF1E9] bg-[#FBFCF8] p-3 text-left transition hover:border-[#C8DEC2] hover:bg-[#F4F9EF]"><span className={'flex h-[54px] w-[54px] shrink-0 flex-col items-center justify-center rounded-[14px] '+['bg-[#E2F0FA] text-[#3D82AD]','bg-[#E5F2E4] text-[#4D8A58]','bg-[#F0E9FA] text-[#886BB2]','bg-[#FFF0DD] text-[#B77B38]'][index%4]}><span className="text-[9px] font-extrabold uppercase">{new Date(a.date+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')}</span><span className="text-lg font-extrabold leading-none">{a.date.slice(8,10)}</span></span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-extrabold text-[#3A5542]">{a.patientName || 'Atendimento'}</span><span className="mt-1 block truncate text-[11px] text-[#849184]">{a.sessionType || 'Atendimento'}</span></span><span className="text-right"><span className="block text-sm font-extrabold tabular-nums text-[#55765A]">{a.time}</span><span className="mt-1 block text-[9px] font-bold uppercase tracking-wider text-[#A1AA9D]">Horário</span></span></button>) : <div className="rounded-2xl bg-[#F7F9F4] px-4 py-7 text-center"><CalendarDays className="mx-auto h-7 w-7 text-[#A6B79C]"/><p className="mt-2 text-xs font-semibold text-[#7E8E7B]">Nenhum atendimento futuro registrado.</p></div>}</div>
+        </section>
 
-          <section data-preview-part="panel" className="dashboard-panel dashboard-panel--activity rounded-[1.35rem] border border-[#E5E2F0] bg-white p-4 shadow-[0_4px_16px_rgba(45,67,90,.045)] sm:p-5">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#25384D]"><Star className="h-5 w-5 fill-[#FFB73C] text-[#F5A623]" /> Atividades Recentes</h2>
-            </div>
-            {recentFeed.length ? (
-              <div className="mt-3 space-y-3">
-                {recentFeed.map(item => {
-                  const Icon = item.icon;
-                  const tone = item.tone === 'purple' ? 'bg-[#F2EBFF] text-[#8B5CE0]' : item.tone === 'blue' ? 'bg-[#EAF4FF] text-[#2585D0]' : item.tone === 'orange' ? 'bg-[#FFF1E7] text-[#E97928]' : 'bg-[#EAF7EF] text-[#24965B]';
-                  return (
-                    <button key={item.id} onClick={() => onNavigate(item.target, item.patientId)} className="dashboard-activity-row flex w-full items-center gap-2.5 text-left">
-                      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${tone}`}><Icon className="h-4 w-4" /></span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-xs font-bold text-[#2C3D50]">{item.title}</span>
-                        <span className="block truncate text-[10px] text-[#7B8796]">{item.subtitle}</span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            ) : <p className="mt-4 rounded-xl bg-[#FAF9FD] p-4 text-xs text-[#817D91]">Quando houver atividades registradas, elas aparecerão aqui.</p>}
-            <button onClick={() => onNavigate('evolutions')} className="mt-3 text-[11px] font-bold text-[#2676C3] hover:underline">Ver todas as atividades →</button>
-          </section>
-        </div>
-
-        <section data-preview-part="play" className="dashboard-play relative isolate overflow-hidden rounded-[1.35rem] border border-[#B9DCC6] bg-[#8ED8E8] p-4 shadow-[0_4px_16px_rgba(45,67,90,.08)] sm:p-5">
-          <img src={saluveIslandMap} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-contain object-center" />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#DFF5F3]/25 via-[#D5F0E0]/10 to-[#174D3C]/35" />
-          <div className="relative z-10 flex items-start justify-between gap-2">
-            <div>
-              <h2 className="flex items-center gap-2 font-display text-2xl font-bold text-[#173C54]"><Gamepad2 className="h-6 w-6" /> Saluve Play</h2>
-              <p className="text-xs font-medium text-[#28566B]">Brincar também desenvolve!</p>
-            </div>
-            <button onClick={() => onNavigate('saluve_play')} className="rounded-full bg-[#15975D] px-3 py-2 text-xs font-bold text-white shadow-[0_3px_0_#0B7546] transition hover:-translate-y-0.5">Acessar o jogo →</button>
-          </div>
-          <div className="relative z-10 mt-5 flex min-h-[175px] items-end justify-between gap-1 rounded-[1rem] border border-white/60 bg-white/15 backdrop-blur-[1px] px-2 pb-3 pt-5">
-            <div className="absolute inset-x-0 bottom-0 h-10 rounded-b-[1rem] bg-[#3B8C58]/45" />
-            {mascots.map(mascot => (
-              <button key={mascot.file} onClick={() => onNavigate('saluve_play')} className="relative z-10 flex min-w-0 flex-1 flex-col items-center justify-end rounded-xl px-0.5 py-1 transition hover:-translate-y-1">
-                <img src={`/assets/mascots/${mascot.file}`} alt={mascot.name} className="h-[74px] w-full object-contain drop-shadow-sm sm:h-[92px]" />
-              </button>
-            ))}
-          </div>
-          <div className="relative z-10 mt-3 rounded-lg border border-[#D5A35A] bg-[#F6D18A] px-3 py-2 text-center font-display text-xs font-bold text-[#513B20] shadow-sm">
-            6 amigos, muitas missões e um mundo de descobertas!
-          </div>
-          <div className="relative z-10 mt-2 flex items-center justify-between gap-2 text-[10px] font-semibold text-[#22566A]">
-            <span>{pets.length} companheiro(s) · {missionLogs.length} missões registradas</span>
-            <button onClick={onOpenProtectedPlay} className="underline underline-offset-2">Modo protegido</button>
-          </div>
+        <section data-preview-part="play" className="dashboard-play relative isolate min-h-[345px] overflow-hidden rounded-[27px] border border-[#B7DCC0] bg-[#A9DDBD] shadow-[0_16px_36px_-22px_rgba(37,91,59,.5)]">
+          <img src={saluveIslandMap} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover object-center"/><div className="absolute inset-0 bg-gradient-to-b from-[#E7F5D8]/85 via-[#D6EFCB]/30 to-[#245E49]/65"/>
+          <div className="relative z-10 flex items-start justify-between gap-3 p-5 sm:p-6"><div><span className="inline-flex rounded-full border border-white/60 bg-white/65 px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[.14em] text-[#3C7650]">Mundo de descobertas</span><h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-[#28553B]">Saluve Play</h2><p className="mt-1 text-xs font-semibold text-[#416B4D]">Brincar também é aprender.</p></div><button onClick={() => onNavigate('saluve_play')} className="shrink-0 rounded-full bg-[#347E4E] px-4 py-2.5 text-[10px] font-extrabold text-white shadow-[0_4px_0_#235D3A] transition hover:-translate-y-0.5">Entrar no Play <ArrowRight className="ml-1 inline h-3 w-3"/></button></div>
+          <div className="relative z-10 mx-4 mt-3 flex min-h-[142px] items-end justify-around rounded-[22px] border border-white/60 bg-white/30 px-2 pb-2 pt-3 backdrop-blur-[3px] sm:mx-6">{mascots.map(mascot => <button key={mascot.file} onClick={() => onNavigate('saluve_play')} title={mascot.name} className="flex min-w-0 flex-1 items-end justify-center rounded-xl transition duration-200 hover:-translate-y-2"><img src={'/assets/mascots/'+mascot.file} alt={mascot.name} className="h-[94px] w-full object-contain drop-shadow-[0_8px_5px_rgba(37,73,48,.2)] sm:h-[112px]"/></button>)}</div>
+          <div className="relative z-10 mx-4 mb-4 mt-3 flex items-center justify-between gap-2 rounded-2xl border border-white/50 bg-[#FFF7D9]/90 px-4 py-3 sm:mx-6"><span><span className="block text-[10px] font-extrabold text-[#5D653C]">Uma ilha cheia de possibilidades</span><span className="mt-0.5 block text-[9px] font-semibold text-[#8A875C]">6 personagens · {missionLogs.length} missões registradas</span></span><button onClick={onOpenProtectedPlay} className="rounded-full bg-white/75 px-3 py-2 text-[9px] font-extrabold text-[#57784D] shadow-sm">Modo protegido</button></div>
         </section>
       </section>
 
-      <section data-preview-part="analytics" className="dashboard-analytics relative z-10 grid gap-4 xl:grid-cols-[1.35fr_1fr]">
-        <section data-preview-part="panel" className="dashboard-panel dashboard-panel--analytics rounded-[1.35rem] border border-[#DCE7F4] bg-white p-4 shadow-[0_4px_16px_rgba(45,67,90,.045)] sm:p-5">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#25384D]"><TrendingUp className="h-5 w-5 text-[#287DC2]" /> Evolução dos registros</h2>
-            <span className="rounded-full border border-[#E1E8F4] bg-[#F7F9FE] px-3 py-1 text-[10px] font-bold text-[#61728A]">Últimos 6 meses</span>
-          </div>
-          <div className="mt-3 h-[190px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chartData} margin={{ top: 10, right: 12, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E9EEF5" vertical={false} />
-                <XAxis dataKey="month" tick={{ fill: '#687B8C', fontSize: 10 }} axisLine={false} tickLine={false} />
-                <YAxis allowDecimals={false} tick={{ fill: '#8795A2', fontSize: 10 }} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={{ border: '1px solid #E0E8F0', borderRadius: 12, fontSize: 11 }} formatter={(value) => [value, 'Registros']} />
-                <Line type="monotone" dataKey="total" name="Registros" stroke="#38A477" strokeWidth={3} dot={{ r: 4, fill: '#38A477', stroke: '#FFFFFF', strokeWidth: 2 }} activeDot={{ r: 6 }} />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-          <p className="mt-1 text-[10px] text-[#8795A2]">Total de registros criados por mês, considerando os módulos clínicos e missões.</p>
+      <section className="grid items-start gap-5 xl:grid-cols-[.9fr_1.1fr]">
+        <section data-preview-part="panel" className="dashboard-panel rounded-[25px] border border-[#E8E4F0] bg-white p-5 shadow-[0_14px_34px_-27px_rgba(44,78,51,.4)]"><div className="flex items-center justify-between"><div><p className="text-[10px] font-extrabold uppercase tracking-[.15em] text-[#9A91AA]">Movimento da clínica</p><h2 className="mt-1 flex items-center gap-2 font-display text-lg font-extrabold text-[#4B4560]"><Star className="h-5 w-5 fill-[#EAB75C] text-[#D99B3F]"/> Atividades recentes</h2></div><button onClick={() => onNavigate('evolutions')} className="text-[10px] font-extrabold text-[#8171A4]">Ver todas →</button></div>
+          <div className="mt-4 space-y-1">{recentFeed.length ? recentFeed.map(item => {const Icon=item.icon;const tone=item.tone==='purple'?'bg-[#F0EAF9] text-[#8669B5]':item.tone==='blue'?'bg-[#E6F1FA] text-[#548BB5]':item.tone==='orange'?'bg-[#FFF0DD] text-[#C1843F]':'bg-[#E7F3E5] text-[#5B9661]';return <button key={item.id} onClick={() => onNavigate(item.target,item.patientId)} className="flex w-full items-center gap-3 rounded-xl px-2 py-3 text-left transition hover:bg-[#F8F8F4]"><span className={'grid h-10 w-10 shrink-0 place-items-center rounded-[13px] '+tone}><Icon className="h-4 w-4"/></span><span className="min-w-0 flex-1"><span className="block truncate text-xs font-extrabold text-[#4B5D4D]">{item.title}</span><span className="mt-1 block truncate text-[10px] text-[#939D91]">{item.subtitle}</span></span><ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#B4BDB0]"/></button>}) : <p className="rounded-xl bg-[#F8F9F5] p-5 text-center text-xs text-[#8C9888]">Os registros recentes aparecerão aqui.</p>}</div>
         </section>
-
-        <section data-preview-part="panel" className="dashboard-panel dashboard-panel--quick rounded-[1.35rem] border border-[#E6E1F0] bg-white p-4 shadow-[0_4px_16px_rgba(45,67,90,.045)] sm:p-5">
-          <h2 className="font-display text-lg font-bold text-[#25384D]">Acesso Rápido</h2>
-          <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5 xl:grid-cols-3 2xl:grid-cols-5">
-            {quickAccess.map(item => {
-              const Icon = item.icon;
-              return (
-                <button key={item.label} onClick={item.action} className={`flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-xl border px-2 py-3 text-center transition hover:-translate-y-0.5 hover:shadow-sm ${toneClasses[item.tone]}`}>
-                  <Icon className="h-7 w-7" />
-                  <span className="text-[10px] font-bold leading-tight text-[#34485A]">{item.label}</span>
-                </button>
-              );
-            })}
-          </div>
+        <section data-preview-part="panel" className="dashboard-panel rounded-[25px] border border-[#DCEADF] bg-white p-5 shadow-[0_14px_34px_-27px_rgba(44,78,51,.4)]"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-[10px] font-extrabold uppercase tracking-[.15em] text-[#8FA18E]">Acompanhamento</p><h2 className="mt-1 flex items-center gap-2 font-display text-lg font-extrabold text-[#355841]"><TrendingUp className="h-5 w-5 text-[#65A477]"/> Evolução dos registros</h2></div><span className="rounded-full bg-[#EEF6E9] px-3 py-1.5 text-[9px] font-extrabold text-[#68845F]">Últimos 6 meses</span></div>
+          <div className="mt-3 h-[185px] w-full"><ResponsiveContainer width="100%" height="100%"><LineChart data={chartData} margin={{top:10,right:12,left:-20,bottom:0}}><CartesianGrid strokeDasharray="3 3" stroke="#E9EFE5" vertical={false}/><XAxis dataKey="month" tick={{fill:'#829180',fontSize:10}} axisLine={false} tickLine={false}/><YAxis allowDecimals={false} tick={{fill:'#9AA697',fontSize:10}} axisLine={false} tickLine={false}/><Tooltip contentStyle={{border:'1px solid #E0EBDD',borderRadius:14,fontSize:11}} formatter={(value) => [value,'Registros']}/><Line type="monotone" dataKey="total" name="Registros" stroke="#65A477" strokeWidth={3} dot={{r:4,fill:'#65A477',stroke:'#FFFFFF',strokeWidth:2}} activeDot={{r:6}}/></LineChart></ResponsiveContainer></div><p className="text-[10px] text-[#98A493]">Registros criados nos módulos clínicos e no Saluve Play.</p>
         </section>
       </section>
 
-      <footer className="relative z-10 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/70 bg-white/55 px-4 py-3 text-[10px] text-[#71877A] backdrop-blur-sm">
-        <span>Espaço Saluve · Aprender · Desenvolver · Cuidar</span>
-        <button onClick={() => onNavigate('library')} className="inline-flex items-center gap-1.5 font-semibold text-[#67866D]"><BookOpen className="h-3.5 w-3.5" /> Biblioteca técnica</button>
-      </footer>
+      <section data-preview-part="panel" className="dashboard-panel rounded-[25px] border border-[#E9E5D8] bg-[#FFFEFA] p-5 shadow-[0_14px_34px_-27px_rgba(44,78,51,.4)]"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-[10px] font-extrabold uppercase tracking-[.15em] text-[#A49A7F]">Atalhos do dia a dia</p><h2 className="mt-1 font-display text-lg font-extrabold text-[#5A563E]">O que você precisa fazer?</h2></div><span className="text-[10px] font-semibold text-[#A49D87]">Acesso direto aos módulos</span></div>
+        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">{quickAccess.map(item => {const Icon=item.icon;return <button key={item.label} onClick={item.action} className={'group flex min-h-[94px] items-center gap-3 rounded-[18px] border px-3 py-3 text-left transition hover:-translate-y-1 hover:shadow-md '+toneClasses[item.tone]}><span className="grid h-10 w-10 shrink-0 place-items-center rounded-[13px] bg-white/75"><Icon className="h-5 w-5"/></span><span className="text-[10px] font-extrabold leading-tight text-[#4A5D4D]">{item.label}</span></button>})}</div>
+      </section>
+      <footer className="flex flex-wrap items-center justify-between gap-2 px-2 py-2 text-[10px] text-[#92A08F]"><span>Espaço Saluve · Aprender · Desenvolver · Cuidar</span><button onClick={() => onNavigate('library')} className="inline-flex items-center gap-1.5 font-bold text-[#6D916C]"><BookOpen className="h-3.5 w-3.5"/> Biblioteca técnica</button></footer>
     </main>
   );
-}
