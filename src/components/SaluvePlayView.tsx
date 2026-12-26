@@ -511,14 +511,35 @@ export function SaluvePlayView({
     if (speechTimerRef.current) window.clearTimeout(speechTimerRef.current);
     speechTimerRef.current = window.setTimeout(() => setTapSpeech(null), 3400);
 
+    // A baixa do alimento é a operação principal: depois que ela confirma,
+    // falhas secundárias no histórico ou na atualização visual não devem
+    // informar incorretamente que a alimentação não aconteceu.
     await updatePetState(pet.patientId, {
       inventory: nextInventory,
       xp: nextXp,
       stage: nextStage,
       feedsCount: (pet.feedsCount || 0) + 1,
     });
-    await logPetFeed(ownerUid, pet.patientId, foodKey, food.label, food.xpBonus);
-    await onRefresh();
+
+    let historySaved = true;
+    try {
+      await logPetFeed(ownerUid, pet.patientId, foodKey, food.label, food.xpBonus);
+    } catch {
+      historySaved = false;
+    }
+
+    try {
+      await onRefresh();
+    } catch {
+      // O estado principal já foi gravado; a próxima atualização da tela
+      // poderá sincronizar a mochila sem repetir o consumo.
+    }
+
+    if (!historySaved) {
+      setPetMessage(
+        `${pet.name} consumiu ${food.label}, mas não foi possível registrar este lanche no histórico.`
+      );
+    }
   };
 
   const handleCustomize = async (accessory: string, decoration: string, nextSpecies?: PetSpecies) => {
