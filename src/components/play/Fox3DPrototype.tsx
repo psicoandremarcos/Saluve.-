@@ -40,7 +40,7 @@ export function Fox3DPrototype({ name, mood, onTap, className = '' }: Fox3DProto
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    host.replaceChildren(renderer.domElement);
+    renderFallback(host, name);
     renderer.domElement.style.cssText = 'width:100%;height:100%;display:block;touch-action:manipulation;';
     renderer.domElement.setAttribute('role', 'img');
     renderer.domElement.setAttribute('aria-label', `Modelo 3D de ${name}`);
@@ -131,6 +131,8 @@ export function Fox3DPrototype({ name, mood, onTap, className = '' }: Fox3DProto
             return;
           }
           model = gltf.scene;
+          host.replaceChildren(renderer.domElement);
+          resize();
           const bounds = new THREE.Box3().setFromObject(model);
           const size = bounds.getSize(new THREE.Vector3());
           const center = bounds.getCenter(new THREE.Vector3());
