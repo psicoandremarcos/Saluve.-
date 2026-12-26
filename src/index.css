@@ -3226,11 +3226,11 @@
   filter:drop-shadow(0 13px 12px rgba(91,75,28,.2)) !important;
 }
 .saluve-preview-v3 .dashboard-overview { display:grid; gap:18px; }
-.saluve-preview-v3 .dashboard-overview > div:first-child { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
+.saluve-preview-v3 .dashboard-overview > section:first-child { display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:16px; }
 .saluve-preview-v3 .dashboard-play { min-height:100%; }
 @media(min-width:1280px) {
   .saluve-preview-v3 .dashboard-overview { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:stretch; }
-  .saluve-preview-v3 .dashboard-overview > div:first-child { grid-template-columns:minmax(0,1fr); align-content:start; }
+  .saluve-preview-v3 .dashboard-overview > section:first-child { grid-template-columns:minmax(0,1fr); align-content:start; }
   .saluve-preview-v3 .dashboard-play { min-height:100%; }
 }
 @media(max-width:767px) {
