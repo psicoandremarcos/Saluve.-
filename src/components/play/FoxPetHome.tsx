@@ -188,7 +188,8 @@ export function FoxPetHome({
   const bedSleepPos = bedroomDef.bedSleepPos || { x: 24.5, y: 73.5, scale: 0.78 };
 
   const [prefs, setPrefs] = useState<PetLocalPrefs>(() => config.loadPrefs(ownerUid, pet.patientId));
-  const [prefsReady, setPrefsReady] = useState(false);
+  const [prefsReadyKey, setPrefsReadyKey] = useState<string | null>(null);
+  const activePrefsKey = `${ownerUid}::${pet.patientId}`;
   const [room, setRoom] = useState<PetRoomId>(() => prefs.lastRoom || 'playroom');
   const [foxAction, setFoxAction] = useState<ArticulatedAction>(
     prefs.isSleeping ? 'sleep' : 'idle'
@@ -231,6 +232,7 @@ export function FoxPetHome({
   }, [isRabbit]);
 
   useEffect(() => {
+    setPrefsReadyKey(null);
     const localPrefs = config.loadPrefs(ownerUid, pet.patientId);
     const loaded = pet.careStats
       ? { ...localPrefs, care: pet.careStats }
@@ -239,21 +241,23 @@ export function FoxPetHome({
     const def = config.rooms.find((r) => r.id === startRoom) || config.rooms[0];
     const sleepPt = def.bedSleepPos || bedSleepPos;
     setPrefs(loaded);
-    setPrefsReady(true);
+    setPrefsReadyKey(activePrefsKey);
     setRoom(startRoom);
     setFoxPos(startRoom === 'bedroom' && loaded.isSleeping ? { x: sleepPt.x, y: sleepPt.y } : { x: def.petDefaultX, y: def.petDefaultY });
     setFoxAction(loaded.isSleeping ? 'sleep' : 'idle');
     setCareMode('none');
     setActiveMiniGame(null);
     onCalmModeChange?.(loaded.calmMode);
-  }, [config, ownerUid, pet.patientId, onCalmModeChange]);
+  }, [config, ownerUid, pet.patientId, activePrefsKey, onCalmModeChange]);
 
   useEffect(() => {
-    if (!prefsReady) return;
+    // Só sincroniza depois que as preferências do paciente atualmente aberto
+    // foram carregadas; evita gravar os dados do paciente anterior na troca.
+    if (prefsReadyKey !== activePrefsKey) return;
     void updatePetState(pet.patientId, { careStats: prefs.care }).catch(() => {
       // A cópia local permanece disponível caso a sincronização esteja temporariamente indisponível.
     });
-  }, [prefsReady, prefs.care, pet.patientId]);
+  }, [prefsReadyKey, activePrefsKey, prefs.care, pet.patientId]);
 
   useEffect(() => {
     foxAudio.configure({
