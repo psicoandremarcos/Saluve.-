@@ -89,6 +89,12 @@ export function DashboardView({
   });
 
   const recentFeed = [
+    ...missionLogs.map(m => ({
+      id: 'm_' + m.id, ts: m.createdAt?.toMillis?.() || 0,
+      kind: 'Saluve Play', title: m.missionTitle,
+      subtitle: (patients.find(p => p.id === m.patientId)?.name || 'Paciente') + ' · ' + m.correctCount + '/' + m.attempts + ' acertos',
+      target: 'saluve_play' as NavModule, patientId: m.patientId, icon: Gamepad2, tone: 'orange'
+    })),
     ...anamneses.map(a => ({
       id: 'a_' + a.id, ts: a.updatedAt?.toMillis?.() || a.createdAt?.toMillis?.() || 0,
       kind: 'Anamnese', title: 'Anamnese ' + (a.status === 'completed' ? 'concluída' : 'atualizada'),
