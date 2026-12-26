@@ -157,17 +157,17 @@ export function DashboardView({
         </div>
       </header>
 
-      <section data-preview-part="hero" className="dashboard-hero relative z-10 isolate min-h-[190px] overflow-hidden rounded-[2rem] border border-[#E8D17A] bg-[radial-gradient(ellipse_at_78%_15%,rgba(255,255,255,.9),transparent_34%),linear-gradient(118deg,#FFE58C_0%,#FFF2BD_45%,#BDE9CE_100%)] px-6 py-7 shadow-[0_18px_38px_-22px_rgba(112,127,61,.55)] sm:min-h-[220px] sm:px-10">
-        <div className="absolute -right-8 -top-16 h-64 w-64 rounded-full bg-white/40 blur-2xl" />
-        <div className="absolute bottom-0 left-[38%] h-12 w-56 rounded-t-full bg-[#8DCB68]/35 blur-sm" />
+      <section data-preview-part="hero" className="dashboard-hero relative z-10 isolate min-h-[220px] overflow-hidden rounded-[2rem] border border-[#167F79] bg-[#123F43] px-6 py-7 shadow-[0_22px_42px_-20px_rgba(9,67,65,.62)] sm:min-h-[250px] sm:px-10">
+        <div className="absolute -right-8 -top-16 h-72 w-72 rounded-full bg-[#55D6C0]/25 blur-3xl" />
+        <div className="absolute bottom-0 left-[28%] h-28 w-72 rounded-t-full bg-[#B4E36C]/25 blur-2xl" />
         <div className="relative z-10 max-w-[62%] sm:max-w-[58%]">
-          <h2 className="font-display text-[1.9rem] font-bold leading-[1.08] text-[#285B35] sm:text-[2.65rem]">
+          <h2 className="font-display text-[1.9rem] font-bold leading-[1.08] text-[#F5F9DF] sm:text-[2.8rem]">
             Aprender também<br />é uma forma de cuidar!
           </h2>
-          <div className="mt-3 h-1.5 w-40 -rotate-2 rounded-full bg-[#F39B35]" />
+          <div className="mt-4 h-2 w-44 -rotate-2 rounded-full bg-[#F5C85B]" />
         </div>
-        <img src="/assets/mascots/raposa_exploradora.png" alt="Raposa Exploradora do Saluve" className="absolute bottom-0 right-2 z-10 h-[132px] w-[132px] object-contain drop-shadow-md sm:right-[4%] sm:h-[210px] sm:w-[210px]" />
-        <span className="absolute right-5 top-5 text-4xl text-[#3A9C5A] opacity-80" aria-hidden="true">♡</span>
+        <img src="/assets/mascots/raposa_exploradora.png" alt="Raposa Exploradora do Saluve" className="absolute bottom-0 right-2 z-10 h-[158px] w-[158px] object-contain drop-shadow-[0_14px_18px_rgba(0,0,0,.25)] sm:right-[4%] sm:h-[230px] sm:w-[230px]" />
+        <span className="absolute right-5 top-5 text-5xl text-[#B7E66C] opacity-90" aria-hidden="true">♡</span>
       </section>
 
       <section data-preview-part="metrics" aria-label="Indicadores principais" className="dashboard-metrics relative z-10 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
