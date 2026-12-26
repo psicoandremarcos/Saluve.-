@@ -160,7 +160,7 @@ export function DashboardView({
           </h2>
           <div className="mt-3 h-1.5 w-40 -rotate-2 rounded-full bg-[#F39B35]" />
         </div>
-        <img src="/assets/mascots/raposa_banner_saluve.webp" alt="Raposa ilustrada do banner Saluve" className="absolute bottom-[-18px] left-1/2 z-10 h-[180px] w-[180px] -translate-x-1/2 object-contain drop-shadow-md sm:h-[220px] sm:w-[220px]" />
+        <img src="/assets/mascots/raposa_exploradora.png" alt="Raposa Exploradora do Saluve" className="absolute bottom-0 right-2 z-10 h-[132px] w-[132px] object-contain drop-shadow-md sm:right-[4%] sm:h-[210px] sm:w-[210px]" />
         <span className="absolute right-5 top-5 text-4xl text-[#3A9C5A] opacity-80" aria-hidden="true">♡</span>
       </section>
 
