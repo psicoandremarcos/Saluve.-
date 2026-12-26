@@ -63,7 +63,7 @@ export function DashboardView({
   const activePatients = patients.filter(p => p.status === 'active').length;
   const todayAppointments = appointments.filter(a => a.date === todayStr && a.status !== 'cancelled');
   const activeEvaluations = evaluations.filter(e => e.status === 'in_progress').length;
-  const activeInterventions = interventions.length + abaPrograms.length;
+  const activeInterventions = interventions.filter(item => item.status === 'active').length + abaPrograms.filter(item => item.status === 'active').length;
   const upcomingAppointments = appointments
     .filter(a => a.status !== 'cancelled' && a.date >= todayStr && a.date <= weekEndStr)
     .sort((a, b) => (a.date + ' ' + a.time).localeCompare(b.date + ' ' + b.time))
