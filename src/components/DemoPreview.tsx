@@ -47,7 +47,7 @@ const missionLogs: MissionLog[] = [];
 export function DemoPreview() {
   const [feedback, setFeedback] = useState('');
   const handleNavigate = (module: string) => {
-    const labels: Record<string, string> = { patients: 'Pacientes', schedule: 'Agenda', evaluations: 'Avaliações', interventions: 'Intervenções', anamnesis: 'Anamnese', evolutions: 'Evoluções', library: 'Biblioteca', finance: 'Financeiro', saluve_play: 'Saluve Play' };
+    const labels: Record<string, string> = { home: 'Início', patients: 'Pacientes', schedule: 'Agenda', evaluations: 'Avaliações', interventions: 'Intervenções', anamnesis: 'Anamnese', evolutions: 'Evoluções', library: 'Biblioteca', finance: 'Financeiro', saluve_play: 'Saluve Play' };
     setFeedback(`Demonstração: ${labels[module] || module} selecionado.`);
   };
   const handleProtectedPlay = () => setFeedback('Modo protegido demonstrativo: a área infantil ficaria protegida nesta etapa.');
@@ -60,22 +60,22 @@ export function DemoPreview() {
         </div>
         <nav className="flex-1 space-y-5 overflow-auto px-3 py-5">
           <div><p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-widest text-[#718272]">Principal</p>
-            <p className="flex items-center gap-3 rounded-xl bg-[#2F8050] px-3 py-2.5 text-sm font-semibold text-white"><Home size={17}/> Início</p>
-            <p className="flex items-center gap-3 px-3 py-2.5 text-sm text-[#405A48]"><Users size={17}/> Pacientes</p>
+            <button type="button" onClick={() => handleNavigate('home')} className="flex w-full items-center gap-3 rounded-xl bg-[#2F8050] px-3 py-2.5 text-left text-sm font-semibold text-white"><Home size={17}/> Início</button>
+            <button type="button" onClick={() => handleNavigate('patients')} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-[#405A48]"><Users size={17}/> Pacientes</button>
           </div>
           <div><p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-widest text-[#718272]">Clínica &amp; ABA</p>
-            <p className="flex items-center gap-3 px-3 py-2.5 text-sm text-[#405A48]"><ClipboardList size={17}/> Anamnese</p>
-            <p className="flex items-center gap-3 px-3 py-2.5 text-sm text-[#405A48]"><Layers size={17}/> Avaliação psicopedagógica</p>
-            <p className="flex items-center gap-3 px-3 py-2.5 text-sm text-[#405A48]"><Target size={17}/> Intervenção</p>
+            <button type="button" onClick={() => handleNavigate('anamnesis')} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-[#405A48]"><ClipboardList size={17}/> Anamnese</button>
+            <button type="button" onClick={() => handleNavigate('evaluations')} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-[#405A48]"><Layers size={17}/> Avaliação psicopedagógica</button>
+            <button type="button" onClick={() => handleNavigate('interventions')} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-[#405A48]"><Target size={17}/> Intervenção</button>
           </div>
           <div><p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-widest text-[#718272]">Ambiente lúdico</p>
-            <p className="flex items-center gap-3 rounded-xl bg-[#FFF2E7] px-3 py-2.5 text-sm font-semibold text-[#B45309]"><Compass size={17}/> Saluve Play</p>
+            <button type="button" onClick={() => handleNavigate('saluve_play')} className="flex w-full items-center gap-3 rounded-xl bg-[#FFF2E7] px-3 py-2.5 text-left text-sm font-semibold text-[#B45309]"><Compass size={17}/> Saluve Play</button>
           </div>
           <div><p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-widest text-[#718272]">Rotina &amp; documentos</p>
-            <p className="flex items-center gap-3 px-3 py-2.5 text-sm text-[#405A48]"><FileText size={17}/> Evoluções e relatórios</p>
-            <p className="flex items-center gap-3 px-3 py-2.5 text-sm text-[#405A48]"><CalendarDays size={17}/> Agenda</p>
-            <p className="flex items-center gap-3 px-3 py-2.5 text-sm text-[#405A48]"><Wallet size={17}/> Financeiro</p>
-            <p className="flex items-center gap-3 px-3 py-2.5 text-sm text-[#405A48]"><BookOpen size={17}/> Biblioteca</p>
+            <button type="button" onClick={() => handleNavigate('evolutions')} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-[#405A48]"><FileText size={17}/> Evoluções e relatórios</button>
+            <button type="button" onClick={() => handleNavigate('schedule')} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-[#405A48]"><CalendarDays size={17}/> Agenda</button>
+            <button type="button" onClick={() => handleNavigate('finance')} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-[#405A48]"><Wallet size={17}/> Financeiro</button>
+            <button type="button" onClick={() => handleNavigate('library')} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-[#405A48]"><BookOpen size={17}/> Biblioteca</button>
           </div>
         </nav>
         <div className="m-3 rounded-2xl border border-[#E1EADF] bg-[#F2F7EF] p-3"><div className="flex items-center gap-2"><span className="grid h-9 w-9 place-items-center rounded-xl bg-[#DCEFE0] text-sm font-bold text-[#2F8050]">DE</span><div><p className="text-xs font-bold">Demonstração</p><p className="text-[10px] text-[#718272]">Dados fictícios</p></div></div></div>
