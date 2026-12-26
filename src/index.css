@@ -2877,3 +2877,36 @@
 @media (prefers-reduced-motion:reduce) {
  .saluve-dashboard::before,.saluve-dashboard::after,.saluve-demo-shell .dashboard-play::after { animation:none !important; }
 }
+
+
+/* Strong visual correction: unmistakable Saluve hero and saturated metric tiles */
+.saluve-demo-shell .dashboard-hero {
+  background:
+    radial-gradient(ellipse at 78% 18%,rgba(107,229,191,.34),transparent 32%),
+    radial-gradient(ellipse at 10% 100%,rgba(170,218,103,.22),transparent 38%),
+    linear-gradient(116deg,#123F43 0%,#176A66 58%,#278D77 100%) !important;
+  border-color:#48A99A !important;
+}
+.saluve-demo-shell .dashboard-hero h2 { color:#F5F9DF !important; text-shadow:0 2px 18px rgba(0,0,0,.16); }
+.saluve-demo-shell .dashboard-hero img { filter:drop-shadow(0 15px 12px rgba(0,0,0,.24)); }
+.saluve-demo-shell .dashboard-hero > span { color:#D5F18B !important; }
+.saluve-demo-shell .dashboard-metric--blue {
+ background:linear-gradient(135deg,#D8F0FF 0%,#A8DDF7 100%) !important;
+ border-color:#B5E5F8 !important;
+}
+.saluve-demo-shell .dashboard-metric--green {
+ background:linear-gradient(135deg,#D8F8E7 0%,#A6E8C5 100%) !important;
+ border-color:#B5EBD0 !important;
+}
+.saluve-demo-shell .dashboard-metric--purple {
+ background:linear-gradient(135deg,#EEE2FF 0%,#D4B9FA 100%) !important;
+ border-color:#E0CEFA !important;
+}
+.saluve-demo-shell .dashboard-metric--orange {
+ background:linear-gradient(135deg,#FFE8D2 0%,#FFC995 100%) !important;
+ border-color:#FFDBB8 !important;
+}
+.saluve-demo-shell .dashboard-panel--schedule { border-top:5px solid #35A9CE !important; }
+.saluve-demo-shell .dashboard-panel--activity { border-top:5px solid #A77CE0 !important; }
+.saluve-demo-shell .dashboard-panel--analytics { border-top:5px solid #43B487 !important; }
+.saluve-demo-shell .dashboard-panel--quick { border-top:5px solid #E8A64B !important; }
