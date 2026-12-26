@@ -396,7 +396,7 @@ export function FoxPetHome({
       setEatingFoodKey(null);
       setFoxAction('idle');
       showSpeech('Não consegui concluir a alimentação. Tente novamente.', 3000);
-      throw error;
+      // A falha já foi comunicada visualmente; mantém a interação estável.
     } finally {
       feedingRef.current = false;
     }
