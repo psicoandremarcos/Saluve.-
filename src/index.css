@@ -3239,3 +3239,55 @@
   .saluve-preview-v3 .dashboard-overview { grid-template-columns:minmax(0,1fr); }
   .saluve-preview-v3 .dashboard-play { min-height:300px !important; }
 }
+
+
+/* Mobile composition correction: keep the hero compact and let the metrics enter the first screen. */
+@media (max-width: 767px) {
+  .saluve-preview-v3 .dashboard-hero {
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) !important;
+    grid-template-rows:minmax(360px,auto) !important;
+    min-height:360px !important;
+    height:auto !important;
+    padding:0 !important;
+    overflow:hidden !important;
+  }
+  .saluve-preview-v3 .dashboard-hero > div:first-child {
+    width:68% !important;
+    max-width:68% !important;
+    min-height:360px !important;
+    padding:22px 0 22px 20px !important;
+    justify-content:center !important;
+    gap:0 !important;
+  }
+  .saluve-preview-v3 .dashboard-hero > div:first-child > span {
+    white-space:nowrap !important;
+    max-width:none !important;
+    margin-bottom:16px !important;
+    padding:7px 10px !important;
+    font-size:8px !important;
+    letter-spacing:.09em !important;
+  }
+  .saluve-preview-v3 .dashboard-hero h2 {
+    max-width:100% !important;
+    font-size:27px !important;
+    line-height:1.02 !important;
+    letter-spacing:-.045em !important;
+  }
+  .saluve-preview-v3 .dashboard-hero > div:first-child > p {
+    max-width:245px !important;
+    margin-top:12px !important;
+    font-size:12px !important;
+    line-height:1.55 !important;
+  }
+  .saluve-preview-v3 .dashboard-hero > div:first-child > button {
+    margin-top:15px !important;
+    padding:12px 16px !important;
+    font-size:11px !important;
+  }
+  .saluve-preview-v3 .dashboard-hero > div:nth-child(2) img {
+    width:168px !important;
+    height:168px !important;
+    right:4px !important;
+  }
+}
