@@ -70,7 +70,7 @@ export default {
       }
 
       const bearer = request.headers.get("Authorization") || "";
-      const tokenMatch = bearer.match(/^Bearer\\s+(.+)$/i);
+      const tokenMatch = bearer.match(/^Bearer\s+(.+)$/i);
       if (!tokenMatch) return Response.json({ success: false, error: "Acesso não autorizado." }, { status: 401 });
 
       try {
