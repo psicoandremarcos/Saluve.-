@@ -219,9 +219,6 @@ export function FoxPetHome({
       setPrefs((prev) => {
         const next = updater(prev);
         config.savePrefs(ownerUid, pet.patientId, next);
-        void updatePetState(pet.patientId, { careStats: next.care }).catch(() => {
-          // A cópia local permanece disponível caso a sincronização esteja temporariamente indisponível.
-        });
         return next;
       });
     },
@@ -248,6 +245,12 @@ export function FoxPetHome({
     setActiveMiniGame(null);
     onCalmModeChange?.(loaded.calmMode);
   }, [config, ownerUid, pet.patientId, onCalmModeChange]);
+
+  useEffect(() => {
+    void updatePetState(pet.patientId, { careStats: prefs.care }).catch(() => {
+      // A cópia local permanece disponível caso a sincronização esteja temporariamente indisponível.
+    });
+  }, [prefs.care, pet.patientId]);
 
   useEffect(() => {
     foxAudio.configure({
