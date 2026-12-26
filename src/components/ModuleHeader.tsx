@@ -7,40 +7,40 @@ const THEME_STYLES: Record<
   { bg: string; iconBg: string; accent: string; subtext: string }
 > = {
   blue: {
-    bg: 'bg-gradient-to-br from-[#E4F1F8] via-[#EAF5F2] to-[#F8F1D8]',
-    iconBg: 'bg-white/75 text-[#397A55] border-white/90',
-    accent: 'bg-[#FFC938]/25',
+    bg: 'bg-gradient-to-br from-[#EAF2F6] via-[#EEF4F2] to-[#F7F8F1]',
+    iconBg: 'bg-white/80 text-[#477A68] border-white/90',
+    accent: 'bg-[#D8E8E1]/65',
     subtext: 'text-[#64766A]',
   },
   green: {
-    bg: 'bg-gradient-to-br from-[#E5F2E6] via-[#EDF6E9] to-[#F7F3DD]',
-    iconBg: 'bg-white/75 text-[#397A55] border-white/90',
-    accent: 'bg-[#FFC938]/25',
+    bg: 'bg-gradient-to-br from-[#E8F1E6] via-[#EEF5EA] to-[#F7F8F1]',
+    iconBg: 'bg-white/80 text-[#397A55] border-white/90',
+    accent: 'bg-[#D7E8D4]/70',
     subtext: 'text-[#64766A]',
   },
   yellow: {
-    bg: 'bg-gradient-to-br from-[#FFF1C7] via-[#F9F1D9] to-[#F6E9D8]',
-    iconBg: 'bg-white/80 text-[#A36D14] border-white/90',
-    accent: 'bg-white/25',
-    subtext: 'text-[#77694F]',
+    bg: 'bg-gradient-to-br from-[#F0EDF7] via-[#F4F1F8] to-[#F8F6F2]',
+    iconBg: 'bg-white/80 text-[#766A9A] border-white/90',
+    accent: 'bg-[#E5DDF1]/70',
+    subtext: 'text-[#6D687C]',
   },
   orange: {
-    bg: 'bg-gradient-to-br from-[#FBE9D9] via-[#F8EEE2] to-[#F5E7D8]',
-    iconBg: 'bg-white/75 text-[#397A55] border-white/90',
-    accent: 'bg-[#FFE066]/30',
-    subtext: 'text-[#64766A]',
+    bg: 'bg-gradient-to-br from-[#F7EEE7] via-[#F8F1EB] to-[#F8F6F1]',
+    iconBg: 'bg-white/80 text-[#A87556] border-white/90',
+    accent: 'bg-[#F0DED1]/70',
+    subtext: 'text-[#776B62]',
   },
   teal: {
-    bg: 'bg-gradient-to-br from-[#DFF0F1] via-[#E6F2F4] to-[#EAF1F6]',
-    iconBg: 'bg-white/75 text-[#397A55] border-white/90',
-    accent: 'bg-[#7CE8D8]/25',
+    bg: 'bg-gradient-to-br from-[#E6F1EF] via-[#EDF4F2] to-[#F7F8F3]',
+    iconBg: 'bg-white/80 text-[#477F79] border-white/90',
+    accent: 'bg-[#D5E9E5]/70',
     subtext: 'text-[#64766A]',
   },
   navy: {
-    bg: 'bg-gradient-to-br from-[#E4EBF4] via-[#EAF0F5] to-[#EAF3ED]',
-    iconBg: 'bg-white/75 text-[#397A55] border-white/90',
-    accent: 'bg-[#FFC938]/20',
-    subtext: 'text-[#64766A]',
+    bg: 'bg-gradient-to-br from-[#E9EEF3] via-[#F0F3F5] to-[#F7F8F3]',
+    iconBg: 'bg-white/80 text-[#526D83] border-white/90',
+    accent: 'bg-[#D9E3EB]/70',
+    subtext: 'text-[#64717B]',
   },
 };
 
@@ -65,7 +65,7 @@ export function ModuleHeader({
 
   return (
     <section
-      className={`saluve-module-header relative overflow-hidden rounded-[1.75rem] ${st.bg} p-5 sm:p-7 shadow-[0_6px_0_rgba(21,40,54,0.08),0_18px_36px_-18px_rgba(11,116,184,0.16)] no-print`}
+      className={`saluve-module-header relative overflow-hidden rounded-[1.5rem] border border-white/75 ${st.bg} p-5 sm:p-7 shadow-[0_14px_34px_-26px_rgba(53,91,63,0.35)] no-print`}
     >
       {/* Subtle organic decoration */}
       <div
