@@ -1828,7 +1828,17 @@
 .mascot-calm-mode .saluve-sunbeam,
 .mascot-calm-mode .fox-shower-drop,
 .mascot-calm-mode .fox-shake-drop,
-.mascot-calm-mode .rabbit-shake-drop {
+.mascot-calm-mode .rabbit-shake-drop,
+.mascot-calm-mode .fox-blink,
+.mascot-calm-mode .fox-chew-mouth,
+.mascot-calm-mode .fox-yawn-mouth,
+.mascot-calm-mode .fox-wet-drop,
+.mascot-calm-mode .mascot-fx-1,
+.mascot-calm-mode .mascot-fx-2,
+.mascot-calm-mode .mascot-fx-note,
+.mascot-calm-mode .mascot-dust-l,
+.mascot-calm-mode .mascot-dust-r,
+.mascot-calm-mode .mascot-food-fly {
   animation: none !important;
 }
 
