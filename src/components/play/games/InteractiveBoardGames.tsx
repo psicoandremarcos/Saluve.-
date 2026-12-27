@@ -62,10 +62,17 @@ export function MemoryPairsEngine({
   hintSignal,
   callbacks,
 }: GameEngineProps) {
-  const pairCount = difficulty === 'desafiador' ? 6 : difficulty === 'medio' ? 5 : 4;
+  const rawItems = (activity.content?.items || []).filter(Boolean);
+  const pairCount =
+    rawItems.length >= 2 && rawItems.length <= 6
+      ? rawItems.length
+      : difficulty === 'desafiador'
+        ? 6
+        : difficulty === 'medio'
+          ? 5
+          : 4;
 
   const deck = useMemo<MemCard[]>(() => {
-    const rawItems = (activity.content?.items || []).filter(Boolean);
     const labels =
       rawItems.length >= 2
         ? rawItems.slice(0, pairCount)
@@ -86,7 +93,7 @@ export function MemoryPairsEngine({
       );
     });
     return shuffleArray(cards);
-  }, [activity.id, activity.content?.items, pairCount]);
+  }, [activity.id, rawItems.join('|'), pairCount]);
 
   const [flipped, setFlipped] = useState<number[]>([]);
   const [matched, setMatched] = useState<string[]>([]);

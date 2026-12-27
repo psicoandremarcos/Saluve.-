@@ -20,6 +20,7 @@ import type {
   ActivityDifficulty,
   ActivityResult,
   FoodKey,
+  MissionAssignment,
   Patient,
   PetSpecies,
 } from '../../types/saluve';
@@ -39,8 +40,13 @@ import {
   type LanguageCode,
   type LanguageItem,
   type LanguageThemeDef,
+  type LanguageThemeId,
 } from '../../lib/languagesCurriculum';
-import { listActivityResults, recordActivityResult } from '../../lib/activitiesService';
+import {
+  listActivityResults,
+  recordActivityResult,
+  recordAssignmentRun,
+} from '../../lib/activitiesService';
 import { shuffleArray, SPECIES_FRIENDLY_NAME } from '../../lib/activityGameEngine';
 import { LanguageSvgArt } from './LanguageSvgArt';
 
@@ -51,6 +57,12 @@ interface LanguagesHubProps {
   species: PetSpecies;
   mascotImage: string;
   onAwardReward?: (xpDelta: number, foodKey: FoodKey) => void;
+  initialLang?: LanguageCode;
+  initialThemeId?: LanguageThemeId;
+  initialDifficulty?: ActivityDifficulty;
+  assignment?: MissionAssignment | null;
+  onMissionUpdated?: () => void;
+  onExit?: () => void;
 }
 
 type LessonStep =
@@ -78,10 +90,19 @@ export function LanguagesHub({
   species,
   mascotImage,
   onAwardReward,
+  initialLang,
+  initialThemeId,
+  initialDifficulty,
+  assignment,
+  onMissionUpdated,
+  onExit,
 }: LanguagesHubProps) {
-  const [selectedLang, setSelectedLang] = useState<LanguageCode | null>(null);
-  const [activeTheme, setActiveTheme] = useState<LanguageThemeDef | null>(null);
-  const [difficulty, setDifficulty] = useState<ActivityDifficulty>('facil');
+  const [selectedLang, setSelectedLang] = useState<LanguageCode | null>(initialLang ?? null);
+  const [activeTheme, setActiveTheme] = useState<LanguageThemeDef | null>(() => {
+    if (!initialThemeId) return null;
+    return LANGUAGE_THEMES.find((t) => t.id === initialThemeId) || null;
+  });
+  const [difficulty, setDifficulty] = useState<ActivityDifficulty>(initialDifficulty ?? 'facil');
   const [rate, setRate] = useState<number>(0.85);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [calmMode, setCalmMode] = useState(false);
@@ -145,11 +166,20 @@ export function LanguagesHub({
         petName={petName}
         species={species}
         mascotImage={mascotImage}
+        assignment={assignment}
         onAwardReward={onAwardReward}
         onFinished={() => {
           void loadResults();
+          onMissionUpdated?.();
         }}
-        onBack={() => setActiveTheme(null)}
+        onBack={() => {
+          if (onExit) {
+            onExit();
+          } else {
+            setActiveTheme(null);
+          }
+        }}
+        backLabel={onExit ? 'Voltar às missões' : 'Voltar às trilhas'}
       />
     );
   }
@@ -393,9 +423,11 @@ interface LanguageLessonPlayerProps {
   petName: string;
   species: PetSpecies;
   mascotImage: string;
+  assignment?: MissionAssignment | null;
   onAwardReward?: (xpDelta: number, foodKey: FoodKey) => void;
   onFinished: () => void;
   onBack: () => void;
+  backLabel?: string;
 }
 
 function LanguageLessonPlayer({
@@ -414,9 +446,11 @@ function LanguageLessonPlayer({
   petName,
   species,
   mascotImage,
+  assignment,
   onAwardReward,
   onFinished,
   onBack,
+  backLabel,
 }: LanguageLessonPlayerProps) {
   const meta = LANGUAGE_META[lang];
   const lessonItems = useMemo(
@@ -462,6 +496,11 @@ function LanguageLessonPlayer({
   const [saving, setSaving] = useState(false);
   const [savedOk, setSavedOk] = useState(false);
   const persistedRef = useRef(false);
+  const localCompletedRef = useRef(assignment?.completedCount ?? 0);
+
+  useEffect(() => {
+    localCompletedRef.current = assignment?.completedCount ?? 0;
+  }, [assignment?.id, assignment?.completedCount]);
 
   useEffect(() => {
     if (step === 'summary') return;
@@ -497,9 +536,10 @@ function LanguageLessonPlayer({
       try {
         await recordActivityResult(ownerUid, {
           patientId: patient.id,
-          activityId: `lang_${lang}_${theme.id}`,
-          activityTitle: `${meta.assistantTitle}: ${theme.label}`,
-          category: 'linguagem_alfabetizacao',
+          activityId: assignment?.activityId || `lang_${lang}_${theme.id}`,
+          activityTitle: assignment?.activityTitle || `${meta.assistantTitle}: ${theme.label}`,
+          category: assignment?.category || 'linguagem_alfabetizacao',
+          assignmentId: assignment?.id,
           executionMode: oralAttempts > 0 ? 'independent' : 'guided',
           score,
           attempts: Math.max(1, totalCorrect + mistakes),
@@ -518,6 +558,16 @@ function LanguageLessonPlayer({
             species,
           },
         });
+        if (assignment?.id) {
+          const prevCount = localCompletedRef.current;
+          await recordAssignmentRun(
+            assignment.id,
+            prevCount,
+            assignment.targetTrials,
+            false
+          ).catch(() => {});
+          localCompletedRef.current = prevCount + 1;
+        }
         if (onAwardReward) onAwardReward(Math.max(8, Math.round(points * 0.2)), 'apple');
         setSavedOk(true);
         onFinished();
@@ -542,6 +592,7 @@ function LanguageLessonPlayer({
       speechSupported,
       calmMode,
       species,
+      assignment,
       onAwardReward,
       onFinished,
     ]
@@ -1098,7 +1149,7 @@ function LanguageLessonPlayer({
                 className="min-h-[42px] inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-white text-xs font-bold cursor-pointer"
                 style={{ backgroundColor: meta.accent }}
               >
-                <Sparkles className="w-4 h-4" /> Voltar às trilhas
+                <Sparkles className="w-4 h-4" /> {backLabel || 'Voltar às trilhas'}
               </button>
             </div>
           </div>

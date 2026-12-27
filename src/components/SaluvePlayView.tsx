@@ -80,6 +80,7 @@ import type { ArticulatedAction, FoxHitZone } from './mascots/rigManifests';
 import { FoxCareOverlay, type BathStep } from './play/FoxCareOverlay';
 import { ActivityCatalogPanel } from './play/ActivityCatalogPanel';
 import { LanguagesHub } from './play/LanguagesHub';
+import { CatalogMissionsPanel } from './play/CatalogMissionsPanel';
 import { UniversalPetWorld } from './play/UniversalPetWorld';
 import type {
   FoodKey,
@@ -245,7 +246,7 @@ export function SaluvePlayView({
   const [tapCounter, setTapCounter] = useState(0);
   const [petMessage, setPetMessage] = useState<string | null>(null);
   const [subTab, setSubTab] = useState<
-    'island' | 'sanctuary' | 'languages' | 'catalog' | 'history'
+    'island' | 'sanctuary' | 'missions' | 'languages' | 'catalog' | 'history'
   >('island');
   const [careMode, setCareMode] = useState<'none' | 'bath' | 'play'>('none');
   const [bathStep, setBathStep] = useState<BathStep>('wet');
@@ -1109,13 +1110,14 @@ export function SaluvePlayView({
               </select>
             )}
 
-            <div className="inline-flex p-1 bg-black/15 rounded-2xl backdrop-blur-sm">
+            <div className="inline-flex max-w-full overflow-x-auto saluve-scroll-x p-1 bg-black/15 rounded-2xl backdrop-blur-sm">
               {[
                 { id: 'island' as const, label: 'Ilha & Missões' },
                 {
                   id: 'sanctuary' as const,
                   label: 'Mundo dos mascotes',
                 },
+                { id: 'missions' as const, label: 'Missões do catálogo' },
                 { id: 'languages' as const, label: 'Idiomas' },
                 ...(!isChildLocked
                   ? [
@@ -1422,6 +1424,22 @@ export function SaluvePlayView({
           onAddFoodToInventory={handleAddFoodToInventory}
           onFetchPetDoc={handleFetchPetDoc}
           onSyncPetWorld={handleSyncPetWorld}
+        />
+      )}
+
+      {/* CATALOG MISSIONS (ETAPA 6 — child & professional modes) */}
+      {subTab === 'missions' && (
+        <CatalogMissionsPanel
+          ownerUid={ownerUid}
+          patient={activePatient || null}
+          petName={pet.name}
+          species={petDef.id}
+          mascotImage={petDef.image}
+          isChildLocked={isChildLocked}
+          onAwardReward={(xpDelta, foodKey) => {
+            void handleAwardXp(xpDelta);
+            void handleAddFoodToInventory(foodKey, 1);
+          }}
         />
       )}
 

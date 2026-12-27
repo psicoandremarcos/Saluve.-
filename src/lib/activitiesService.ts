@@ -314,6 +314,41 @@ export async function updateMissionAssignmentStatus(
   }
 }
 
+export async function updateMissionAssignment(
+  id: string,
+  patchInput: {
+    activityTitle?: string;
+    difficulty?: ActivityDifficulty;
+    status?: MissionAssignmentStatus;
+    dueDate?: string;
+    notes?: string;
+    targetTrials?: number;
+  }
+): Promise<void> {
+  const patch: Record<string, unknown> = {
+    updatedAt: serverTimestamp(),
+  };
+  if (patchInput.activityTitle !== undefined) {
+    patch.activityTitle = cleanStr(patchInput.activityTitle, 120, 'Missão');
+  }
+  if (patchInput.difficulty !== undefined) {
+    patch.difficulty = sanitizeDifficulty(patchInput.difficulty);
+  }
+  if (patchInput.status !== undefined) {
+    patch.status = VALID_ASSIGNMENT_STATUS.has(patchInput.status) ? patchInput.status : 'assigned';
+  }
+  if (patchInput.dueDate !== undefined) patch.dueDate = cleanStr(patchInput.dueDate, 20);
+  if (patchInput.notes !== undefined) patch.notes = cleanStr(patchInput.notes, 500);
+  if (typeof patchInput.targetTrials === 'number' && Number.isFinite(patchInput.targetTrials)) {
+    patch.targetTrials = clampInt(patchInput.targetTrials, 1, 1000, 1);
+  }
+  try {
+    await updateDoc(doc(db, 'mission_assignments', id), patch);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `mission_assignments/${id}`);
+  }
+}
+
 export async function recordAssignmentRun(
   id: string,
   currentCompletedCount: number | undefined,

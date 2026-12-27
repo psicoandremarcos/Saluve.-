@@ -102,6 +102,11 @@ export function ActivityGameRunner({
   const [savedOk, setSavedOk] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const persistedRef = useRef(false);
+  const localCompletedRef = useRef(assignment?.completedCount ?? 0);
+
+  useEffect(() => {
+    localCompletedRef.current = assignment?.completedCount ?? 0;
+  }, [assignment?.id, assignment?.completedCount]);
 
   // Sync audio engine preferences gently
   useEffect(() => {
@@ -171,12 +176,14 @@ export function ActivityGameRunner({
 
         const targetAsgId = assignment?.id || activity.assignmentId;
         if (targetAsgId) {
+          const prevCount = localCompletedRef.current;
           await recordAssignmentRun(
             targetAsgId,
-            assignment?.completedCount,
+            prevCount,
             assignment?.targetTrials,
             isPartial
           ).catch(() => {});
+          if (!isPartial) localCompletedRef.current = prevCount + 1;
         }
 
         if (!isPartial && onAwardReward) {
