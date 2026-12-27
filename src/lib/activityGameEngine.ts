@@ -88,6 +88,9 @@ export function resolveGameKind(activity: PlayableActivity): ActivityGameKind {
   const title = norm(activity.title);
   const format = activity.content?.format || 'choice';
   const cat = activity.category;
+  const MECHANIC_KIND: Record<string, ActivityGameKind> = { tap_select:'attention_find', drag_drop:'puzzle_slots', match_pairs:'association', sequence_order:'sequence_pattern', pattern_complete:'sequence_pattern', word_build:'language_play', memory:'memory_pairs', classify:'logic_classify', count_build:'math_visual', guided_story:'socioemotional' };
+  const mech = (activity.content as { mechanic?: string } | undefined)?.mechanic;
+  if (mech && MECHANIC_KIND[mech]) return MECHANIC_KIND[mech];
 
   // Explicit subarea matches first
   if (skill.includes('caca-palavras') || title.includes('caca-palavras') || title.includes('caca palavras')) {

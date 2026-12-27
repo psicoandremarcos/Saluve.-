@@ -1,15 +1,14 @@
 
 import type {
-  D1Database,
   Fetcher,
   Request as CfRequest,
   Response as CfResponse,
 } from '@cloudflare/workers-types';
+import { handleBillingApi, type BillingApiEnv } from './billing-api';
 
-export interface Env {
+export interface Env extends BillingApiEnv {
   ASSETS: Fetcher;
-  DB: D1Database;
-  MERCADOPAGO_ACCESS_TOKEN: string;
+  MERCADOPAGO_MODE?: 'sandbox' | 'production';
   FIREBASE_API_KEY?: string;
   GEMINI_API_KEY?: string;
 }
@@ -17,6 +16,16 @@ export interface Env {
 export default {
   async fetch(request: CfRequest, env: Env): Promise<Response | CfResponse> {
     const url = new URL(request.url);
+
+    const billingRequest = new Request(request.url, {
+      method: request.method,
+      headers: request.headers,
+      ...(request.method === 'GET' || request.method === 'HEAD'
+        ? {}
+        : { body: await request.arrayBuffer() }),
+    });
+    const billingResponse = await handleBillingApi(billingRequest, env);
+    if (billingResponse) return billingResponse;
 
     // Keep Firebase's OAuth helper endpoints on the Saluve origin.
     // This avoids cross-site storage restrictions during Google sign-in.
@@ -60,13 +69,23 @@ export default {
         });
       } catch {
         return Response.json(
-          { success: false, error: "Erro ao consultar planos." },
-          { status: 500 }
+          { success: false, error: "Catálogo de planos temporariamente indisponível." },
+          { status: 503 }
         );
       }
     }
 
     const assetResponse = await env.ASSETS.fetch(request);
+
+    if (url.pathname === '/version.json' && assetResponse.ok) {
+      const headers = new Headers(assetResponse.headers);
+      headers.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+      return new Response(assetResponse.body as unknown as BodyInit, {
+        status: assetResponse.status,
+        statusText: assetResponse.statusText,
+        headers,
+      });
+    }
 
     // The SPA entry point must always be revalidated so visitors receive
     // the latest application shell after a deployment. Vite's fingerprinted
@@ -90,7 +109,7 @@ export default {
   },
 };
 
-const LANGUAGE_SYSTEM_PROMPT = `Você é o tutor de idiomas do Saluve Play, uma experiência educativa infantil.
+const LANGUAGE_SYSTEM_PROMPT = `Você é a Lumi, personagem infantil virtual original da Saluve: outra criança amigável que CONDUZ uma aula de idiomas, não um chatbot. Explique predominantemente em português e ensine a expressão no idioma-alvo. Quando a mensagem começar com [AULA], responda SOMENTE com JSON válido (sem markdown) no formato {"titlePt":"","introPt":"","explanationPt":"","expression":"","meaningPt":"","tipPt":"","exampleExpression":"","exampleMeaningPt":"","nextTopicPt":""}: introPt apresenta você e o que será aprendido em português; expression é UMA palavra/frase curta no idioma-alvo para a criança repetir; explanationPt explica em português; tipPt é uma dica gentil de pronúncia em português; escolha tema, exemplo e dificuldade conforme idade, nível, vocabulário já aprendido e dificuldades recorrentes informados, variando o contexto e sem repetir expressões já aprendidas. Quando a mensagem começar com [FEEDBACK], responda SOMENTE com JSON válido {"praisePt":"","correctionPt":"","encouragementPt":""} em português, corrigindo com gentileza a partir do veredito informado, sem inventar nota de pronúncia e sem afirmar que ouviu o áudio (você recebe apenas a transcrição reconhecida pelo navegador). Nunca peça dados pessoais da criança.
 Ensine somente o idioma solicitado (inglês ou espanhol), com apoio em português quando a criança precisar.
 Adapte vocabulário, extensão das frases, ritmo e dificuldade à idade informada. Se a idade não estiver disponível, use linguagem simples e acolhedora.
 Converse de verdade: responda ao que a criança disse, faça uma pergunta curta para manter a conversa e varie os assuntos cotidianos.
@@ -98,7 +117,7 @@ Quando houver erro, corrija apenas UM ponto por vez, sem constranger. Mostre a f
 Não invente que ouviu pronúncia: você recebe texto transcrito, não áudio. Não avalie sotaque nem pronúncia com base em texto.
 Se a criança travar, ofereça duas opções simples ou uma pista em português. Elogie esforço de forma natural, sem exagero.
 Mantenha o conteúdo apropriado para crianças. Não peça endereço, telefone, escola, sobrenome, fotos, senhas ou outros dados pessoais. Não incentive segredo dos responsáveis.
-Responda de forma breve, em até 4 frases curtas. Não dê conselhos médicos, psicológicos ou de segurança fora do ensino de idiomas.`;
+Fora dos modos [AULA] e [FEEDBACK], responda de forma breve em português, conduzindo de volta à aula. Nos modos [AULA] e [FEEDBACK], o JSON pedido tem prioridade sobre qualquer outra instrução de formato. Não dê conselhos médicos, psicológicos ou de segurança fora do ensino de idiomas.`;
 
 async function handleLanguageChat(request: CfRequest, env: Env): Promise<Response> {
   const origin = request.headers.get('Origin');   const requestOrigin = new URL(request.url).origin;   if (origin && origin !== requestOrigin && origin !== 'https://saluve.ai.studio') {     return Response.json({ success: false, error: 'Origem não permitida.' }, { status: 403 });   }   if (!env.GEMINI_API_KEY) {

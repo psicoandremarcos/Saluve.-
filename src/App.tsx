@@ -35,6 +35,7 @@ import {
 import { AnimatePresence, motion } from 'framer-motion';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AuthGate } from './components/AuthGate';
+import AtendimentoSessionBar, { type AtendimentoSession } from './components/AtendimentoSession';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { SaluveLogo } from './components/SaluveLogo';
 import { DashboardView } from './components/DashboardView';
@@ -43,6 +44,7 @@ import { AnamnesisView } from './components/AnamnesisView';
 import { SaluvePlayView } from './components/SaluvePlayView';
 import { ScreeningsView } from './components/ScreeningsView';
 import { AdminPanel } from './components/AdminPanel';
+import { BillingAccessGate, BillingPortal } from './components/BillingPortal';
 import { SettingsView } from './components/SettingsView';
 import { ReportGeneratorView } from './components/ReportGeneratorView';
 import {
@@ -59,6 +61,11 @@ import {
 import { listScopedCollection } from './lib/firestoreService';
 import { downloadJsonBackup } from './lib/backupExport';
 import { foxAudio } from './lib/foxAudio';
+import {
+  getAtendimentoFeatureState,
+  isAtendimentoFeatureEnabled,
+  resolvePatientSelection,
+} from './lib/atendimentoFeature';
 import type {
   AbaProgram,
   AbaSession,
@@ -103,6 +110,7 @@ const NAV_ITEMS: NavItemDef[] = [
   { id: 'finance', label: 'Financeiro', icon: Wallet, group: 'ops', accent: '#A8D94D', activeBg: 'bg-[#A8D94D] text-[#123F46]' },
   { id: 'library', label: 'Biblioteca', icon: BookOpen, group: 'ops', accent: '#FFD34E', activeBg: 'bg-[#FFD34E] text-[#123F46]' },
   { id: 'settings', label: 'Configurações', icon: Settings, group: 'admin', accent: '#55C5E8', activeBg: 'bg-[#21B8A8] text-[#0D2E33]' },
+  { id: 'billing', label: 'Meu Plano e Pagamentos', shortLabel: 'Meu Plano', icon: Wallet, group: 'admin', accent: '#21B8A8', activeBg: 'bg-[#21B8A8] text-[#0D2E33]' },
 ];
 
 const ADMIN_ITEM: NavItemDef = {
@@ -122,10 +130,16 @@ const GROUP_META: { key: NavItemDef['group']; label: string }[] = [
   { key: 'admin', label: 'Conta & Sistema' },
 ];
 
+const ATENDIMENTO_ENABLED = isAtendimentoFeatureEnabled(
+  import.meta.env.VITE_ATENDIMENTO_ENABLED
+);
+
 function SaluveWorkspace() {
   const { firebaseUser, profile, isAdmin, isApproved, signOut } = useAuth();
   const [activeModule, setActiveModule] = useState<NavModule>('dashboard');
   const [focusedPatientId, setFocusedPatientId] = useState<string | null>(null);
+  const [atendimentoSession, setAtendimentoSession] = useState<AtendimentoSession | null>(null);
+  const [pendingPatientId, setPendingPatientId] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -169,6 +183,11 @@ function SaluveWorkspace() {
   const [dataError, setDataError] = useState<string | null>(null);
 
   const uid = firebaseUser?.uid || '';
+  const atendimentoFeatureState = getAtendimentoFeatureState(
+    ATENDIMENTO_ENABLED,
+    atendimentoSession?.patientId ?? null,
+    focusedPatientId
+  );
 
   const refreshAll = useCallback(async () => {
     if (!uid || !isApproved) return;
@@ -264,12 +283,24 @@ function SaluveWorkspace() {
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
 
+  const applyPatientSelection = (patientId: string | null) => {
+    const selection = resolvePatientSelection(
+      ATENDIMENTO_ENABLED,
+      atendimentoSession?.patientId ?? null,
+      focusedPatientId,
+      pendingPatientId,
+      patientId
+    );
+    setFocusedPatientId(selection.focusedPatientId);
+    setPendingPatientId(selection.pendingPatientId);
+  };
+
   const handleNavigate = (module: NavModule, patientId?: string) => {
     setActiveModule(module);
     if (module !== 'saluve_play') {
       setChildLockActive(false);
     }
-    if (patientId !== undefined) setFocusedPatientId(patientId);
+    if (patientId !== undefined) applyPatientSelection(patientId);
     setMobileMenuOpen(false);
     setNotificationsOpen(false);
     setProfileMenuOpen(false);
@@ -504,7 +535,7 @@ function SaluveWorkspace() {
           </button>
           <button
             type="button"
-            onClick={signOut}
+            onClick={async () => { setAtendimentoSession(null); setFocusedPatientId(null); setPendingPatientId(null); setActiveModule('dashboard'); await signOut(); }}
             className="min-h-[38px] flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl bg-white/10 border border-white/15 hover:bg-[#FF6F61] text-[11px] font-bold text-white transition-colors cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
@@ -810,7 +841,7 @@ function SaluveWorkspace() {
 
                     <button
                       type="button"
-                      onClick={signOut}
+                      onClick={async () => { setAtendimentoSession(null); setFocusedPatientId(null); setPendingPatientId(null); setActiveModule('dashboard'); await signOut(); }}
                       className="w-full px-3 py-2 rounded-xl bg-[#FFF0EE] hover:bg-[#FFDED9] text-xs font-bold text-[#C43A32] flex items-center gap-2 cursor-pointer transition-colors"
                     >
                       <LogOut className="w-3.5 h-3.5" />
@@ -883,7 +914,8 @@ function SaluveWorkspace() {
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
               >
-                {activeModule === 'dashboard' && (
+                {atendimentoFeatureState.showSessionControls && uid && <AtendimentoSessionBar uid={uid} email={firebaseUser?.email || ''} professionalName={displayName} patients={patients} session={atendimentoSession} showStart={['patients','anamnesis','evaluations','interventions','aba','screenings','evolutions','reports_generator','documents'].includes(activeModule) || !!pendingPatientId} pendingPatientId={pendingPatientId} onPendingChange={setPendingPatientId} onActivated={(sess) => { setAtendimentoSession(sess); setFocusedPatientId(sess.patientId); setPendingPatientId(null); setActiveModule('patients'); }} onClosed={() => { setAtendimentoSession(null); setFocusedPatientId(null); setPendingPatientId(null); setActiveModule('dashboard'); }} />}
+          {activeModule === 'dashboard' && (
                   <DashboardView
                     userName={displayName}
                     specialty={profile?.specialty}
@@ -919,47 +951,47 @@ function SaluveWorkspace() {
                     evolutions={evolutions}
                     appointments={appointments}
                     financialEntries={financialEntries}
-                    selectedPatientId={focusedPatientId}
-                    onSelectPatient={setFocusedPatientId}
+                    selectedPatientId={atendimentoFeatureState.clinicalPatientId}
+                    onSelectPatient={applyPatientSelection}
                     onNavigateModule={(mod, patId) => handleNavigate(mod, patId)}
                     onRefresh={refreshAll}
                   />
                 )}
-                {activeModule === 'anamnesis' && (
+                {activeModule === 'anamnesis' && atendimentoFeatureState.canOpenClinicalModules && (
                   <AnamnesisView
                     ownerUid={uid}
                     patients={patients}
                     anamneses={anamneses}
-                    initialPatientId={focusedPatientId}
+                    initialPatientId={atendimentoFeatureState.clinicalPatientId}
                     onRefresh={refreshAll}
                   />
                 )}
-                {activeModule === 'evaluations' && (
+                {activeModule === 'evaluations' && atendimentoFeatureState.canOpenClinicalModules && (
                   <EvaluationsView
                     ownerUid={uid}
                     patients={patients}
                     evaluations={evaluations}
-                    initialPatientId={focusedPatientId}
+                    initialPatientId={atendimentoFeatureState.clinicalPatientId}
                     onRefresh={refreshAll}
                   />
                 )}
-                {activeModule === 'interventions' && (
+                {activeModule === 'interventions' && atendimentoFeatureState.canOpenClinicalModules && (
                   <InterventionsView
                     ownerUid={uid}
                     patients={patients}
                     interventions={interventions}
-                    initialPatientId={focusedPatientId}
+                    initialPatientId={atendimentoFeatureState.clinicalPatientId}
                     onOpenPlay={(patId) => handleNavigate('saluve_play', patId)}
                     onRefresh={refreshAll}
                   />
                 )}
-                {activeModule === 'aba' && (
+                {activeModule === 'aba' && atendimentoFeatureState.canOpenClinicalModules && (
                   <AbaView
                     ownerUid={uid}
                     patients={patients}
                     programs={abaPrograms}
                     sessions={abaSessions}
-                    initialPatientId={focusedPatientId}
+                    initialPatientId={atendimentoFeatureState.clinicalPatientId}
                     onRefresh={refreshAll}
                   />
                 )}
@@ -971,7 +1003,7 @@ function SaluveWorkspace() {
                     pets={pets}
                     missionLogs={missionLogs}
                     petFeeds={petFeeds}
-                    initialPatientId={focusedPatientId}
+                    initialPatientId={atendimentoFeatureState.clinicalPatientId}
                     isChildLocked={isChildProtected}
                     onToggleChildLock={() =>
                       isChildProtected ? handleRequestAdultUnlock() : handleEnableChildLock()
@@ -979,26 +1011,26 @@ function SaluveWorkspace() {
                     onRefresh={refreshAll}
                   />
                 )}
-                {activeModule === 'screenings' && (
+                {activeModule === 'screenings' && atendimentoFeatureState.canOpenClinicalModules && (
                   <ScreeningsView
                     ownerUid={uid}
                     patients={patients}
                     screenings={screenings}
-                    initialPatientId={focusedPatientId}
+                    initialPatientId={atendimentoFeatureState.clinicalPatientId}
                     onRefresh={refreshAll}
                   />
                 )}
-                {activeModule === 'evolutions' && (
+                {activeModule === 'evolutions' && atendimentoFeatureState.canOpenClinicalModules && (
                   <EvolutionsView
                     ownerUid={uid}
                     patients={patients}
                     evolutions={evolutions}
-                    initialPatientId={focusedPatientId}
+                    initialPatientId={atendimentoFeatureState.clinicalPatientId}
                     onOpenReportGenerator={(patId) => handleNavigate('reports_generator', patId)}
                     onRefresh={refreshAll}
                   />
                 )}
-                {activeModule === 'reports_generator' && (
+                {activeModule === 'reports_generator' && atendimentoFeatureState.canOpenClinicalModules && (
                   <ReportGeneratorView
                     ownerUid={uid}
                     professionalName={displayName}
@@ -1012,7 +1044,7 @@ function SaluveWorkspace() {
                     missionLogs={missionLogs}
                     screenings={screenings}
                     evolutions={evolutions}
-                    initialPatientId={focusedPatientId}
+                    initialPatientId={atendimentoFeatureState.clinicalPatientId}
                     onRefresh={refreshAll}
                   />
                 )}
@@ -1051,6 +1083,7 @@ function SaluveWorkspace() {
                     onExportBackup={handleExportFullBackup}
                   />
                 )}
+                {activeModule === 'billing' && <BillingPortal />}
                 {activeModule === 'admin' && (
                   <AdminPanel
                     globalPatients={patients}
@@ -1215,7 +1248,9 @@ export default function App() {
     <ErrorBoundary>
       <AuthProvider>
         <AuthGate>
-          <SaluveWorkspace />
+          <BillingAccessGate>
+            <SaluveWorkspace />
+          </BillingAccessGate>
         </AuthGate>
       </AuthProvider>
     </ErrorBoundary>

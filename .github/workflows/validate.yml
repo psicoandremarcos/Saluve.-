@@ -24,8 +24,17 @@ jobs:
         with:
           node-version-file: .nvmrc
 
+      - name: Security rules check
+        run: node scripts/check-security-rules.mjs
+
       - name: Install dependencies
         run: npm install
+
+      - name: Dependency security audit
+        run: npm audit --audit-level=critical
+
+      - name: Unit and product smoke tests
+        run: npm test
 
       - name: TypeScript validation
         run: npm run lint
