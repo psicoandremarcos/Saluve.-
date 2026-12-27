@@ -314,12 +314,12 @@ export function LanguagesHub({
       {selectedLang && (
         <section className="rounded-3xl border-2 border-[#21B8A8] bg-[#F0FBF8] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="space-y-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#168477]">Tutor conversacional com IA</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#168477]">AULA INTERATIVA COM A LUMI</span>
             <h3 className="font-display text-lg font-bold text-[#123F46]">
-              Converse livremente em {selectedLang === 'en' ? 'inglês' : 'espanhol'}
+              Aprenda brincando em {selectedLang === 'en' ? 'inglês' : 'espanhol'}
             </h3>
             <p className="max-w-2xl text-xs leading-relaxed text-[#385558]">
-              O tutor responde ao que a criança diz, mantém a conversa, oferece ajuda em português e corrige um ponto por vez.
+              A Lumi, personagem infantil da Saluve, conduz a aula: explica em português, pronuncia a expressão, pede a repetição, escuta e corrige com gentileza.
               A voz pode ser ativada com autorização do responsável.
             </p>
           </div>
@@ -328,7 +328,7 @@ export function LanguagesHub({
             onClick={() => setShowConversationTutor(true)}
             className="min-h-[46px] shrink-0 rounded-xl bg-[#123F46] px-5 py-3 text-sm font-bold text-white hover:bg-[#1B5960]"
           >
-            Conversar com o tutor
+            Aprender com a Lumi
           </button>
         </section>
       )}

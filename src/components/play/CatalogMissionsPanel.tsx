@@ -35,7 +35,7 @@ import {
   getCategoryDef,
 } from '../../lib/activitiesCatalog';
 import {
-  assignActivityToPatient,
+  assignActivityToPatient, ensureContinuousMissions, ensureSeedCatalog,
   deleteMissionAssignment,
   listActivities,
   listActivityResults,
@@ -181,8 +181,15 @@ export function CatalogMissionsPanel({
         patient ? listMissionAssignments(ownerUid, patient.id) : Promise.resolve([]),
         patient ? listActivityResults(ownerUid, patient.id) : Promise.resolve([]),
       ]);
-      setActivities(acts);
-      setAssignments(asgs);
+      let allActs = acts; let allAsgs = asgs;
+
+      try { const seeded = await ensureSeedCatalog(ownerUid, ACTIVITY_SEED_TEMPLATES, allActs); if (seeded > 0) allActs = await listActivities(ownerUid);
+
+        const made = await ensureContinuousMissions({ ownerUid, patientId: patient!.id, activities: allActs, assignments: allAsgs, results: res.filter((r) => r.patientId === patient!.id) });
+
+        if (made > 0) allAsgs = await listMissionAssignments(ownerUid, patient!.id); } catch { /* mantém dados já carregados */ }
+
+      setActivities(allActs); setAssignments(allAsgs);
       setResults(res);
     } catch {
       flash('err', 'Não foi possível carregar as missões no momento. Tente novamente.');
