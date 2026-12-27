@@ -73,8 +73,7 @@ import {
 import { ArticulatedMascot } from './mascots/ArticulatedMascot';
 import type { ArticulatedAction, FoxHitZone } from './mascots/rigManifests';
 import { FoxCareOverlay, type BathStep } from './play/FoxCareOverlay';
-import { FoxPetHome } from './play/FoxPetHome';
-import { RabbitPetHome } from './play/RabbitPetHome';
+import { UniversalPetWorld } from './play/UniversalPetWorld';
 import type {
   FoodKey,
   Intervention,
@@ -1028,12 +1027,7 @@ export function SaluvePlayView({
                 { id: 'island' as const, label: 'Ilha & Missões' },
                 {
                   id: 'sanctuary' as const,
-                  label:
-                    petDef.id === 'fox'
-                      ? 'Casa da Raposa'
-                      : petDef.id === 'rabbit'
-                        ? 'Casa do Coelho'
-                        : 'Cuidar e alimentar',
+                  label: 'Mundo dos mascotes',
                 },
                 ...(!isChildLocked ? [{ id: 'history' as const, label: 'Histórico clínico' }] : []),
               ].map((t) => (
@@ -1128,11 +1122,7 @@ export function SaluvePlayView({
                   onClick={() => setSubTab('sanctuary')}
                   className="saluve-play-btn min-h-[42px] px-5 py-2 rounded-xl bg-white text-[#FF6F61] text-xs font-bold hover:bg-[#FFF0EB] cursor-pointer"
                 >
-                  {petDef.id === 'fox'
-                    ? 'Visitar Casa da Raposa'
-                    : petDef.id === 'rabbit'
-                      ? 'Visitar Casa do Coelho'
-                      : `Cuidar de ${pet.name}`}
+                  Entrar no mundo
                 </button>
               </div>
             </div>
@@ -1325,283 +1315,16 @@ export function SaluvePlayView({
         </div>
       )}
 
-      {/* SANCTUARY: Casa completa da Raposa e do Coelho (6 ambientes) ou cuidado clássico dos demais 4 mascotes */}
-      {subTab === 'sanctuary' && petDef.id === 'fox' && (
-        <FoxPetHome
-          ownerUid={ownerUid}
+      {/* SANCTUARY: experiência padronizada — as seis espécies têm as mesmas seis áreas e funções */}
+      {subTab === 'sanctuary' && (
+        <UniversalPetWorld
           pet={pet}
-          currentAccessory={cleanAccessoryId}
+          species={petDef.id}
+          image={petDef.image}
+          accessory={cleanAccessoryId}
           onFeedPet={handleFeedPet}
           onCustomize={handleCustomize}
-          onGoToIsland={() => setSubTab('island')}
-          onStartMission={(mission) => setActiveMission(mission)}
-          onCalmModeChange={setCalmMode}
         />
-      )}
-
-      {subTab === 'sanctuary' && petDef.id === 'rabbit' && (
-        <RabbitPetHome
-          ownerUid={ownerUid}
-          pet={pet}
-          currentAccessory={cleanAccessoryId}
-          onFeedPet={handleFeedPet}
-          onCustomize={handleCustomize}
-          onGoToIsland={() => setSubTab('island')}
-          onStartMission={(mission) => setActiveMission(mission)}
-          onCalmModeChange={setCalmMode}
-        />
-      )}
-
-      {subTab === 'sanctuary' && petDef.id !== 'fox' && petDef.id !== 'rabbit' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div
-            className={`lg:col-span-5 saluve-play-tile bg-gradient-to-br ${decDef.bgClass} rounded-[2rem] p-8 flex flex-col items-center text-center justify-center relative overflow-hidden`}
-          >
-            <span className="text-xs font-bold text-[#385558] mb-3">{decDef.label}</span>
-            <div className="relative">
-              <AnimatedMascot
-                mascotId={petDef.id}
-                image={petDef.image}
-                name={pet.name}
-                mood={toLegacyMascotMood(petMood)}
-                accessory={cleanAccessoryId}
-                sizeClass="w-56 h-56 sm:w-64 sm:h-64"
-                onTap={() => triggerMascotTap(petDef.id)}
-                incomingFood={
-                  eatingFoodKey ? (
-                    <span
-                      className="w-11 h-11 rounded-2xl shadow-lg border-2 border-white flex items-center justify-center"
-                      style={{
-                        backgroundColor: FOOD_CATALOG[eatingFoodKey].bg,
-                        color: FOOD_CATALOG[eatingFoodKey].color,
-                      }}
-                    >
-                      <FoodIcon name={FOOD_CATALOG[eatingFoodKey].iconName} className="w-6 h-6" />
-                    </span>
-                  ) : null
-                }
-              />
-            </div>
-            {tapSpeech && (
-              <div className="mt-5 px-4 py-1.5 rounded-2xl bg-white/95 border border-[#CFE0DC] shadow-sm text-xs font-semibold text-[#123F46] max-w-xs animate-soft-pop">
-                {tapSpeech}
-              </div>
-            )}
-            <h2 className="font-display text-2xl font-bold text-[#123F46] mt-3">{pet.name}</h2>
-            <p className="text-xs text-[#385558] mt-1">
-              {getStageLabel(pet.stage)} · {pet.feedsCount} lanches recebidos
-              {accDef.id !== 'none' ? ` · ${accDef.label}` : ''}
-            </p>
-            <div className="w-full max-w-xs h-3 rounded-full bg-white/85 overflow-hidden mt-4 border border-[#CFE0DC]">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-[#FF6F61] to-[#FFD34E] transition-all"
-                style={{
-                  width: `${Math.min(100, (pet.xp || 0) % 100 || (pet.xp >= 260 ? 100 : 12))}%`,
-                }}
-              />
-            </div>
-
-            <div className="mt-5 w-full max-w-sm space-y-2.5">
-              <p className="text-[11px] font-bold text-[#385558]">Ações de {petDef.label}</p>
-              <div className="grid grid-cols-2 gap-2">
-                {SPECIES_ACTIONS[petDef.id].map((act) => {
-                  const active = petMood === act.id;
-                  return (
-                    <button
-                      key={act.id}
-                      type="button"
-                      onClick={() => triggerSpeciesAction(act)}
-                      className={`saluve-play-btn inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
-                        active
-                          ? 'bg-[#FF6F61] text-white border-[#FF6F61] shadow-sm'
-                          : 'bg-white/95 text-[#123F46] border-[#CFE0DC] hover:border-[#FF6F61]/45'
-                      }`}
-                    >
-                      <SpeciesActionIcon name={act.iconName} className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">{act.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5">
-              {(
-                [
-                  { id: 'idle', label: 'Brincando', Icon: Sun },
-                  { id: 'happy', label: 'Alegre', Icon: Smile },
-                  { id: 'rest', label: 'Descanso', Icon: Wind },
-                  { id: 'sleep', label: 'Sono', Icon: Moon },
-                ] as const
-              ).map(({ id, label, Icon }) => {
-                const active = petMood === id || (petMood === 'celebrate' && id === 'happy');
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => {
-                      if (moodTimerRef.current) window.clearTimeout(moodTimerRef.current);
-                      setEatingFoodKey(null);
-                      setCareMode('none');
-                      setRestingMood(id);
-                      setPetMood(id);
-                      if (id === 'sleep') {
-                        setTapSpeech(`${pet.name} tirou um cochilo tranquilo…`);
-                      } else if (id === 'rest') {
-                        setTapSpeech(`${pet.name} está descansando sereno na brisa da ilha.`);
-                      } else if (id === 'happy') {
-                        setTapSpeech(`${pet.name} está radiante de alegria!`);
-                      } else {
-                        setTapSpeech(null);
-                      }
-                    }}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-all cursor-pointer ${
-                      active
-                        ? 'bg-[#123F46] text-white border-[#123F46] shadow-sm'
-                        : 'bg-white/90 text-[#385558] border-[#CFE0DC] hover:border-[#21B8A8]/40'
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
-                    <span>{label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <p className="text-[11px] font-medium text-[#155B52] mt-4 inline-flex items-center gap-1.5">
-              <Heart className="w-3.5 h-3.5" />
-              {`Toque em ${pet.name} para carinho. Sem penalidades por dias sem jogar.`}
-            </p>
-          </div>
-
-          <div className="lg:col-span-7 space-y-6">
-            <div className="saluve-play-tile rounded-3xl p-6 sm:p-7">
-              <h3 className="font-display text-xl font-bold text-[#123F46] flex items-center gap-2">
-                <Gift className="w-5 h-5 text-[#FF6F61]" />
-                Mochila de alimentos
-              </h3>
-              <p className="text-xs text-[#385558] mt-1 mb-5">
-                Toque em um alimento conquistado nas missões para alimentar {pet.name}.
-              </p>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
-                {(Object.keys(FOOD_CATALOG) as FoodKey[]).map((key) => {
-                  const food = FOOD_CATALOG[key];
-                  const qty = pet.inventory?.[key] || 0;
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      disabled={qty <= 0}
-                      onClick={() => handleFeedPet(key)}
-                      className="saluve-play-btn p-4 rounded-2xl border-2 text-left transition-all disabled:opacity-45 disabled:shadow-none cursor-pointer"
-                      style={{
-                        backgroundColor: qty > 0 ? food.bg : '#EEF4F2',
-                        borderColor: qty > 0 ? `${food.color}40` : '#CFE0DC',
-                      }}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span
-                          className="w-11 h-11 rounded-2xl bg-white flex items-center justify-center shadow-sm"
-                          style={{ color: food.color }}
-                        >
-                          <FoodIcon name={food.iconName} className="w-6 h-6" />
-                        </span>
-                        <span className="font-display font-bold text-2xl tabular-nums text-[#123F46]">
-                          {qty}
-                        </span>
-                      </div>
-                      <p className="text-xs font-bold text-[#123F46] mt-3">{food.label}</p>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="saluve-play-tile rounded-3xl p-6 sm:p-7 space-y-5">
-              <h3 className="font-display text-xl font-bold text-[#123F46] flex items-center gap-2">
-                <Award className="w-5 h-5 text-[#BA8808]" />
-                Personalizar {pet.name}
-              </h3>
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-[#385558]">Companheiro da ilha</p>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {PET_SPECIES_LIST.map((sp) => {
-                    const isSelected = currentSpeciesId === sp.id;
-                    return (
-                      <button
-                        key={sp.id}
-                        type="button"
-                        onClick={() => handleCustomize(cleanAccessoryId, pet.decoration, sp.id)}
-                        className={`p-2.5 rounded-2xl border-2 text-center transition-all cursor-pointer flex flex-col items-center ${
-                          isSelected
-                            ? 'border-[#FF6F61] bg-[#FFF0EB] shadow-sm'
-                            : 'border-[#CFE0DC] bg-[#EEF4F2] hover:border-[#FF6F61]/40'
-                        }`}
-                      >
-                        <div className="w-14 h-14 mx-auto flex items-center justify-center overflow-hidden rounded-xl">
-                          <AnimatedMascot
-                            mascotId={sp.id}
-                            image={sp.image}
-                            name={sp.label}
-                            mood="idle"
-                            accessory={isSelected ? cleanAccessoryId : 'none'}
-                            sizeClass="w-14 h-14"
-                            interactive={false}
-                            showShadow={false}
-                            showAccents={false}
-                            allowAutonomous={false}
-                          />
-                        </div>
-                        <p className="font-display text-[11px] font-bold text-[#123F46] mt-1.5 leading-tight">
-                          {sp.label}
-                        </p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-[#385558]">Acessório</p>
-                <div className="flex flex-wrap gap-2">
-                  {PET_ACCESSORIES.map((acc) => (
-                    <button
-                      key={acc.id}
-                      type="button"
-                      onClick={() => handleCustomize(acc.id, pet.decoration)}
-                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
-                        cleanAccessoryId === acc.id
-                          ? 'bg-[#21B8A8] border-[#21B8A8] text-white'
-                          : 'border-[#CFE0DC] text-[#123F46] bg-[#EEF4F2]'
-                      }`}
-                    >
-                      <AccessoryIcon name={acc.iconName} className="w-3.5 h-3.5" />
-                      <span>{acc.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-[#385558]">Cenário favorito</p>
-                <div className="flex flex-wrap gap-2">
-                  {PET_DECORATIONS.map((dec) => (
-                    <button
-                      key={dec.id}
-                      type="button"
-                      onClick={() => handleCustomize(cleanAccessoryId, dec.id)}
-                      className={`px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
-                        pet.decoration === dec.id
-                          ? 'bg-[#155B52] border-[#155B52] text-white'
-                          : 'border-[#CFE0DC] text-[#123F46] bg-[#EEF4F2]'
-                      }`}
-                    >
-                      {dec.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
       )}
 
       {/* HISTORY FOR PROFESSIONAL */}
