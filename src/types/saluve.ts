@@ -43,6 +43,7 @@ export type NavModule =
   | 'finance'
   | 'library'
   | 'settings'
+  | 'billing'
   | 'admin';
 
 export interface Patient {

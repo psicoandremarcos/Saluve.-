@@ -1,6 +1,6 @@
-# Saluve — Produção, segurança, backups e preservação de dados
+# Saluve v1.0.0 — Guia técnico consolidado
 
-Atualizado em 27/12/2026 (branch `feature/producao-seguranca-backups`).
+Atualizado em 27/12/2026. Este é o guia central de arquitetura e operação; detalhes comerciais estão em [Planos e Mercado Pago](PLANOS_ASSINATURAS_MERCADOPAGO.md).
 
 ## Regra absoluta
 
@@ -8,22 +8,24 @@ Preservação dos dados dos pacientes acima de tudo. Proibido sem aprovação ex
 
 ## 1. Arquitetura observada (somente leitura)
 
-- Frontend React/Vite + Capacitor; Worker Cloudflare `saluve` serve `dist/` e rotas `/api/*`, `/__/auth/*`, `/__/firebase/*` (proxy para o Firebase Auth).
+- Frontend React/Vite + Capacitor; Worker Cloudflare `saluve` serve `dist/` e rotas `/api/*`, `/__/auth/*`, `/__/firebase/*` (proxy para o Firebase Auth). O frontend integra os módulos abaixo; as rotas clínicas continuam protegidas pelo Firebase/Firestore, não pelo billing D1.
 - Firebase: projeto `quadratic-infinity-zskhn`; Firestore em banco NOMEADO `ai-studio-00310001-4a99-4660-ba34-a302c66dfd24` (não é o `(default)`). Qualquer exportação/restauração precisa nomear esse banco explicitamente.
 - Coleções Firestore (por `firestore.rules` e código; sem conteúdo clínico): `users` (profissionais, papel e aprovação), `patients`, `anamneses`, `evolutions`, `evaluations`, `interventions`, `appointments` (agenda), `financial_entries`, `activities`, `activity_results`, `mission_assignments`, `mission_logs`, `pets`, `pet_feeds`, `aba_programs`, `aba_sessions`, `aba_trials`, `screenings`, `library_items`, `audit_logs`. Coleções sem regra correspondente são negadas por padrão.
-- D1 Cloudflare `saluve-assinaturas` EXISTE e É usado pela aplicação, mas só para planos/assinaturas: o Worker lê `plans` em `GET /api/plans`. Não guarda dados clínicos. Tamanho observado: ~53 kB.
+- D1 Cloudflare `saluve-assinaturas` existe e é usado pela rota legada `GET /api/plans`. Não guarda dados clínicos. A migração `migrations/0001_billing.sql` está versionada, mas não foi aplicada nesta versão.
 - R2: `saluve-fox-assets` (assets) e, criado nesta preparação, `saluve-backups-privados` (privado, sem acesso público, destino de backups).
-- Segredos do Worker (presença, sem valores): `GEMINI_API_KEY`, `MERCADOPAGO_ACCESS_TOKEN`, `FIREBASE_API_KEY`. No GitHub Actions: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
+- Segredos/variáveis do Worker (somente nomes, nenhum valor lido): `GEMINI_API_KEY`, `FIREBASE_API_KEY`, `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_PUBLIC_KEY`, `MERCADOPAGO_WEBHOOK_SECRET`, `BILLING_ENABLED`, `BILLING_ENFORCEMENT`. André informou que `MERCADOPAGO_PUBLIC_KEY` e `MERCADOPAGO_WEBHOOK_SECRET` já estão cadastrados em Produção e Prévias; o webhook ainda não está configurado/homologado no painel.
+- GitHub Actions/Cloudflare: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_BACKUP_API_TOKEN`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY`.
 - Domínios de produção: `saluve.com.br`, `www.saluve.com.br` e o subdomínio workers.dev do Worker `saluve`.
 
 ## 2. Backups
 
-### D1 (implementado nesta branch)
+### D1 (workflow versionado nesta release)
 
 - Workflow `.github/workflows/backup-d1.yml`: exportação somente-leitura (`wrangler d1 export --remote`), SHA-256, teste de restauração em SQLite local efêmero do runner (import + `PRAGMA integrity_check` + contagens agregadas por tabela), upload para `saluve-backups-privados/d1/` e conferência byte a byte do objeto baixado.
-- Agendamento diário 06:17 UTC só entra em vigor após o merge na `main` (regra do GitHub Actions). Antes disso, o gatilho temporário de push restrito a esta branch serve para o backup inicial e deve ser removido antes do merge.
+- Agendamento diário 06:17 UTC só entra em vigor após o merge na `main` (regra do GitHub Actions). O workflow contém apenas agendamento e acionamento manual; não aplica migrações.
 - Retenção proposta: manter diários por 90 dias e um mensal por 12 meses. A expiração automática (lifecycle do R2) só deve ser ativada por decisão do André, pois apaga cópias antigas.
-- BLOQUEIO em 27/12/2026: a primeira execução falhou porque o token atual do GitHub Actions não tem permissão D1/R2 (erro de autenticação 10000). É necessário token Cloudflare dedicado de backup (D1 leitura + R2 escrita apenas no bucket de backups) criado e guardado como segredo pelo André; não ampliar o token de deploy sem decisão dele. Além disso, o D1 tem Time Travel nativo (restauração pontual dos últimos 7 dias no plano atual), que não substitui a cópia externa no R2.
+- Evidência de backup verificado em 27/12/2026: [workflow run 52160573647](https://github.com/psicoandremarcos/Saluve.-/actions/runs/52160573647) concluiu exportação, teste SQLite local com `PRAGMA integrity_check`, upload ao R2 privado, download e comparação byte a byte/SHA-256. A execução anterior [52158210720](https://github.com/psicoandremarcos/Saluve.-/actions/runs/52158210720) falhou na exportação por permissão; ela foi seguida pela execução bem-sucedida. Isso comprova uma cópia verificada, não uma política contínua de retenção.
+- O D1 tem Time Travel nativo (restauração pontual dos últimos 7 dias no plano atual), que não substitui a cópia externa no R2.
 
 ### Firestore (dados clínicos — depende de aprovação de custo)
 
@@ -44,7 +46,7 @@ Enquanto não houver backup automático do Firestore, a exportação por pacient
 
 ## 3. Atualizações sem perda de dados
 
-- Fluxo: branch própria → PR → `validate.yml` (typecheck + build) verde → revisão do André → merge na `main` → deploy automático do Worker. Nunca commitar direto na `main` (hoje ela não tem proteção de branch — ativar proteção exigindo PR e checks é decisão recomendada).
+- Fluxo: branch própria → PR → `validate.yml` (segurança das regras + testes/smoke + auditoria de dependências com nível crítico + typecheck + build) verde → revisão do André → merge na `main` → deploy automático do Worker. Nunca commitar direto na `main` (hoje ela não tem proteção de branch — ativar proteção exigindo PR e checks é decisão recomendada).
 - Migrações de dados: apenas aditivas e idempotentes (novos campos opcionais, leitura compatível com o formato antigo), com registro neste documento, backup prévio confirmado e script de reversão. Nunca renomear coleção/campo em produção sem período de dupla leitura.
 - Rollback de código: reverter o commit/PR e redeployar, ou republicar a versão anterior do Worker no painel Cloudflare (Deployments). Rollback de código não mexe nos bancos.
 - Rollback de regras do Firestore: republicar a versão anterior de `firestore.rules` (histórico no Firebase Console). Regras novas devem ser testadas no emulador antes.
@@ -91,9 +93,45 @@ Separação completa (projeto Firebase de testes + D1 de preview) é gratuita no
 
 ## 8. Validação pré-produção (checklist)
 
-- [ ] `validate.yml` verde no PR (typecheck + build).
+- [ ] `validate.yml` verde no PR (regras de segurança, testes/smoke, audit de dependências, typecheck e build).
 - [ ] Regras testadas no emulador: isolamento entre profissionais, não aprovado sem acesso, admin, `audit_logs`, financeiro vinculado.
 - [ ] Backup do D1 executado, objeto no R2 conferido e restauração local íntegra.
 - [ ] Backup do Firestore definido/aprovado (custo) e restauração testada em banco separado.
 - [ ] Login e leitura (somente leitura) de pacientes, anamnese, relatórios, agenda, financeiro e Play em preview.
 - [ ] Aprovação do André para merge/publicação.
+
+## 9. Módulos do produto
+
+- **Acesso:** login/cadastro Firebase; primeiro perfil profissional fica pendente, aprovação/reprovação/suspensão é administrativa.
+- **Conta e planos:** catálogo Individual, Profissional, Clínica e Municipal, trial, checkout e controle de acesso no Worker; por padrão, billing e enforcement ficam desligados e a interface apresenta “Em breve”.
+- **Administração:** aprovação de contas, configurações e auditoria.
+- **Clínica:** pacientes, anamnese, avaliação/pareceres, intervenções, ABA (programas e sessões), rastreamentos e evoluções/relatórios.
+- **Operação:** agenda, financeiro e biblioteca.
+- **Saluve Play:** atividades/catálogo, jogos/missões, resultados, seis mascotes, habitats e tutor de idiomas Lumi.
+- **Sessões/atendimento:** o fluxo completo de atendimento/sessões clínicas não foi entregue por branch/PR nesta release; fica para a próxima versão. Os registros de sessões ABA existentes não substituem esse fluxo.
+
+## 10. Worker — rotas integradas
+
+- `GET /api/status`, `GET /api/plans` (catálogo legado), `POST /api/language/chat`.
+- Billing: `GET /api/billing/status`, `/plans`, `/access`, `/limits/check`, `/registration`, `/trial`, `/subscription`, `/payments`; operações autenticadas `POST /registration`, `/trial`, `/checkout`, `/renew`, `/change-plan`, `/cancel`, `/proposals`, `/proposals/:id/accept`.
+- Administração financeira: `GET /api/billing/admin/overview`, `/settings`, `/proposals`; `PUT /api/billing/admin/plans`, `/settings`; `POST /api/billing/admin/users/:uid/status`, `/proposals`.
+- `POST /api/mercadopago/webhook`: continua desabilitado até configurar e homologar o endpoint no painel e autorizar a ativação.
+- Com `BILLING_ENABLED` ausente/`false`, portal, trial, checkout, webhook e operações D1 não executam consultas nem chamadas ao provedor; endpoints retornam estado ou indisponibilidade controlada. `BILLING_ENFORCEMENT` também fica ausente/`false`; o acesso legado aprovado não consulta tabelas D1.
+
+## 11. Ambientes, publicação e atualização contínua
+
+| Ambiente | Aplicação | Dados | Uso seguro |
+|---|---|---|---|
+| Desenvolvimento | Vite/Worker local | Firebase e D1 locais ou mocks | dados fictícios; não apontar Wrangler para D1 de produção em testes de escrita |
+| Homologação/Preview | Workers/preview | atualmente compartilha Firebase e D1 de produção | somente leitura até separar projeto Firebase e D1; testes de cobrança só com sandbox isolado |
+| Produção | `main` → Worker `saluve` | Firebase/Firestore e D1 reais | deploy somente após revisão e aprovação do André |
+
+Fluxo rastreável: branch → PR com `npm test`, `npm run lint`, `npm run build`, auditoria de dependências e validação de regras → revisão/aprovação → merge na `main` → workflow de publicação Cloudflare → verificação do bundle por commit. Os workflows existentes de deploy Cloudflare, Android e backup são mantidos. O deploy é automatizado na `main`; não foi executado por esta PR.
+
+Rollback de código: reverter o merge/commit ou republicar a versão anterior do Worker pelo histórico de deployments, sem alterar bancos. Se uma migração for autorizada no futuro, interromper billing primeiro e restaurar apenas conforme o procedimento de backup verificado; não reverter banco com `DROP`, limpeza ou sobrescrita.
+
+## 12. Android e PWA/web
+
+- Android: workflow `.github/workflows/android.yml` instala dependências, compila a web, sincroniza Capacitor, gera APK `debug` e publica artefato do workflow. Validar instalação, login, navegação e módulos em aparelho/emulador. Nenhuma publicação em loja é declarada.
+- Web/PWA: a aplicação é servida como SPA com assets fingerprintados e HTML revalidado; não há service worker nem cache offline registrado neste repositório. O cliente consulta `version.json` e mostra discretamente “Nova versão disponível”; só recarrega se a pessoa escolher “Atualizar”. Não força reload nem descarta a sessão em segundo plano. Enquanto isso, evitar atualizar com formulários/anotações não salvos.
+- A publicação da web não equivale a publicação de um app na Play Store/App Store.

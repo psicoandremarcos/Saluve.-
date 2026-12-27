@@ -22,6 +22,8 @@ import {
   Users,
 } from 'lucide-react';
 import { savePatient, deleteRecord } from '../lib/firestoreService';
+import { useAuth } from '../context/AuthContext';
+import { billingRequest } from '../lib/billingClient';
 import { calculateAgeYears } from '../lib/anamnesisSchema';
 import { downloadJsonBackup } from '../lib/backupExport';
 import { ModuleHeader } from './ModuleHeader';
@@ -120,6 +122,7 @@ export function PatientsView({
   onNavigateModule,
   onRefresh,
 }: PatientsViewProps) {
+  const { isAdmin } = useAuth();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | Patient['status']>('all');
   const [showForm, setShowForm] = useState(false);
@@ -202,13 +205,24 @@ export function PatientsView({
     setSaving(true);
     setError(null);
     try {
+      if (!editing && !isAdmin) {
+        const limit = await billingRequest<{
+          supported: boolean;
+          allowed: boolean;
+          count?: number;
+          maximum?: number;
+        }>('/api/billing/limits/check?metric=patients');
+        if (limit.supported && !limit.allowed) {
+          throw new Error(`O limite do plano foi atingido (${limit.count}/${limit.maximum} pacientes).`);
+        }
+      }
       const savedId = await savePatient(ownerUid, form, editing?.id);
       await onRefresh();
       setShowForm(false);
       setEditing(null);
       if (!editing) onSelectPatient(savedId);
-    } catch {
-      setError('Não foi possível salvar o paciente. Verifique sua conexão e permissões.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível salvar o paciente. Verifique sua conexão e permissões.');
     } finally {
       setSaving(false);
     }

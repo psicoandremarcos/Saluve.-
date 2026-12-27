@@ -3,6 +3,10 @@
   "name": "saluve",
   "main": "./src/index.ts",
   "compatibility_date": "2026-12-21",
+  "vars": {
+    "BILLING_ENABLED": "false",
+    "BILLING_ENFORCEMENT": "false"
+  },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

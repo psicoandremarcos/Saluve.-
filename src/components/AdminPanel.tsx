@@ -19,6 +19,7 @@ import {
 } from '../lib/firestoreService';
 import { isMainAdminEmail } from '../lib/firebase';
 import { ModuleHeader } from './ModuleHeader';
+import { BillingAdminPanel } from './BillingPortal';
 import type { AuditLog, Patient, UserProfile } from '../types/saluve';
 
 function formatTs(ts?: { toDate: () => Date } | null): string {
@@ -55,7 +56,7 @@ export function AdminPanel({
   const { firebaseUser, isAdmin } = useAuth();
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [logs, setLogs] = useState<AuditLog[]>([]);
-  const [tab, setTab] = useState<'users' | 'global' | 'audit'>('users');
+  const [tab, setTab] = useState<'users' | 'global' | 'audit' | 'billing'>('users');
   const [filter, setFilter] = useState<'all' | UserProfile['status']>('all');
   const [loading, setLoading] = useState(true);
   const [busyUid, setBusyUid] = useState<string | null>(null);
@@ -239,6 +240,17 @@ export function AdminPanel({
             <History className="w-3.5 h-3.5" />
             Auditoria ({logs.length})
           </button>
+          <button
+            onClick={() => setTab('billing')}
+            className={`min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl transition-all whitespace-nowrap ${
+              tab === 'billing'
+                ? 'bg-white text-[#123F46] shadow-xs'
+                : 'text-[#385558] hover:text-[#123F46]'
+            }`}
+          >
+            <History className="w-3.5 h-3.5" />
+            Planos e pagamentos
+          </button>
         </div>
 
         {tab === 'users' && (
@@ -260,7 +272,9 @@ export function AdminPanel({
         )}
       </div>
 
-      {loading ? (
+      {tab === 'billing' ? (
+        <BillingAdminPanel />
+      ) : loading ? (
         <div className="bg-white border border-[#CFE0DC] rounded-2xl p-8 text-sm text-[#385558] shadow-xs">
           Carregando registros administrativos…
         </div>

@@ -12,6 +12,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { BillingPortal } from './BillingPortal';
 import { PET_SPECIES_LIST } from '../lib/missionsCatalog';
 import saluveLoginWorld from '../assets/images/saluve_login_world_1798155286463.jpg';
 import { SaluveLogo } from './SaluveLogo';
@@ -31,6 +32,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const [requestSpecialty, setRequestSpecialty] = useState('');
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [showPublicPlans, setShowPublicPlans] = useState(false);
 
   if (!authReady) {
     return (
@@ -207,10 +209,45 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
                 <span>Entrar com conta Google</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
+              <button
+                type="button"
+                onClick={signInWithGoogle}
+                className="min-h-[46px] w-full rounded-xl border-2 border-[#21B8A8] bg-white px-5 py-3 text-sm font-bold text-[#155B52] cursor-pointer"
+              >
+                Criar minha conta com Google
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowPublicPlans((visible) => !visible)}
+                className="min-h-[42px] w-full rounded-xl px-4 py-2 text-sm font-bold text-[#155B52] underline cursor-pointer"
+              >
+                Conhecer os planos
+              </button>
+              {showPublicPlans && (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {[
+                    ['Individual', 'R$ 297,00 / 3 meses', '1 profissional · 50 pacientes'],
+                    ['Profissional', 'R$ 597,00 / 3 meses', '5 profissionais · 10 usuários · 150 pacientes'],
+                    ['Clínica', 'R$ 997,00 / 3 meses ou R$ 1.697,00 / 6 meses', 'Até 15 profissionais · 25 usuários · 500 pacientes'],
+                    ['Municipal', 'Proposta comercial', 'Condições negociadas, sem preço padrão'],
+                  ].map(([name, price, terms]) => (
+                    <div key={name} className="rounded-xl border border-[#CFE0DC] bg-white p-3 text-left">
+                      <p className="text-sm font-bold text-[#123F46]">{name}</p>
+                      <p className="mt-1 text-xs font-bold text-[#155B52]">{price}</p>
+                      <p className="mt-1 text-[11px] text-[#587174]">{terms}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
               <p className="text-[11px] text-[#5A7679] text-center leading-relaxed">
                 Autenticação segura via Google Firebase. Ao entrar, sua solicitação é validada
                 conforme as permissões da clínica.
               </p>
+              <div className="flex flex-wrap justify-center gap-4 text-[11px] text-[#5A7679]">
+                <a href="mailto:suporte@saluve.ai.studio" className="underline">Suporte</a>
+                <a href="/privacidade.html" className="underline">Privacidade</a>
+                <a href="/termos.html" className="underline">Termos</a>
+              </div>
             </div>
           </div>
         </div>
@@ -278,8 +315,8 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     };
 
     return (
-      <div className="min-h-screen saluve-bg flex items-center justify-center p-4 sm:p-8">
-        <div className="max-w-lg w-full bg-white border-2 border-[#CFE0DC] rounded-3xl p-7 sm:p-10 shadow-xl">
+      <div className="min-h-screen saluve-bg p-4 sm:p-8">
+        <div className="max-w-lg mx-auto bg-white border-2 border-[#CFE0DC] rounded-3xl p-7 sm:p-10 shadow-xl">
           <div className="flex items-center justify-between mb-6">
             <SaluveLogo size="md" />
             <button
@@ -351,6 +388,9 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
               )}
             </form>
           )}
+        </div>
+        <div className="mx-auto mt-5 max-w-5xl">
+          <BillingPortal compact />
         </div>
       </div>
     );

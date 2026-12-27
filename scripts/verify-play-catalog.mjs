@@ -1,13 +1,27 @@
-// Verificação executável: compila os módulos puros com esbuild (dep. do Vite)
-// e valida contagem, categorias, mecânicas, conteúdo jogável e missões contínuas.
+// Smoke test of activity catalog, tutor evaluation, missions, and mascots.
 import { build } from 'esbuild';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const dir = mkdtempSync(join(tmpdir(), 'saluve-play-'));
-await build({ entryPoints: ['src/lib/activitiesCatalog.ts', 'src/lib/continuousMissions.ts'], bundle: true, format: 'esm', outdir: dir, logLevel: 'silent' });
+await build({
+  entryPoints: [
+    'src/lib/activitiesCatalog.ts',
+    'src/lib/continuousMissions.ts',
+    'src/lib/languageLesson.ts',
+    'src/lib/missionsCatalog.ts',
+    'src/lib/petWorldEngine.ts',
+  ],
+  bundle: true,
+  format: 'esm',
+  outdir: dir,
+  logLevel: 'silent',
+});
 const catalog = await import(join(dir, 'activitiesCatalog.js'));
 const missions = await import(join(dir, 'continuousMissions.js'));
+const tutor = await import(join(dir, 'languageLesson.js'));
+const mascots = await import(join(dir, 'missionsCatalog.js'));
+const petWorld = await import(join(dir, 'petWorldEngine.js'));
 const templates = catalog.ACTIVITY_SEED_TEMPLATES;
 const byCat = {}; const byMech = {}; const ids = new Set(); const titles = new Set();
 for (const t of templates) {
@@ -30,8 +44,9 @@ console.log('total modelos (seed):', templates.length);
 console.log('por categoria:', byCat);
 console.log('por mecânica:', byMech);
 console.log('títulos únicos:', titles.size);
-if (templates.length <= 230) throw new Error('catálogo <= 230');
-if (Object.keys(byCat).length !== 7 || Object.values(byCat).some((n) => n < 30)) throw new Error('categorias desabastecidas');
+if (templates.length !== 273) throw new Error(`esperadas 273 atividades, recebidas ${templates.length}`);
+if (Object.keys(byCat).length !== 7 || Object.values(byCat).some((n) => n !== 39)) throw new Error('esperadas 39 atividades por categoria');
+if (titles.size !== 273) throw new Error('títulos duplicados no catálogo');
 if (Object.keys(byMech).length < 8) throw new Error('mecânicas insuficientes');
 // Missões contínuas: sem duplicar ativa, sem repetir última, repõe lote, novo ciclo
 const acts = templates.map((t, i) => ({ id: 'a' + i, title: t.title, category: t.category, difficulty: t.difficulty, ageRange: t.ageRange, active: true }));
@@ -46,4 +61,11 @@ assignments = acts.map((a) => ({ activityId: a.id, status: 'completed' }));
 const cycle2 = missions.selectContinuousMissions({ activities: acts, assignments, results: [{ activityId: 'a0', score: 90, attempts: 3 }] });
 console.log('novo ciclo após esgotar catálogo:', cycle2.length);
 if (cycle2.length !== 6) throw new Error('não gerou novo ciclo');
+const tutorResult = tutor.evaluateAttempt('Hello there', 'Hello there');
+if (tutorResult.verdict !== 'correct' || !tutorResult.methodNotePt.includes('transcrição')) {
+  throw new Error('tutor não valida a tentativa com a observação de avaliação textual');
+}
+if (mascots.PET_SPECIES_LIST.length !== 6 || Object.keys(petWorld.SPECIES_PROFILES).length !== 6) {
+  throw new Error('catálogo precisa preservar os seis mascotes');
+}
 console.log('VERIFY_PLAY_OK');

@@ -1,15 +1,14 @@
 
 import type {
-  D1Database,
   Fetcher,
   Request as CfRequest,
   Response as CfResponse,
 } from '@cloudflare/workers-types';
+import { handleBillingApi, type BillingApiEnv } from './billing-api';
 
-export interface Env {
+export interface Env extends BillingApiEnv {
   ASSETS: Fetcher;
-  DB: D1Database;
-  MERCADOPAGO_ACCESS_TOKEN: string;
+  MERCADOPAGO_MODE?: 'sandbox' | 'production';
   FIREBASE_API_KEY?: string;
   GEMINI_API_KEY?: string;
 }
@@ -17,6 +16,16 @@ export interface Env {
 export default {
   async fetch(request: CfRequest, env: Env): Promise<Response | CfResponse> {
     const url = new URL(request.url);
+
+    const billingRequest = new Request(request.url, {
+      method: request.method,
+      headers: request.headers,
+      ...(request.method === 'GET' || request.method === 'HEAD'
+        ? {}
+        : { body: await request.arrayBuffer() }),
+    });
+    const billingResponse = await handleBillingApi(billingRequest, env);
+    if (billingResponse) return billingResponse;
 
     // Keep Firebase's OAuth helper endpoints on the Saluve origin.
     // This avoids cross-site storage restrictions during Google sign-in.
@@ -60,13 +69,23 @@ export default {
         });
       } catch {
         return Response.json(
-          { success: false, error: "Erro ao consultar planos." },
-          { status: 500 }
+          { success: false, error: "Catálogo de planos temporariamente indisponível." },
+          { status: 503 }
         );
       }
     }
 
     const assetResponse = await env.ASSETS.fetch(request);
+
+    if (url.pathname === '/version.json' && assetResponse.ok) {
+      const headers = new Headers(assetResponse.headers);
+      headers.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+      return new Response(assetResponse.body as unknown as BodyInit, {
+        status: assetResponse.status,
+        statusText: assetResponse.statusText,
+        headers,
+      });
+    }
 
     // The SPA entry point must always be revalidated so visitors receive
     // the latest application shell after a deployment. Vite's fingerprinted
