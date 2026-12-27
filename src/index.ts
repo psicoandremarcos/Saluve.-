@@ -5,11 +5,15 @@ import type {
   Request as CfRequest,
   Response as CfResponse,
 } from '@cloudflare/workers-types';
+import { handleBillingRequest } from './billing';
 
 export interface Env {
   ASSETS: Fetcher;
   DB: D1Database;
-  MERCADOPAGO_ACCESS_TOKEN: string;
+  MERCADOPAGO_ACCESS_TOKEN?: string;
+  MERCADOPAGO_WEBHOOK_SECRET?: string;
+  MERCADOPAGO_MODE?: string;
+  BILLING_ENABLED?: string;
   FIREBASE_API_KEY?: string;
   GEMINI_API_KEY?: string;
 }
@@ -17,6 +21,16 @@ export interface Env {
 export default {
   async fetch(request: CfRequest, env: Env): Promise<Response | CfResponse> {
     const url = new URL(request.url);
+
+    const billingRequest = new Request(request.url, {
+      method: request.method,
+      headers: request.headers,
+      ...(request.method === 'GET' || request.method === 'HEAD'
+        ? {}
+        : { body: await request.arrayBuffer() }),
+    });
+    const billingResponse = await handleBillingRequest(billingRequest, env);
+    if (billingResponse) return billingResponse;
 
     // Keep Firebase's OAuth helper endpoints on the Saluve origin.
     // This avoids cross-site storage restrictions during Google sign-in.
