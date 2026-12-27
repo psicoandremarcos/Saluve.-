@@ -27,14 +27,5 @@
         "database_id": "0ca9fa53-b2f8-4fcb-81dc-c46b1a4f9868"
       }
     ]
-  },
-  "r2_buckets": [
-    {
-      "binding": "FOX_ASSETS",
-      "bucket_name": "saluve-fox-assets"
-    }
-  ],
-  "vars": {
-    "FOX_ALLOWED_ORIGINS": "https://saluve.andremarcos-am11.workers.dev,https://saluve.ai.studio"
   }
 }
