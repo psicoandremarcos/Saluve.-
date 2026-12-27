@@ -414,9 +414,48 @@ export async function updatePetState(
   patientId: string,
   updates: Partial<Pick<SaluvePet, 'name' | 'species' | 'accessory' | 'decoration' | 'stage' | 'xp' | 'feedsCount' | 'missionsCompleted' | 'inventory' | 'careStats'>>
 ): Promise<void> {
-  const sanitized = { ...updates };
-  if (typeof sanitized.accessory === 'string') {
-    sanitized.accessory = sanitized.accessory.split('|m:')[0].trim().slice(0, 40) || 'none';
+  const sanitized: Record<string, unknown> = {};
+  if (typeof updates.name === 'string') {
+    sanitized.name = updates.name.trim().slice(0, 60) || 'Amigo Saluve';
+  }
+  if (typeof updates.species === 'string') {
+    const validSpecies = new Set(['fox', 'turtle', 'bird', 'capybara', 'hedgehog', 'rabbit']);
+    const rawSp = String(updates.species);
+    sanitized.species = rawSp === 'bunny' ? 'rabbit' : validSpecies.has(rawSp) ? rawSp : 'fox';
+  }
+  if (typeof updates.accessory === 'string') {
+    sanitized.accessory = updates.accessory.split('|m:')[0].trim().slice(0, 40) || 'none';
+  }
+  if (typeof updates.decoration === 'string') {
+    sanitized.decoration = updates.decoration.trim().slice(0, 40) || 'meadow';
+  }
+  if (typeof updates.stage === 'number' && Number.isFinite(updates.stage)) {
+    sanitized.stage = Math.max(1, Math.min(5, Math.round(updates.stage)));
+  }
+  if (typeof updates.xp === 'number' && Number.isFinite(updates.xp)) {
+    sanitized.xp = Math.max(0, Math.min(1000000, Math.round(updates.xp)));
+  }
+  if (typeof updates.feedsCount === 'number' && Number.isFinite(updates.feedsCount)) {
+    sanitized.feedsCount = Math.max(0, Math.min(100000, Math.round(updates.feedsCount)));
+  }
+  if (typeof updates.missionsCompleted === 'number' && Number.isFinite(updates.missionsCompleted)) {
+    sanitized.missionsCompleted = Math.max(0, Math.min(100000, Math.round(updates.missionsCompleted)));
+  }
+  if (updates.inventory !== undefined) {
+    sanitized.inventory = sanitizeInventoryMap(updates.inventory);
+  }
+  if (updates.careStats && typeof updates.careStats === 'object') {
+    const cs = updates.careStats;
+    const clamp100 = (n: unknown) => {
+      const v = Number(n);
+      return Number.isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : 75;
+    };
+    sanitized.careStats = {
+      feeding: clamp100(cs.feeding),
+      hygiene: clamp100(cs.hygiene),
+      rest: clamp100(cs.rest),
+      fun: clamp100(cs.fun),
+    };
   }
   try {
     await updateDoc(doc(db, 'pets', patientId), { ...sanitized, updatedAt: serverTimestamp() });
@@ -651,6 +690,22 @@ export async function syncPetWorldDoc(
   const shouldCreate = opts?.hasRemoteDoc === false && Boolean(opts?.createBase);
   const op: 'create' | 'update' = shouldCreate ? 'create' : 'update';
   const cleanFields = sanitizeUpdatePayload(payload as unknown as Record<string, unknown>);
+  // Garantir alinhamento estrito com isValidPetCore / isValidPetExt
+  cleanFields.worldVersion = 2;
+  if (typeof cleanFields.roomTheme === 'string') {
+    cleanFields.roomTheme = cleanFields.roomTheme.trim().slice(0, 40) || 'default';
+  }
+  if (typeof cleanFields.soundVolume === 'number') {
+    cleanFields.soundVolume = Number.isFinite(cleanFields.soundVolume)
+      ? Math.max(0, Math.min(1, Math.round(cleanFields.soundVolume * 100) / 100))
+      : 0.6;
+  }
+  if (cleanFields.condition !== undefined && cleanFields.condition !== null) {
+    const validCond = new Set(['cold', 'sneeze', 'tired', 'tummy']);
+    if (!validCond.has(String(cleanFields.condition))) {
+      cleanFields.condition = null;
+    }
+  }
 
   // Compatibilidade / autocura de documentos legados em pets/{patientId}
   const existing = opts?.existingDoc || null;
@@ -686,7 +741,7 @@ export async function syncPetWorldDoc(
     const invEntries = existing.inventory && typeof existing.inventory === 'object'
       ? Object.entries(existing.inventory as Record<string, unknown>)
       : null;
-    if (!invEntries || invEntries.length > 12 || invEntries.some(([, v]) => typeof v !== 'number' || !Number.isFinite(v) || v < 0)) {
+    if (!invEntries || invEntries.length > 12 || invEntries.some(([, v]) => typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 100000)) {
       cleanFields.inventory = sanitizeInventoryMap(existing.inventory);
     }
   }
