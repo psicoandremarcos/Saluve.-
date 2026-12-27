@@ -4,6 +4,45 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // Default-deny global safety net
+    // Sessao de atendimento: isolamento por profissional/proprietario.
+    match /atendimento_sessoes/{sessionId} {
+      function isSessionOwner() { return isApproved() && resource.data.ownerId == request.auth.uid && resource.data.professionalId == request.auth.uid; }
+      function validSession(data) {
+        return data.keys().hasOnly(['ownerId','professionalId','professionalName','patientId','patientName','status','startedAt','endedAt','lastSeenAt','createdAt','updatedAt'])
+          && data.ownerId == request.auth.uid && data.professionalId == request.auth.uid
+          && ownsPatient(data.patientId)
+          && data.patientName is string && data.patientName.size() <= 200
+          && data.professionalName is string && data.professionalName.size() <= 200
+          && data.status in ['em_atendimento','concluido']
+          && data.startedAt is string && data.lastSeenAt is string
+          && (data.endedAt == null || data.endedAt is string);
+      }
+      allow get, list: if isSessionOwner();
+      allow create: if isApproved() && validSession(request.resource.data) && request.resource.data.status == 'em_atendimento' && request.resource.data.endedAt == null;
+      // Vinculo paciente/profissional/inicio imutavel; conclusao e irreversivel; sem apagar.
+      allow update: if isSessionOwner() && validSession(request.resource.data)
+        && request.resource.data.patientId == resource.data.patientId
+        && request.resource.data.startedAt == resource.data.startedAt
+        && resource.data.status == 'em_atendimento';
+      allow delete: if false;
+      match /anotacoes/{noteId} {
+        function parentSession() { return get(/databases/$(database)/documents/atendimento_sessoes/$(sessionId)).data; }
+        function validNote(data) {
+          return data.keys().hasOnly(['ownerId','professionalId','professionalName','patientId','sessionId','text','status','createdAt','updatedAt'])
+            && data.ownerId == request.auth.uid && data.professionalId == request.auth.uid
+            && data.sessionId == sessionId && data.patientId == parentSession().patientId
+            && parentSession().ownerId == request.auth.uid
+            && data.text is string && data.text.size() >= 1 && data.text.size() <= 20000
+            && data.status == 'registrada' && data.createdAt is string && data.updatedAt is string;
+        }
+        allow get, list: if isApproved() && resource.data.ownerId == request.auth.uid;
+        allow create: if isApproved() && validNote(request.resource.data) && parentSession().status == 'em_atendimento';
+        // Autosave da mesma anotacao sem trocar paciente/sessao/autor/criacao; sem apagar.
+        allow update: if isApproved() && resource.data.ownerId == request.auth.uid && validNote(request.resource.data)
+          && request.resource.data.createdAt == resource.data.createdAt && parentSession().status == 'em_atendimento';
+        allow delete: if false;
+      }
+    }
     match /{document=**} {
       allow read, write: if false;
     }
