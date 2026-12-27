@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChefHat, Gamepad2, Heart, Palette, Shirt, Star, Trees, Utensils, Wind } from 'lucide-react';
 import { AnimatedMascot, SPECIES_ACTIONS, type MascotMood } from '../AnimatedMascot';
+import { PetCommandPanel, type PetCommand } from './PetCommandPanel';
 import { FOOD_CATALOG, PET_ACCESSORIES, PET_DECORATIONS, PET_SPECIES_LIST } from '../../lib/missionsCatalog';
+import { foxAudio } from '../../lib/foxAudio';
 import type { FoodKey, PetSpecies, SaluvePet } from '../../types/saluve';
 
 type WorldRoom = 'closet' | 'actions' | 'emotions' | 'play' | 'kitchen' | 'forest';
@@ -79,6 +81,7 @@ export function UniversalPetWorld({ pet, species, image, accessory, onFeedPet, o
   const [decoration, setDecoration] = useState(pet.decoration || 'meadow');
   const [selectedAccessory, setSelectedAccessory] = useState(accessory);
   const [toyCount, setToyCount] = useState(0);
+  const [sceneAction, setSceneAction] = useState<PetCommand | null>(null);
   const actions = useMemo(() => SPECIES_ACTIONS[species], [species]);
 
   useEffect(() => {
@@ -142,12 +145,46 @@ export function UniversalPetWorld({ pet, species, image, accessory, onFeedPet, o
     setSpeech(lines[next]);
   };
 
+  const executeCommand = (command: PetCommand) => {
+    foxAudio.setSpecies(species);
+    if (command === 'fetch-ball') {
+      window.setTimeout(() => foxAudio.play('discover'), 1050);
+      window.setTimeout(() => foxAudio.play('run'), 2050);
+      window.setTimeout(() => foxAudio.play('celebrate'), 3400);
+    } else if (command === 'jump-water') {
+      window.setTimeout(() => foxAudio.play('water'), 850);
+      window.setTimeout(() => foxAudio.play('shake'), 1900);
+    } else if (command === 'jump') foxAudio.play('jump');
+    else if (command === 'dance') foxAudio.play('celebrate');
+    else if (command === 'rest') foxAudio.play('sleep');
+    else foxAudio.play('step');
+    setToyCount((n) => n + 1);
+    if (command === 'fetch-ball') { setRoom('play'); setSceneAction(command); setMood('play'); setSpeech('A bola vai rolar! Estou correndo para buscar e trazer de volta.'); }
+    else if (command === 'jump-water') { setRoom('forest'); setSceneAction(command); setMood('jump'); setSpeech('Salto no lago… splash!'); }
+    else if (command === 'jump') { setSceneAction(command); setMood('jump'); setSpeech('Olha meu salto!'); }
+    else if (command === 'dance') { setSceneAction(command); setMood('celebrate'); setSpeech('Vamos dançar juntos!'); }
+    else if (command === 'rest') { setSceneAction(command); setMood('sleep'); setSpeech('Encontrei um cantinho confortável para descansar.'); }
+    else { setSceneAction(command); setMood('walk'); setSpeech('Estou chegando até você!'); }
+    if (command === 'fetch-ball') {
+      window.setTimeout(() => setSpeech('Encontrei a bola! Estou pegando…'), 1050);
+      window.setTimeout(() => setSpeech('Agora vou trazer a bola de volta!'), 2050);
+      window.setTimeout(() => setSpeech('Prontinho! A bola chegou até você. Vamos outra vez?'), 3400);
+    }
+    if (command === 'jump-water') {
+      window.setTimeout(() => setSpeech('Splash! A água fez ondas ao meu redor!'), 850);
+      window.setTimeout(() => setSpeech('Que mergulho divertido!'), 1900);
+    }
+    window.setTimeout(() => { setSceneAction(null); if (command !== 'rest') setMood('idle'); }, command === 'rest' ? 5000 : command === 'fetch-ball' ? 3900 : 3200);
+  };
+
   const objectAction = (label: string, action: MascotMood, line: string) => {
     setToyCount((n) => n + 1);
     react(action, line || `Interagi com ${label}!`);
   };
 
   return <section className="space-y-4 pb-5">
+    <PetCommandPanel species={species} onCommand={executeCommand} />
+    <style>{'@keyframes saluve-fetch {0%,100%{transform:translateX(0)}28%{transform:translateX(-82px) scale(1.04)}43%{transform:translateX(-82px) scale(.94)}62%{transform:translateX(-42px) scale(1.02)}84%{transform:translateX(0)}} @keyframes saluve-jump-water {0%,100%{transform:translateY(0)}38%{transform:translateY(-105px) scale(1.05)}65%{transform:translateY(-75px)}} @keyframes saluve-ball {0%{transform:translate(0,0) rotate(0);opacity:1}22%{transform:translate(-18px,18px) rotate(100deg)}38%{transform:translate(28px,52px) rotate(220deg) scale(.82)}48%{transform:translate(28px,52px) rotate(260deg) scale(.72)}70%{transform:translate(58px,72px) rotate(520deg) scale(.72)}88%,100%{transform:translate(58px,72px) rotate(720deg) scale(.9);opacity:1}} .saluve-fetch-run{animation:saluve-fetch 3.6s ease-in-out both}.saluve-jump-motion{animation:saluve-jump-water 2.2s ease-in-out both}.saluve-ball-motion{animation:saluve-ball 3.6s ease-in-out both}'}</style>
     <div className="flex flex-wrap gap-2">
       {ROOMS.map(({ id, label, icon: Icon, color }) => <button key={id} type="button" onClick={() => changeRoom(id)} className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-extrabold transition ${room === id ? 'border-[#174D45] bg-[#174D45] text-white shadow-md' : 'border-[#D5E2DB] bg-white text-[#244A43] hover:bg-[#EEF6F0]'}`}><Icon className="h-4 w-4" />{label}</button>)}
     </div>
@@ -160,10 +197,12 @@ export function UniversalPetWorld({ pet, species, image, accessory, onFeedPet, o
       </div>
       <div className="absolute inset-x-0 bottom-0 h-[30%] bg-gradient-to-t from-[#594A39]/35 to-transparent" />
       <div className="absolute inset-x-0 bottom-5 z-10 flex justify-center">
-        <div className="w-44 sm:w-52 drop-shadow-[0_18px_12px_rgba(40,35,25,.28)]">
+        <div className={`w-44 sm:w-52 drop-shadow-[0_18px_12px_rgba(40,35,25,.28)] ${sceneAction === "fetch-ball" || sceneAction === "come-here" ? "saluve-fetch-run" : sceneAction === "jump-water" || sceneAction === "jump" ? "saluve-jump-motion" : ""}`}>
           <AnimatedMascot mascotId={species} image={image} name={pet.name} mood={mood} accessory={selectedAccessory} sizeClass="w-full aspect-square" onTap={() => react('pet', 'Que carinho bom! Obrigado por cuidar de mim.')} />
         </div>
       </div>
+      {sceneAction === "fetch-ball" && <div aria-hidden="true" className="saluve-ball-motion absolute left-[38%] top-[48%] z-20 h-12 w-12 rounded-full border-4 border-white/80 bg-[radial-gradient(circle_at_30%_25%,#fff_0%,#F7D36B_18%,#E99A43_58%,#A95431_100%)] shadow-xl" />}
+      {sceneAction === "jump-water" && <div aria-hidden="true" className="absolute bottom-[22%] left-1/2 z-20 h-20 w-32 -translate-x-1/2 rounded-full border-4 border-white/80 bg-[#70C9E8]/75 shadow-[0_0_30px_rgba(75,180,220,.6)] animate-ping" />}
       <div className="absolute bottom-4 left-4 z-20 max-w-[52%] rounded-2xl border border-white/70 bg-white/90 px-3 py-2 text-xs font-semibold text-[#29483F] shadow-lg">{speech}</div>
       <div className="absolute bottom-4 right-4 z-20 rounded-xl bg-[#173F35]/80 px-3 py-2 text-[10px] font-bold text-white">Interações: {toyCount}</div>
 

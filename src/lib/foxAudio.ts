@@ -1,3 +1,4 @@
+import type { PetSpecies } from '../types/saluve';
 /**
  * Motor leve de áudio sintetizado (Web Audio API) para a Raposa Exploradora.
  * - Zero arquivos externos pesados (funciona offline no Android WebView e navegador).
@@ -45,7 +46,7 @@ class FoxAudioEngine {
   private noiseBuffer: AudioBuffer | null = null;
   private ambientGain: GainNode | null = null;
   private ambientSource: AudioBufferSourceNode | null = null;
-  private species: 'fox' | 'rabbit' = 'fox';
+  private species: PetSpecies = 'fox';
   private settings: AudioSettings = {
     enabled: true,
     ambientEnabled: false,
@@ -53,7 +54,7 @@ class FoxAudioEngine {
     calmMode: false,
   };
 
-  public setSpecies(species: 'fox' | 'rabbit') {
+  public setSpecies(species: PetSpecies) {
     this.species = species;
   }
 
@@ -237,6 +238,10 @@ class FoxAudioEngine {
 
     const soft = this.settings.calmMode ? 0.72 : 1;
     const isRabbit = this.species === 'rabbit';
+    const isBird = this.species === 'bird';
+    const isTurtle = this.species === 'turtle';
+    const isCapybara = this.species === 'capybara';
+    const isHedgehog = this.species === 'hedgehog';
 
     switch (kind) {
       case 'step':
@@ -343,7 +348,21 @@ class FoxAudioEngine {
         this.tone(ctx, 480, 680 * soft, 0.16, vol * 0.1, 'sine', 0.12);
         break;
       case 'chirp':
-        if (isRabbit) {
+        if (isBird) {
+          // Bem-te-vi: assinatura curta, aguda e em duas notas ascendentes.
+          this.tone(ctx, 880, 1320 * soft, 0.12, vol * 0.15, 'sine', 0);
+          this.tone(ctx, 1040, 1560 * soft, 0.14, vol * 0.13, 'triangle', 0.13);
+          this.tone(ctx, 1320, 1760 * soft, 0.1, vol * 0.11, 'sine', 0.29);
+        } else if (isTurtle) {
+          this.tone(ctx, 300, 390 * soft, 0.18, vol * 0.11, 'sine', 0);
+          this.tone(ctx, 360, 430 * soft, 0.2, vol * 0.09, 'triangle', 0.16);
+        } else if (isCapybara) {
+          this.tone(ctx, 420, 510 * soft, 0.16, vol * 0.1, 'sine', 0);
+          this.tone(ctx, 500, 590 * soft, 0.18, vol * 0.08, 'sine', 0.14);
+        } else if (isHedgehog) {
+          this.tone(ctx, 760, 620 * soft, 0.07, vol * 0.1, 'triangle', 0);
+          this.tone(ctx, 920, 1120 * soft, 0.08, vol * 0.09, 'sine', 0.1);
+        } else if (isRabbit) {
           this.tone(ctx, 620, 980 * soft, 0.09, vol * 0.12, 'sine', 0);
           this.tone(ctx, 860 * soft, 1080 * soft, 0.08, vol * 0.09, 'sine', 0.08);
         } else {
