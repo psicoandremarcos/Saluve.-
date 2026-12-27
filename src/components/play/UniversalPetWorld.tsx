@@ -4,6 +4,7 @@ import {
   Award,
   Bath,
   BedDouble,
+  Box,
   CheckCircle2,
   ChefHat,
   Coins,
@@ -19,18 +20,18 @@ import {
   Lamp,
   LampFloor,
   Moon,
-  Palette,
+  Package,
   Play,
   Shirt,
   Smile,
   Sparkles,
-  Star,
   Stethoscope,
   Sun,
   Trees,
   Utensils,
   Volume2,
   VolumeX,
+  Waves,
   Wind,
   X,
   Zap,
@@ -39,20 +40,32 @@ import { AnimatedMascot, type MascotMood } from '../AnimatedMascot';
 import { PetCommandPanel, type PetCommand } from './PetCommandPanel';
 import { FoxMiniGames, type MiniGameId } from './FoxMiniGames';
 import {
-  BallSvg,
+  BasketSvg,
   BlanketSvg,
+  BlockSvg,
   BowlSvg,
+  ButterflySvg,
   CompressSvg,
   DirtOverlaySvg,
+  ForestItemSvg,
+  ForestLakeSvg,
   KitchenFoodSvg,
+  MascotOutfitOverlay,
+  MysteryBoxSvg,
   PillowSvg,
   PotionBottleSvg,
+  RoomWallpaperOverlay,
+  RopeSvg,
+  RugSvg,
   ShovelSvg,
   ShowerHeadSvg,
   SoapFoamSvg,
   SoapSpongeSvg,
+  SofaSvg,
+  SqueakyToySvg,
   StylizedMessSvg,
   ThermometerSvg,
+  ToyBallSvg,
 } from './PetArtAssets';
 import {
   applyElapsedTime,
@@ -60,6 +73,8 @@ import {
   clamp,
   computeWellbeing,
   deriveMoodAndHint,
+  EMOTION_LABELS,
+  FOREST_ITEMS,
   getDirtLabel,
   getDirtStage,
   HEALTH_CONDITIONS,
@@ -69,19 +84,27 @@ import {
   pushHistory,
   savePetWorldState,
   SPECIES_PROFILES,
+  WORLD_TOYS_CATALOG,
+  type ClosetGlassesId,
+  type ClosetHatId,
+  type ClosetNeckId,
+  type ClosetOutfit,
+  type ClosetOutfitId,
+  type ClosetRoomDecorId,
+  type ClosetShoesId,
+  type ClosetWallpaperId,
+  type ForestItemId,
   type HealthConditionId,
   type KitchenItemDef,
   type KitchenStorageZone,
+  type PetEmotionMood,
   type PetPhysicalAction,
   type PetWorldState,
   type WorldRoomId,
+  type WorldToyId,
 } from '../../lib/petWorldEngine';
-import {
-  PET_ACCESSORIES,
-  PET_DECORATIONS,
-  PET_SPECIES_LIST,
-} from '../../lib/missionsCatalog';
-import { foxAudio } from '../../lib/foxAudio';
+import { PET_DECORATIONS, PET_SPECIES_LIST } from '../../lib/missionsCatalog';
+import { foxAudio, speakPtBr } from '../../lib/foxAudio';
 import type { FoodKey, PetSpecies, SaluvePet } from '../../types/saluve';
 
 interface Props {
@@ -91,7 +114,12 @@ interface Props {
   accessory: string;
   onFeedPet: (food: FoodKey) => Promise<void>;
   onCustomize: (accessory: string, decoration: string, nextSpecies?: PetSpecies) => Promise<void>;
-  onSyncCareStats?: (stats: { feeding: number; hygiene: number; rest: number; fun: number }) => Promise<void>;
+  onSyncCareStats?: (stats: {
+    feeding: number;
+    hygiene: number;
+    rest: number;
+    fun: number;
+  }) => Promise<void>;
   onAwardXp?: (xpDelta: number) => Promise<void>;
 }
 
@@ -102,78 +130,198 @@ const ROOMS: { id: WorldRoomId; label: string; icon: typeof Home; color: string;
   { id: 'bedroom', label: 'Quarto', icon: BedDouble, color: '#9670E8', bg: 'from-[#422B80] via-[#6D4CC2] to-[#9670E8]' },
   { id: 'health', label: 'Saúde', icon: FlaskConical, color: '#21B8A8', bg: 'from-[#123F46] via-[#155B52] to-[#21B8A8]' },
   { id: 'closet', label: 'Closet', icon: Shirt, color: '#E07A22', bg: 'from-[#123F46] via-[#2863DA] to-[#9670E8]' },
-  { id: 'forest', label: 'Floresta', icon: Trees, color: '#5E991D', bg: 'from-[#155B52] via-[#409152] to-[#A8D94D]' },
+  { id: 'forest', label: 'Floresta', icon: Trees, color: '#5E991D', bg: 'from-[#155B52] via-[#3A8B50] to-[#A8D94D]' },
   { id: 'gameroom', label: 'Jogos', icon: Gamepad2, color: '#FF6F61', bg: 'from-[#3978F6] via-[#9670E8] to-[#FF6F61]' },
 ];
 
-const LIVING_ACTIONS: { id: PetPhysicalAction; label: string; speech: string }[] = [
-  { id: 'walk', label: 'Andar', speech: 'Caminhando devagarinho pela sala!' },
-  { id: 'run', label: 'Correr', speech: 'Correndo bem alegre!' },
-  { id: 'come', label: 'Vir aqui', speech: 'Estou chegando pertinho de você!' },
-  { id: 'jump', label: 'Pular', speech: 'Olha só meu pulão!' },
-  { id: 'sit', label: 'Sentar', speech: 'Sentadinho prestando atenção.' },
-  { id: 'lie', label: 'Deitar', speech: 'Que conforto deitar um pouquinho.' },
-  { id: 'stand', label: 'Levantar', speech: 'De pé e pronto para explorar!' },
-  { id: 'stretch', label: 'Espreguiçar', speech: 'Aaaaah… que espreguiçada boa!' },
-  { id: 'dance', label: 'Dançar', speech: 'Vamos dançar no ritmo da ilha!' },
-  { id: 'sniff', label: 'Farejar', speech: 'Snif snif… que cheirinho interessante!' },
-  { id: 'observe', label: 'Observar', speech: 'Estou observando tudo ao redor!' },
-  { id: 'fetch', label: 'Pegar bola', speech: 'Vou buscar a bolinha e trazer de volta!' },
+const CLOSET_TABS: {
+  id: keyof ClosetOutfit;
+  label: string;
+  options: { id: string; label: string; color: string }[];
+}[] = [
+  {
+    id: 'hat',
+    label: 'Chapéu',
+    options: [
+      { id: 'none', label: 'Tirar', color: '#DCE8E6' },
+      { id: 'explorer', label: 'Explorador', color: '#FF9848' },
+      { id: 'crown', label: 'Coroa', color: '#FFD34E' },
+      { id: 'cap', label: 'Boné', color: '#3978F6' },
+      { id: 'flower_crown', label: 'Flores', color: '#FF6F61' },
+      { id: 'wizard', label: 'Mágico', color: '#9670E8' },
+    ],
+  },
+  {
+    id: 'glasses',
+    label: 'Óculos',
+    options: [
+      { id: 'none', label: 'Tirar', color: '#DCE8E6' },
+      { id: 'round', label: 'Redondo', color: '#55C5E8' },
+      { id: 'sun', label: 'Sol', color: '#123F46' },
+      { id: 'star', label: 'Estrela', color: '#FFD34E' },
+    ],
+  },
+  {
+    id: 'neck',
+    label: 'Pescoço',
+    options: [
+      { id: 'none', label: 'Tirar', color: '#DCE8E6' },
+      { id: 'scarf_leaf', label: 'Cachecol verde', color: '#21B8A8' },
+      { id: 'scarf_coral', label: 'Cachecol coral', color: '#FF6F61' },
+      { id: 'bow_blue', label: 'Gravata azul', color: '#3978F6' },
+      { id: 'medal', label: 'Medalha', color: '#FFD34E' },
+    ],
+  },
+  {
+    id: 'outfit',
+    label: 'Roupa',
+    options: [
+      { id: 'none', label: 'Tirar', color: '#DCE8E6' },
+      { id: 'cape_forest', label: 'Capa floresta', color: '#155B52' },
+      { id: 'vest_cozy', label: 'Colete alegre', color: '#FF9848' },
+      { id: 'poncho_sky', label: 'Poncho céu', color: '#3978F6' },
+      { id: 'tutu_stars', label: 'Estrelas', color: '#9670E8' },
+    ],
+  },
+  {
+    id: 'shoes',
+    label: 'Calçado',
+    options: [
+      { id: 'none', label: 'Tirar', color: '#DCE8E6' },
+      { id: 'boots_teal', label: 'Botinhas', color: '#21B8A8' },
+      { id: 'sneakers_coral', label: 'Tênis coral', color: '#FF6F61' },
+    ],
+  },
+  {
+    id: 'wallpaper',
+    label: 'Parede',
+    options: [
+      { id: 'default', label: 'Padrão', color: '#DCE8E6' },
+      { id: 'stars', label: 'Estrelinhas', color: '#FFD34E' },
+      { id: 'leaves', label: 'Folhagens', color: '#A8D94D' },
+      { id: 'rainbow', label: 'Arco-íris', color: '#FF6F61' },
+      { id: 'waves', label: 'Ondinhas', color: '#55C5E8' },
+    ],
+  },
+  {
+    id: 'roomDecor',
+    label: 'Decoração',
+    options: [
+      { id: 'none', label: 'Nenhuma', color: '#DCE8E6' },
+      { id: 'banners', label: 'Bandeirinhas', color: '#FF6F61' },
+      { id: 'lanterns', label: 'Lanternas', color: '#FFD34E' },
+      { id: 'plants', label: 'Plantinhas', color: '#155B52' },
+    ],
+  },
 ];
 
-type DragTool =
+type DragKind =
   | { type: 'food'; item: KitchenItemDef }
-  | { type: 'soap' }
+  | { type: 'sponge' }
   | { type: 'shower' }
   | { type: 'shovel' }
+  | { type: 'compress' }
+  | { type: 'potion'; potionId: 'tea_stars' | 'sun_elixir' | 'breeze_drops' }
   | { type: 'pillow' }
   | { type: 'blanket' }
-  | { type: 'compress' }
-  | { type: 'potion'; potionId: (typeof HEALTH_POTIONS)[number]['id'] };
+  | { type: 'basket' }
+  | { type: 'ball' }
+  | { type: 'block'; blockId: number }
+  | { type: 'forest_item'; itemId: ForestItemId };
 
-function toMascotMood(action: PetPhysicalAction, isSleeping: boolean, mood: PetWorldState['mood']): MascotMood {
-  if (isSleeping || action === 'sleep') return 'sleep';
+interface ActiveBallState {
+  variant: 'classic' | 'big' | 'mini';
+  bounce: number;
+  size: number;
+  x: number; // % 0..100
+  y: number; // % 0..100 (floor is ~82)
+  vx: number; // % per s
+  vy: number; // % per s
+  phase: 'idle' | 'flying' | 'landed' | 'fetched' | 'returned';
+}
+
+interface ToyBlock {
+  id: number;
+  label: string;
+  color: string;
+  x: number; // %
+  y: number; // % from top
+}
+
+const INITIAL_BLOCKS: ToyBlock[] = [
+  { id: 1, label: 'A', color: '#3978F6', x: 22, y: 78 },
+  { id: 2, label: 'B', color: '#FF6F61', x: 32, y: 78 },
+  { id: 3, label: 'C', color: '#A8D94D', x: 42, y: 78 },
+  { id: 4, label: 'D', color: '#9670E8', x: 52, y: 78 },
+];
+
+const NEED_META: {
+  key: 'hunger' | 'hygiene' | 'health' | 'energy' | 'fun' | 'wellbeing' | 'bladder';
+  label: string;
+  color: string;
+  icon: typeof Utensils;
+  room: WorldRoomId;
+  invert?: boolean;
+}[] = [
+  { key: 'hunger', label: 'Fome', color: '#FF9848', icon: Utensils, room: 'kitchen' },
+  { key: 'hygiene', label: 'Higiene', color: '#3978F6', icon: Droplets, room: 'bathroom' },
+  { key: 'health', label: 'Saúde', color: '#21B8A8', icon: Stethoscope, room: 'health' },
+  { key: 'energy', label: 'Energia', color: '#9670E8', icon: Zap, room: 'bedroom' },
+  { key: 'fun', label: 'Diversão', color: '#FF6F61', icon: Smile, room: 'gameroom' },
+  { key: 'wellbeing', label: 'Bem-estar', color: '#A8D94D', icon: Heart, room: 'living' },
+  { key: 'bladder', label: 'Banheiro', color: '#55C5E8', icon: Activity, room: 'bathroom', invert: true },
+];
+
+function actionToMascotMood(action: PetPhysicalAction, fallback: PetEmotionMood): MascotMood {
   switch (action) {
-    case 'eat':
-    case 'drink':
-      return 'eating';
-    case 'pet':
-      return 'pet';
-    case 'jump':
-    case 'fetch':
-      return 'jump';
-    case 'dance':
-    case 'bath_shake':
-    case 'treat':
-      return 'celebrate';
     case 'walk':
-    case 'run':
     case 'come':
+    case 'fetch':
+    case 'chase':
       return 'walk';
-    case 'sniff':
-    case 'observe':
-      return 'sniff';
+    case 'run':
+      return 'walk';
+    case 'jump':
+    case 'lake_jump':
+    case 'stack_cheer':
+      return 'jump';
     case 'sit':
     case 'lie':
+    case 'sofa_sit':
+    case 'rug_lie':
     case 'stretch':
     case 'yawn':
       return 'rest';
-    case 'refuse':
-      return 'shell_hide';
-    case 'sneeze':
+    case 'sleep':
+      return 'sleep';
+    case 'eat':
+    case 'drink':
+      return 'eating';
+    case 'dance':
+    case 'tug':
+    case 'pet':
+      return 'celebrate';
+    case 'sniff':
+    case 'observe':
+    case 'investigate':
       return 'ear_play';
-    case 'bath_scrub':
-    case 'bath_rinse':
+    case 'bath_shake':
       return 'happy';
+    case 'sneeze':
+    case 'refuse':
+      return 'rest';
     case 'wake':
     case 'stand':
       return 'happy';
     default:
-      if (mood === 'happy' || mood === 'playful') return 'happy';
-      if (mood === 'sleepy') return 'rest';
-      if (mood === 'affectionate') return 'pet';
+      if (fallback === 'sleepy') return 'sleep';
+      if (fallback === 'happy' || fallback === 'excited' || fallback === 'affectionate') return 'happy';
       return 'idle';
   }
+}
+
+function buildCareStatsKey(patientId: string, state: PetWorldState): string {
+  return `${patientId}:${Math.round(state.needs.hunger)}:${Math.round(state.needs.hygiene)}:${Math.round(state.needs.energy)}:${Math.round(state.needs.fun)}`;
 }
 
 export function UniversalPetWorld({
@@ -187,62 +335,106 @@ export function UniversalPetWorld({
   onAwardXp,
 }: Props) {
   const [world, setWorld] = useState<PetWorldState>(() => loadPetWorldState(pet.patientId, pet));
-  const [speech, setSpeech] = useState<string>(() => {
-    const profile = SPECIES_PROFILES[species];
-    return `Oi! Sou ${pet.name}. ${profile.vocalWord} Toque no chão para eu ir até lá!`;
-  });
-  const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [speech, setSpeech] = useState<string>(`Oi! Eu sou ${pet.name}. Vamos cuidar e brincar juntos!`);
+  const [tempEmotion, setTempEmotion] = useState<PetEmotionMood | null>(null);
+  const [kitchenZone, setKitchenZone] = useState<KitchenStorageZone>('fruitbowl');
+  const [activeMiniGame, setActiveMiniGame] = useState<MiniGameId | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [toyDrawerOpen, setToyDrawerOpen] = useState(false);
+  const [activeClosetTab, setActiveClosetTab] = useState<keyof ClosetOutfit>('hat');
+  const [checkupDone, setCheckupDone] = useState(false);
+  const [lakeSplashing, setLakeSplashing] = useState(false);
+  const [lakePhase, setLakePhase] = useState<'none' | 'run' | 'crouch' | 'leap' | 'swim' | 'shake'>('none');
+  const [petPosX, setPetPosX] = useState(50);
+  const [petPosY, setPetPosY] = useState<number | null>(null); // override % top when jumping lake or lying
+  const [petFacing, setPetFacing] = useState<1 | -1>(1);
+  const [bowlFilled, setBowlFilled] = useState(false);
   const [decoration, setDecoration] = useState(pet.decoration || 'meadow');
   const [selectedAccessory, setSelectedAccessory] = useState(accessory);
-  const [petPosX, setPetPosX] = useState(50);
-  const [facingLeft, setFacingLeft] = useState(false);
-  const [openKitchenZone, setOpenKitchenZone] = useState<KitchenStorageZone | null>('fruitbowl');
-  const [activeGame, setActiveGame] = useState<MiniGameId | null>(null);
-  const [showHistory, setShowHistory] = useState(false);
-  const [showAudioBar, setShowAudioBar] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [bathSparkle, setBathSparkle] = useState(false);
-  const [waterSplash, setWaterSplash] = useState(false);
-  const [bowlFilled, setBowlFilled] = useState(false);
+  const [savingSpecies, setSavingSpecies] = useState(false);
+  const [bathHint, setBathHint] = useState<string>('Passe a esponja com sabão sobre o mascote.');
 
-  // Active pointer drag state (touch + mouse!)
-  const [dragTool, setDragTool] = useState<DragTool | null>(null);
+  // Stage 3 Physical Toys state
+  const [activeBall, setActiveBall] = useState<ActiveBallState | null>(null);
+  const [basketActive, setBasketActive] = useState(false);
+  const [basketPos, setBasketPos] = useState({ x: 80, y: 78 });
+  const [basketHasBall, setBasketHasBall] = useState(false);
+  const [portablePillowPos, setPortablePillowPos] = useState<{ x: number; y: number } | null>(null);
+  const [ropeActive, setRopeActive] = useState(false);
+  const [blocksActive, setBlocksActive] = useState(false);
+  const [blocks, setBlocks] = useState<ToyBlock[]>(INITIAL_BLOCKS);
+  const [squeakyActive, setSqueakyActive] = useState(false);
+  const [butterflyActive, setButterflyActive] = useState(false);
+  const [butterflyPos, setButterflyPos] = useState({ x: 68, y: 28 });
+  const [mysteryBoxActive, setMysteryBoxActive] = useState(false);
+  const [mysteryBoxOpened, setMysteryBoxOpened] = useState(false);
+
+  // Pointer drag state (works seamlessly for touch + mouse)
+  const [dragKind, setDragKind] = useState<DragKind | null>(null);
   const [dragPos, setDragPos] = useState<{ x: number; y: number } | null>(null);
+  const dragVelocityRef = useRef<{ lastX: number; lastY: number; lastT: number; vx: number; vy: number }>({
+    lastX: 0,
+    lastY: 0,
+    lastT: 0,
+    vx: 0,
+    vy: 0,
+  });
+
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const petZoneRef = useRef<HTMLDivElement | null>(null);
-  const bedZoneRef = useRef<HTMLDivElement | null>(null);
-  const messZoneRef = useRef<HTMLDivElement | null>(null);
-  const bowlZoneRef = useRef<HTMLDivElement | null>(null);
+  const mascotRef = useRef<HTMLDivElement | null>(null);
   const actionTimerRef = useRef<number | null>(null);
-  const lastScrubTickRef = useRef<number>(0);
+  const speechTimerRef = useRef<number | null>(null);
+  const emotionTimerRef = useRef<number | null>(null);
+  const strokeRef = useRef<{ lastX: number; lastTime: number; accum: number }>({
+    lastX: 0,
+    lastTime: 0,
+    accum: 0,
+  });
+  const scrubRef = useRef<{ lastX: number; lastY: number }>({ lastX: 0, lastY: 0 });
   const syncTimerRef = useRef<number | null>(null);
-  const lastSyncedRef = useRef<string>('');
+  // CRITICAL FIX: Initialize to the loaded baseline key so mounting NEVER triggers an unprompted Firestore write!
+  const lastSyncedRef = useRef<string>(buildCareStatsKey(pet.patientId, world));
   const prevPatientRef = useRef<string>(pet.patientId);
+  const lakeTimersRef = useRef<number[]>([]);
+  const fetchTimersRef = useRef<number[]>([]);
 
-  const profile = SPECIES_PROFILES[species];
-  const dirtStage = getDirtStage(world.needs.hygiene);
-  const needInfo = useMemo(() => deriveMoodAndHint(world, species), [world, species]);
-  const level = Math.max(pet.stage || 1, 1 + Math.floor(((pet.xp || 0) + world.xpBonus) / 100));
+  const profile = SPECIES_PROFILES[species] || SPECIES_PROFILES.fox;
+  const currentRoomDef = ROOMS.find((r) => r.id === world.room) || ROOMS[0];
 
-  // Sync species/audio preferences
+  // Clear timers on unmount
+  useEffect(() => {
+    return () => {
+      if (actionTimerRef.current) window.clearTimeout(actionTimerRef.current);
+      if (speechTimerRef.current) window.clearTimeout(speechTimerRef.current);
+      if (emotionTimerRef.current) window.clearTimeout(emotionTimerRef.current);
+      if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
+      lakeTimersRef.current.forEach((t) => window.clearTimeout(t));
+      fetchTimersRef.current.forEach((t) => window.clearTimeout(t));
+    };
+  }, []);
+
+  // Configure audio engine whenever species / volume / reducedMotion changes
   useEffect(() => {
     foxAudio.setSpecies(species);
-    foxAudio.configure({
-      volume: world.soundVolume,
-      enabled: !world.soundMuted,
-      calmMode: world.reducedMotion,
-    });
+    foxAudio.setVolume(world.soundVolume);
+    foxAudio.setMuted(world.soundMuted);
+    foxAudio.configure({ calmMode: world.reducedMotion });
   }, [species, world.soundVolume, world.soundMuted, world.reducedMotion]);
 
-  // Reload state ONLY when switching patient (NOT when switching species!)
+  // Reload state when patient changes (never when species changes!)
   useEffect(() => {
     if (prevPatientRef.current !== pet.patientId) {
       prevPatientRef.current = pet.patientId;
       const loaded = loadPetWorldState(pet.patientId, pet);
       setWorld(loaded);
+      lastSyncedRef.current = buildCareStatsKey(pet.patientId, loaded);
       setDecoration(pet.decoration || 'meadow');
       setSelectedAccessory(accessory);
       setPetPosX(50);
+      setPetPosY(null);
+      setActiveBall(null);
+      setPortablePillowPos(null);
+      setTempEmotion(null);
       setSpeech(`Oi! Que bom te ver de novo, ${pet.name}!`);
     }
   }, [pet.patientId, pet, accessory]);
@@ -251,33 +443,42 @@ export function UniversalPetWorld({
     setSelectedAccessory(accessory);
   }, [accessory]);
 
-  // Persist locally on meaningful changes
+  // Persist extended state in localStorage (shared across all 6 species)
   useEffect(() => {
     savePetWorldState(pet.patientId, world);
   }, [pet.patientId, world]);
 
-  // Debounced Firestore sync ONLY for rule-allowed careStats (never during drag!)
+  // Debounced Firestore sync ONLY for rule-allowed careStats after real user-driven deltas
   useEffect(() => {
     if (!onSyncCareStats) return;
+    const key = buildCareStatsKey(pet.patientId, world);
+    if (key === lastSyncedRef.current) return;
+    if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
     const payload = {
       feeding: Math.round(world.needs.hunger),
       hygiene: Math.round(world.needs.hygiene),
       rest: Math.round(world.needs.energy),
       fun: Math.round(world.needs.fun),
     };
-    const key = `${pet.patientId}:${payload.feeding}:${payload.hygiene}:${payload.rest}:${payload.fun}`;
-    if (key === lastSyncedRef.current) return;
-    if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
     syncTimerRef.current = window.setTimeout(() => {
       lastSyncedRef.current = key;
-      void onSyncCareStats(payload).catch(() => {});
+      void onSyncCareStats(payload).catch(() => {
+        // Handled cleanly in SaluvePlayView
+      });
     }, 3500);
     return () => {
       if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
     };
-  }, [world.needs.hunger, world.needs.hygiene, world.needs.energy, world.needs.fun, pet.patientId, onSyncCareStats]);
+  }, [
+    world.needs.hunger,
+    world.needs.hygiene,
+    world.needs.energy,
+    world.needs.fun,
+    pet.patientId,
+    onSyncCareStats,
+  ]);
 
-  // Real-time gentle evolution ticker (every 10s)
+  // Gentle real-time evolution ticker (every 10s)
   useEffect(() => {
     const id = window.setInterval(() => {
       setWorld((prev) => {
@@ -291,1234 +492,1808 @@ export function UniversalPetWorld({
     return () => window.clearInterval(id);
   }, []);
 
-  // Occasional gentle need announcement (speech + sound when low)
-  useEffect(() => {
-    if (world.action !== 'idle' || world.isSleeping) return;
-    if (needInfo.hint && world.room === 'living') {
-      setSpeech(needInfo.hint);
-    }
-  }, [needInfo.hint, world.room, world.action, world.isSleeping]);
-
-  // Clean up timers on unmount
-  useEffect(() => {
-    return () => {
-      if (actionTimerRef.current) window.clearTimeout(actionTimerRef.current);
-      if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
-    };
+  const flashEmotion = useCallback((emotion: PetEmotionMood, durationMs = 4200) => {
+    setTempEmotion(emotion);
+    if (emotionTimerRef.current) window.clearTimeout(emotionTimerRef.current);
+    emotionTimerRef.current = window.setTimeout(() => setTempEmotion(null), durationMs);
   }, []);
 
-  const flashNotice = useCallback((msg: string) => {
-    setStatusNotice(msg);
-    window.setTimeout(() => setStatusNotice((cur) => (cur === msg ? null : cur)), 3200);
-  }, []);
+  const say = useCallback(
+    (text: string, durationMs = 4600, allowVoice = false) => {
+      setSpeech(text);
+      if (allowVoice) {
+        speakPtBr(text, species, world.voiceReplyEnabled, world.soundVolume);
+      }
+      if (speechTimerRef.current) window.clearTimeout(speechTimerRef.current);
+      speechTimerRef.current = window.setTimeout(() => setSpeech(''), durationMs);
+    },
+    [species, world.voiceReplyEnabled, world.soundVolume]
+  );
 
-  const scheduleIdle = useCallback((ms: number, nextAction: PetPhysicalAction = 'idle') => {
+  const scheduleIdle = useCallback((delayMs: number) => {
     if (actionTimerRef.current) window.clearTimeout(actionTimerRef.current);
     actionTimerRef.current = window.setTimeout(() => {
-      setWorld((prev) => {
-        if (prev.isSleeping) return prev;
-        return { ...prev, action: nextAction, actionEndsAt: 0 };
-      });
-    }, ms);
+      setWorld((prev) =>
+        prev.isSleeping || prev.action === 'sleep' ? prev : { ...prev, action: 'idle' }
+      );
+    }, delayMs);
   }, []);
 
-  const runPhysicalAction = useCallback(
-    (requested: PetPhysicalAction, customSpeech?: string, durationMs = 2600) => {
-      foxAudio.unlock();
-      foxAudio.setSpecies(species);
+  // Derive mood & low-need hint
+  const derived = useMemo(() => deriveMoodAndHint(world, species), [world, species]);
+  const displayEmotion: PetEmotionMood = tempEmotion || derived.mood;
+  const emotionMeta = EMOTION_LABELS[displayEmotion] || EMOTION_LABELS.calm;
+  const dirtStage = getDirtStage(world.needs.hygiene);
+  const mascotMood = actionToMascotMood(world.action, displayEmotion);
+
+  // Move mascot helper
+  const moveMascotTo = useCallback((targetX: number) => {
+    const clampedX = Math.max(16, Math.min(84, targetX));
+    setPetFacing(clampedX < petPosX ? -1 : 1);
+    setPetPosX(clampedX);
+  }, [petPosX]);
+
+  // Trigger a physical action via the state machine
+  const performAction = useCallback(
+    (
+      requested: PetPhysicalAction,
+      text: string,
+      opts?: {
+        durationMs?: number;
+        moveX?: number;
+        emotion?: PetEmotionMood;
+        sound?: Parameters<typeof foxAudio.play>[0];
+        speak?: boolean;
+        onAllowed?: () => void;
+      }
+    ): boolean => {
       const check = canStartAction(world.action, world.isSleeping, requested);
       if (!check.allowed) {
-        foxAudio.play('refuse');
-        const msg = check.reason || 'Aguarde um pouquinho para fazer isso!';
-        setSpeech(msg);
-        flashNotice(msg);
-        if (check.shouldQueue) {
-          setWorld((prev) => ({ ...prev, queuedAction: requested }));
-        }
+        foxAudio.play('emotion_frustrated');
+        flashEmotion('frustrated', 2800);
+        say(check.reason || 'Espere um pouquinho para fazer isso!', 3600, opts?.speak);
+        setWorld((prev) => ({ ...prev, queuedAction: check.shouldQueue ? requested : null }));
         return false;
       }
-
-      if (check.shouldWake) {
-        setWorld((prev) => ({
-          ...prev,
-          isSleeping: false,
-          blanketOn: false,
-          action: 'wake',
-          shortHistory: pushHistory(prev, `${pet.name} acordou com carinho`),
-        }));
+      if (opts?.moveX !== undefined) {
+        moveMascotTo(opts.moveX);
       }
+      if (opts?.sound) {
+        foxAudio.play(opts.sound);
+      }
+      if (opts?.emotion) {
+        flashEmotion(opts.emotion, (opts.durationMs || 2400) + 1200);
+      }
+      setWorld((prev) => ({
+        ...prev,
+        isSleeping: requested === 'sleep' ? true : check.shouldWake ? false : requested === 'wake' ? false : prev.isSleeping,
+        action: requested,
+        actionStartedAt: Date.now(),
+        actionEndsAt: Date.now() + (opts?.durationMs || 2200),
+      }));
+      say(text, (opts?.durationMs || 2600) + 1500, opts?.speak);
+      if (requested !== 'sleep' && requested !== 'sit' && requested !== 'sofa_sit' && requested !== 'rug_lie' && requested !== 'lie') {
+        scheduleIdle(opts?.durationMs || 2200);
+      }
+      opts?.onAllowed?.();
+      return true;
+    },
+    [world.action, world.isSleeping, moveMascotTo, flashEmotion, say, scheduleIdle]
+  );
 
-      const soundMap: Partial<Record<PetPhysicalAction, Parameters<typeof foxAudio.play>[0]>> = {
-        walk: 'step',
-        run: 'run',
-        come: 'vocal',
-        jump: 'jump',
-        sit: 'click',
-        lie: 'sleep',
-        stand: 'wake',
-        stretch: 'yawn',
-        dance: 'laugh',
-        sniff: 'sniff',
-        observe: 'discover',
-        fetch: 'run',
-        pet: 'pet',
-        wake: 'yawn',
-        yawn: 'yawn',
-        sneeze: 'sneeze',
-        refuse: 'refuse',
-      };
-      const snd = soundMap[requested];
-      if (snd) foxAudio.play(snd);
+  // Switch room cleanly
+  const goToRoom = useCallback(
+    (room: WorldRoomId, announce = true) => {
+      foxAudio.play('click');
+      setWorld((prev) => ({
+        ...prev,
+        room,
+        action: prev.isSleeping ? 'sleep' : 'idle',
+      }));
+      setPetPosY(null);
+      setLakePhase('none');
+      setLakeSplashing(false);
+      if (room !== 'gameroom') setActiveMiniGame(null);
+      if (room === 'bathroom' && world.soapCoverage >= 35) {
+        setBathHint('Agora arraste o chuveirinho para enxaguar toda a espuma!');
+      } else if (room === 'bathroom') {
+        setBathHint('Passe a esponja com sabão sobre o mascote.');
+      }
+      if (announce) {
+        const label = ROOMS.find((r) => r.id === room)?.label || room;
+        say(`Chegamos: ${label}!`, 2600);
+      }
+    },
+    [world.soapCoverage, say]
+  );
 
-      const defaultLines: Partial<Record<PetPhysicalAction, string>> = {
-        walk: 'Caminhando devagarinho!',
-        run: 'Correndo bem rápido!',
-        come: `${profile.vocalWord} Estou chegando!`,
-        jump: 'Boing! Que salto!',
-        sit: 'Sentadinho e atento!',
-        lie: 'Deitando para relaxar.',
-        stand: 'De pé e animado!',
-        stretch: 'Espreguiçando devagarinho!',
-        dance: 'Que dança divertida!',
-        sniff: 'Farejando tudo por aqui!',
-        observe: 'Observando cada detalhe!',
-        fetch: 'Oba! Vou buscar a bola!',
-        pet: profile.petLine,
-        wake: 'Uaaah… bom dia! Que sono bom!',
-      };
+  // Check if pointer is inside mascot hitbox
+  const isOverMascot = useCallback((clientX: number, clientY: number, pad = 28) => {
+    const el = mascotRef.current;
+    if (!el) return false;
+    const rect = el.getBoundingClientRect();
+    return (
+      clientX >= rect.left - pad &&
+      clientX <= rect.right + pad &&
+      clientY >= rect.top - pad &&
+      clientY <= rect.bottom + pad
+    );
+  }, []);
 
-      const funGain = requested === 'dance' || requested === 'fetch' || requested === 'jump' ? 6 : requested === 'pet' ? 5 : 2;
-      const energyCost = requested === 'run' || requested === 'fetch' ? 4 : requested === 'dance' || requested === 'jump' ? 3 : 0;
-
+  // Gentle petting via pointer movement over mascot
+  const handleMascotPointerMove = (e: React.PointerEvent) => {
+    if (dragKind) return;
+    if (!(e.buttons & 1) && e.pointerType === 'mouse') return;
+    const now = Date.now();
+    const s = strokeRef.current;
+    const dx = Math.abs(e.clientX - s.lastX);
+    if (now - s.lastTime < 220) {
+      s.accum += dx;
+    } else {
+      s.accum = dx;
+    }
+    s.lastX = e.clientX;
+    s.lastTime = now;
+    if (s.accum > 70) {
+      s.accum = 0;
+      foxAudio.play('pet');
+      flashEmotion('affectionate', 3400);
       setWorld((prev) => {
         const nextNeeds = {
           ...prev.needs,
-          fun: clamp(prev.needs.fun + funGain),
-          energy: clamp(prev.needs.energy - energyCost, 20, 100),
-          wellbeing: prev.needs.wellbeing,
+          wellbeing: clamp(prev.needs.wellbeing + 4, 10, 100),
+          fun: clamp(prev.needs.fun + 2, 20, 100),
         };
-        nextNeeds.wellbeing = computeWellbeing(nextNeeds);
-        const stayPose = requested === 'sit' || requested === 'lie';
         return {
           ...prev,
-          action: requested,
-          actionStartedAt: Date.now(),
-          actionEndsAt: stayPose ? 0 : Date.now() + durationMs,
+          isSleeping: false,
+          action: 'pet',
           needs: nextNeeds,
-          isSleeping: requested === 'sleep',
-          shortHistory:
-            requested === 'pet' || requested === 'fetch' || requested === 'dance'
-              ? pushHistory(prev, `${pet.name}: ${requested === 'pet' ? 'ganhou carinho' : requested === 'fetch' ? 'brincou de bola' : 'dançou'}`)
-              : prev.shortHistory,
+          shortHistory: pushHistory(prev, `${pet.name} recebeu um carinho especial.`),
         };
       });
-
-      setSpeech(customSpeech || defaultLines[requested] || 'Vamos lá!');
-      if (requested === 'fetch') {
-        window.setTimeout(() => foxAudio.play('discover'), 900);
-        window.setTimeout(() => foxAudio.play('celebrate'), 2100);
-      }
-      if (requested !== 'sit' && requested !== 'lie' && requested !== 'sleep') {
-        scheduleIdle(durationMs);
-      }
-      return true;
-    },
-    [world.action, world.isSleeping, species, profile, pet.name, flashNotice, scheduleIdle]
-  );
-
-  // Switch room gracefully
-  const changeRoom = useCallback(
-    (next: WorldRoomId) => {
-      foxAudio.unlock();
-      foxAudio.play('click');
-      setDragTool(null);
-      setDragPos(null);
-      setActiveGame(null);
-      setWorld((prev) => ({
-        ...prev,
-        room: next,
-        ...(next !== 'bathroom' ? { soapCoverage: prev.soapCoverage, rinseCoverage: prev.rinseCoverage } : {}),
-      }));
-      setPetPosX(50);
-      const roomGreeting: Record<WorldRoomId, string> = {
-        living: `${profile.vocalWord} Toque no chão para eu caminhar até lá!`,
-        kitchen: 'Abra a geladeira, armário ou fruteira e arraste um lanchinho até mim!',
-        bathroom:
-          dirtStage > 0
-            ? 'Arraste o sabonete sobre meu corpo para fazer espuma e depois enxágue com o chuveiro!'
-            : 'Que banheiro cheiroso! Arraste o sabonete se quiser um banho extra.',
-        bedroom: world.isSleeping
-          ? 'Shhh… estou tirando uma soneca quentinha.'
-          : 'Ajeite o travesseiro e o cobertor, ou toque em Dormir!',
-        health: world.condition
-          ? HEALTH_CONDITIONS[world.condition].symptomLine
-          : 'Tudo ótimo por aqui! Você pode fazer um check-up leve se quiser.',
-        closet: 'Escolha acessórios, cenários ou troque de mascote sem perder seu progresso!',
-        forest: 'Toque na árvore, no riacho ou na bola para explorar a floresta!',
-        gameroom: 'Escolha um minijogo para ganhar moedas, XP e diversão!',
-      };
-      setSpeech(roomGreeting[next]);
-    },
-    [profile.vocalWord, dirtStage, world.isSleeping, world.condition]
-  );
-
-  // Tap floor to walk there
-  const handleStageTap = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (dragTool || !stageRef.current) return;
-    if ((e.target as HTMLElement).closest('button, [data-interactive-prop="true"]')) return;
-    if (world.isSleeping) {
-      setSpeech('Shhh… estou dormindo! Toque em mim ou em Acordar.');
-      return;
+      say(profile.petLine, 3000);
+      scheduleIdle(1600);
     }
-    const rect = stageRef.current.getBoundingClientRect();
-    const relX = ((e.clientX - rect.left) / rect.width) * 100;
-    const clampedX = clamp(relX, 18, 82);
-    setFacingLeft(clampedX < petPosX);
-    setPetPosX(clampedX);
-    runPhysicalAction('walk', `${profile.vocalWord} Fui até aqui!`, 1400);
   };
 
-  // Feed / drink logic (used by kitchen drag-and-drop!)
-  const handleConsumeKitchenItem = useCallback(
-    async (item: KitchenItemDef) => {
-      if (busy) return;
-      const check = canStartAction(world.action, world.isSleeping, item.kind === 'drink' ? 'drink' : 'eat');
-      if (!check.allowed) {
-        foxAudio.play('refuse');
-        setSpeech(check.reason || 'Espere um pouquinho!');
-        flashNotice(check.reason || 'Ação incompatível no momento.');
-        return;
-      }
+  // --- STAGE 3: PHYSICS BALL LOOP ---
+  const triggerBallFetchSequence = useCallback(
+    (landingX: number) => {
+      fetchTimersRef.current.forEach((t) => window.clearTimeout(t));
+      fetchTimersRef.current = [];
+      moveMascotTo(landingX);
+      setWorld((prev) => ({ ...prev, action: 'observe' }));
+      say('Olha a bola! Vou pegar!', 2200);
+      foxAudio.play('play');
 
-      // If full, naturally refuse food (water is always welcome if < 99)
-      if (item.kind === 'food' && world.needs.hunger >= 95) {
-        foxAudio.play('refuse');
-        setWorld((prev) => ({
-          ...prev,
-          action: 'refuse',
-          shortHistory: pushHistory(prev, `${pet.name} recusou ${item.shortLabel} (satisfeito)`),
-        }));
-        setSpeech(profile.refuseLine);
-        scheduleIdle(1800);
-        return;
-      }
+      const t1 = window.setTimeout(() => {
+        setWorld((prev) => ({ ...prev, action: 'run' }));
+        foxAudio.play('run');
+      }, 280);
 
-      setBusy(true);
-      try {
-        setBowlFilled(true);
-        setPetPosX(50);
-        foxAudio.play(item.kind === 'drink' ? 'drink' : 'eat');
+      const t2 = window.setTimeout(() => {
+        setActiveBall((b) => (b ? { ...b, phase: 'fetched', x: landingX, y: 72 } : null));
+        setWorld((prev) => ({ ...prev, action: 'fetch' }));
+        foxAudio.play('jump');
+        moveMascotTo(50);
+      }, 1050);
 
-        // If the item is backed by Firestore inventory AND player has stock, consume it there too
-        if (item.firestoreFoodKey && (pet.inventory?.[item.firestoreFoodKey] || 0) > 0) {
-          try {
-            await onFeedPet(item.firestoreFoodKey);
-          } catch {
-            // Do not block the care interaction if network/inventory fails
-          }
-        } else if (onAwardXp) {
-          void onAwardXp(Math.min(item.xpBonus, 12)).catch(() => {});
-        }
-
+      const t3 = window.setTimeout(() => {
+        setActiveBall((b) => (b ? { ...b, phase: 'returned', x: 50, y: 80, vx: 0, vy: 0 } : null));
         setWorld((prev) => {
-          const nextMeals = prev.mealsSinceToilet + 1;
-          const nextBladder = clamp(prev.needs.bladder + item.bladderIncrease, 0, 96);
           const nextNeeds = {
             ...prev.needs,
-            hunger: clamp(prev.needs.hunger + item.hungerBoost),
-            energy: clamp(prev.needs.energy + item.energyBoost),
-            fun: clamp(prev.needs.fun + item.funBoost),
-            health: clamp(prev.needs.health + item.healthBoost),
-            bladder: nextBladder,
-            wellbeing: prev.needs.wellbeing,
+            fun: clamp(prev.needs.fun + 9, 20, 100),
+            wellbeing: clamp(prev.needs.wellbeing + 4, 10, 100),
+            energy: clamp(prev.needs.energy - 2, 20, 100),
           };
-          nextNeeds.wellbeing = computeWellbeing(nextNeeds);
           return {
             ...prev,
+            action: 'idle',
+            coins: prev.coins + 3,
             needs: nextNeeds,
-            action: item.kind === 'drink' ? 'drink' : 'eat',
-            coins: prev.coins + 4,
-            xpBonus: prev.xpBonus + (item.firestoreFoodKey ? 0 : 6),
-            lastMealAt: Date.now(),
-            mealsSinceToilet: nextMeals,
-            poopPresent: prev.poopPresent || nextBladder >= 88,
-            shortHistory: pushHistory(prev, `${item.kind === 'drink' ? 'Bebeu' : 'Comeu'} ${item.shortLabel}`),
+            shortHistory: pushHistory(prev, `${pet.name} buscou e devolveu a bola!`),
           };
         });
+        flashEmotion('excited', 3200);
+        foxAudio.play('emotion_excited');
+        say('Trouxe a bola! Jogue de novo quando quiser!', 3200);
+      }, 1900);
 
-        setSpeech(
-          item.kind === 'drink'
-            ? `Glup glup! ${item.label} bem fresquinha!`
-            : `Nhac nhac! ${item.label} estava uma delícia!`
-        );
-        window.setTimeout(() => {
-          setBowlFilled(false);
-          foxAudio.play('eat_happy');
-        }, 1200);
-        scheduleIdle(2200);
-      } finally {
-        setBusy(false);
-      }
+      fetchTimersRef.current = [t1, t2, t3];
     },
-    [busy, world.action, world.isSleeping, world.needs.hunger, pet.inventory, pet.name, onFeedPet, onAwardXp, profile.refuseLine, flashNotice, scheduleIdle]
+    [moveMascotTo, pet.name, flashEmotion, say]
   );
 
-  // Trigger evacuation discreetly
-  const sendToPotty = () => {
-    const check = canStartAction(world.action, world.isSleeping, 'toilet');
-    if (!check.allowed) {
-      foxAudio.play('refuse');
-      setSpeech(check.reason || 'Aguarde um pouquinho!');
-      return;
-    }
-    setPetPosX(68);
-    foxAudio.play('step');
-    setWorld((prev) => ({ ...prev, action: 'toilet' }));
-    setSpeech('Indo ao tapete do banheiro com calma…');
-    window.setTimeout(() => {
-      foxAudio.play('toilet_done');
-      setWorld((prev) => ({
-        ...prev,
-        action: 'idle',
-        poopPresent: true,
-        poopSpot: { x: 66, y: 74 },
-        needs: {
-          ...prev.needs,
-          bladder: Math.max(20, prev.needs.bladder - 30),
-        },
-        shortHistory: pushHistory(prev, `${pet.name} usou o tapete do banheiro`),
-      }));
-      setSpeech('Prontinho! Agora arraste a pá até o tapete para limpar.');
-    }, 1500);
-  };
-
-  // Scoop stylized mess
-  const completeScoop = () => {
-    foxAudio.play('scoop');
-    window.setTimeout(() => foxAudio.play('clean_sparkle'), 220);
-    setWorld((prev) => {
-      const nextNeeds = {
-        ...prev.needs,
-        bladder: 0,
-        hygiene: clamp(prev.needs.hygiene + 8),
-        wellbeing: prev.needs.wellbeing,
-      };
-      nextNeeds.wellbeing = computeWellbeing(nextNeeds);
-      return {
-        ...prev,
-        poopPresent: false,
-        mealsSinceToilet: 0,
-        coins: prev.coins + 8,
-        needs: nextNeeds,
-        shortHistory: pushHistory(prev, 'Ambiente limpo com a pá (+8 moedas)'),
-      };
-    });
-    setSpeech('Tudo limpinho e cheiroso! Obrigado por cuidar!');
-  };
-
-  // Put to sleep / wake up
-  const startSleep = () => {
-    const check = canStartAction(world.action, world.isSleeping, 'sleep');
-    if (!check.allowed) {
-      foxAudio.play('refuse');
-      setSpeech(check.reason || 'Espere um pouquinho antes de dormir!');
-      flashNotice(check.reason || 'Ação em andamento.');
-      return;
-    }
-    setPetPosX(50);
-    foxAudio.play('sleep');
-    setWorld((prev) => ({
-      ...prev,
-      isSleeping: true,
-      lightOn: false,
-      blanketOn: true,
-      pillowPlaced: true,
-      action: 'sleep',
-      shortHistory: pushHistory(prev, `${pet.name} foi dormir no quarto`),
-    }));
-    setSpeech('Boa noite… respirando devagarinho e recarregando energia.');
-  };
-
-  const wakeUp = () => {
-    foxAudio.play('yawn');
-    window.setTimeout(() => foxAudio.play('wake'), 450);
-    setWorld((prev) => ({
-      ...prev,
-      isSleeping: false,
-      lightOn: true,
-      blanketOn: false,
-      action: 'stretch',
-      shortHistory: pushHistory(prev, `${pet.name} acordou renovado`),
-    }));
-    setSpeech('Uaaah! Que espreguiçada gostosa! Energia recarregada!');
-    scheduleIdle(2200);
-  };
-
-  // Health Lab: mild fictional checkup/condition simulator + compress + potions
-  const triggerMildCondition = () => {
-    const list: HealthConditionId[] = ['cold', 'sneeze', 'tired', 'tummy'];
-    const picked = list[Math.floor(Math.random() * list.length)];
-    foxAudio.play('sneeze');
-    setWorld((prev) => {
-      const nextNeeds = {
-        ...prev.needs,
-        health: Math.min(prev.needs.health, 62),
-        wellbeing: prev.needs.wellbeing,
-      };
-      nextNeeds.wellbeing = computeWellbeing(nextNeeds);
-      return {
-        ...prev,
-        condition: picked,
-        conditionRecovery: 0,
-        action: 'sneeze',
-        needs: nextNeeds,
-        shortHistory: pushHistory(prev, `Check-up: ${HEALTH_CONDITIONS[picked].label}`),
-      };
-    });
-    setSpeech(HEALTH_CONDITIONS[picked].symptomLine);
-    scheduleIdle(1800);
-  };
-
-  const applyCompress = () => {
-    foxAudio.play('compress');
-    setWorld((prev) => {
-      const nextRec = clamp(prev.conditionRecovery + 55);
-      const cured = prev.condition && nextRec >= 100;
-      const nextNeeds = {
-        ...prev.needs,
-        health: clamp(prev.needs.health + 18),
-        energy: clamp(prev.needs.energy + 6),
-        wellbeing: prev.needs.wellbeing,
-      };
-      nextNeeds.wellbeing = computeWellbeing(nextNeeds);
-      return {
-        ...prev,
-        needs: nextNeeds,
-        condition: cured ? null : prev.condition,
-        conditionRecovery: cured ? 0 : nextRec,
-        action: 'treat',
-        coins: prev.coins + 6,
-        shortHistory: pushHistory(prev, cured ? `${pet.name} se recuperou com a compressa!` : 'Compressa gentil aplicada'),
-      };
-    });
-    setSpeech('Huum… essa compressa está tão gostosa e aliviante!');
-    scheduleIdle(2000);
-  };
-
-  const givePotion = (potionId: (typeof HEALTH_POTIONS)[number]['id']) => {
-    const potion = HEALTH_POTIONS.find((p) => p.id === potionId);
-    if (!potion) return;
-    foxAudio.play('potion');
-    setWorld((prev) => {
-      const clearsIt = prev.condition && potion.clears.includes(prev.condition);
-      const nextRec = clearsIt ? 100 : clamp(prev.conditionRecovery + 65);
-      const cured = nextRec >= 100;
-      const nextNeeds = {
-        ...prev.needs,
-        health: clamp(prev.needs.health + potion.healthBoost),
-        energy: clamp(prev.needs.energy + potion.energyBoost),
-        wellbeing: prev.needs.wellbeing,
-      };
-      nextNeeds.wellbeing = computeWellbeing(nextNeeds);
-      return {
-        ...prev,
-        needs: nextNeeds,
-        condition: cured ? null : prev.condition,
-        conditionRecovery: cured ? 0 : nextRec,
-        action: 'treat',
-        coins: prev.coins + 8,
-        xpBonus: prev.xpBonus + 10,
-        shortHistory: pushHistory(prev, `Usou ${potion.label} (${cured ? 'recuperado!' : 'melhorando'})`),
-      };
-    });
-    setSpeech(`Oba! ${potion.label} me deixou muito melhor!`);
-    scheduleIdle(2200);
-  };
-
-  // Global Pointer Move / Up handlers for buttery touch & mouse drag
-  const isPointInRect = (clientX: number, clientY: number, el: HTMLElement | null, pad = 18) => {
-    if (!el) return false;
-    const r = el.getBoundingClientRect();
-    return clientX >= r.left - pad && clientX <= r.right + pad && clientY >= r.top - pad && clientY <= r.bottom + pad;
-  };
-
-  const startDrag = (tool: DragTool, e: React.PointerEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    foxAudio.unlock();
-    setDragTool(tool);
-    setDragPos({ x: e.clientX, y: e.clientY });
-  };
-
+  // Physics animation loop for thrown ball
   useEffect(() => {
-    if (!dragTool) return;
-    const handleMove = (e: PointerEvent) => {
-      setDragPos({ x: e.clientX, y: e.clientY });
-      const now = Date.now();
-      if (now - lastScrubTickRef.current < 85) return;
+    if (!activeBall || activeBall.phase !== 'flying') return;
+    let rafId = 0;
+    let lastTs = performance.now();
+    const step = (ts: number) => {
+      const dt = Math.min(0.04, Math.max(0.004, (ts - lastTs) / 1000));
+      lastTs = ts;
+      let landedAtX: number | null = null;
+      let scoredBasket = false;
 
-      // Direct-manipulation BATH scrubbing (Soap -> Foam, Shower -> Rinse)
-      if (dragTool.type === 'soap' && isPointInRect(e.clientX, e.clientY, petZoneRef.current, 14)) {
-        lastScrubTickRef.current = now;
-        const check = canStartAction(world.action, world.isSleeping, 'bath_scrub');
-        if (!check.allowed) return;
-        foxAudio.play('soap');
+      setActiveBall((prev) => {
+        if (!prev || prev.phase !== 'flying') return prev;
+        let { x, y, vx, vy } = prev;
+        const gravity = 195;
+        const floorY = 82;
+        vy += gravity * dt;
+        x += vx * dt;
+        y += vy * dt;
+
+        // Walls
+        if (x < 8) {
+          x = 8;
+          vx = Math.abs(vx) * 0.72;
+          foxAudio.play('soft_drop');
+        } else if (x > 92) {
+          x = 92;
+          vx = -Math.abs(vx) * 0.72;
+          foxAudio.play('soft_drop');
+        }
+
+        // Ceiling
+        if (y < 14) {
+          y = 14;
+          vy = Math.abs(vy) * 0.5;
+        }
+
+        // Basket hit check
+        if (basketActive && Math.abs(x - basketPos.x) < 10 && Math.abs(y - basketPos.y) < 12 && vy > 0) {
+          scoredBasket = true;
+          return { ...prev, x: basketPos.x, y: basketPos.y - 4, vx: 0, vy: 0, phase: 'idle' };
+        }
+
+        // Floor bounce
+        if (y >= floorY) {
+          y = floorY;
+          if (Math.abs(vy) > 18) {
+            vy = -vy * prev.bounce;
+            vx *= 0.84;
+            foxAudio.play('soft_drop');
+          } else {
+            vy = 0;
+            vx *= 0.78;
+            if (Math.abs(vx) < 3) {
+              vx = 0;
+              landedAtX = x;
+              return { ...prev, x, y, vx: 0, vy: 0, phase: 'landed' };
+            }
+          }
+        }
+        return { ...prev, x, y, vx, vy };
+      });
+
+      if (scoredBasket) {
+        setBasketHasBall(true);
+        foxAudio.play('celebrate');
+        flashEmotion('excited', 4000);
+        setWorld((prev) => ({
+          ...prev,
+          action: 'stack_cheer',
+          coins: prev.coins + 8,
+          needs: {
+            ...prev.needs,
+            fun: clamp(prev.needs.fun + 14, 20, 100),
+            wellbeing: clamp(prev.needs.wellbeing + 8, 10, 100),
+          },
+          shortHistory: pushHistory(prev, 'Cesta! A bola caiu certinho no cesto!'),
+        }));
+        say('Cestinha! Que jogada incrível! +8 moedas!', 3800, true);
+        scheduleIdle(2200);
+        return;
+      }
+
+      if (landedAtX !== null) {
+        triggerBallFetchSequence(landedAtX);
+        return;
+      }
+      rafId = requestAnimationFrame(step);
+    };
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [activeBall?.phase, basketActive, basketPos.x, basketPos.y, flashEmotion, say, scheduleIdle, triggerBallFetchSequence]);
+
+  // Smooth butterfly flight loop
+  useEffect(() => {
+    if (!butterflyActive) return;
+    let tick = 0;
+    const id = window.setInterval(() => {
+      if (world.reducedMotion) return;
+      tick += 0.4;
+      const nx = 50 + Math.sin(tick * 0.9) * 32;
+      const ny = 28 + Math.cos(tick * 1.4) * 14;
+      setButterflyPos({ x: nx, y: ny });
+    }, 520);
+    return () => window.clearInterval(id);
+  }, [butterflyActive, world.reducedMotion]);
+
+  // Launch ball programmatically (for command "Pegue a bola")
+  const launchBallQuick = useCallback(
+    (variant: 'classic' | 'big' | 'mini' = 'classic') => {
+      const def =
+        WORLD_TOYS_CATALOG.find((t) => t.id === `ball_${variant}`) || WORLD_TOYS_CATALOG[0];
+      setBasketHasBall(false);
+      const dir = petPosX > 50 ? -1 : 1;
+      setActiveBall({
+        variant,
+        bounce: def.bounce || 0.72,
+        size: def.size || 46,
+        x: 50,
+        y: 52,
+        vx: dir * (48 + Math.random() * 28),
+        vy: -58,
+        phase: 'flying',
+      });
+      foxAudio.play('play');
+    },
+    [petPosX]
+  );
+
+  // --- STAGE 4: FOREST LAKE JUMP SEQUENCE ---
+  const triggerLakeJump = useCallback(() => {
+    const check = canStartAction(world.action, world.isSleeping, 'lake_jump');
+    if (!check.allowed) {
+      foxAudio.play('emotion_frustrated');
+      flashEmotion('frustrated', 2800);
+      say(check.reason || 'Espere terminar o que estou fazendo antes do mergulho!');
+      return;
+    }
+    lakeTimersRef.current.forEach((t) => window.clearTimeout(t));
+    lakeTimersRef.current = [];
+    if (world.room !== 'forest') {
+      setWorld((prev) => ({ ...prev, room: 'forest' }));
+    }
+    setLakePhase('run');
+    setPetFacing(1);
+    setPetPosX(28);
+    setPetPosY(null);
+    setWorld((prev) => ({ ...prev, action: 'run', isSleeping: false }));
+    say('Correndo até a beira do lago!', 2200, true);
+    foxAudio.play('run');
+
+    const t1 = window.setTimeout(() => {
+      setLakePhase('crouch');
+      setWorld((prev) => ({ ...prev, action: 'sit' }));
+      say('Preparar…', 1000);
+    }, 650);
+
+    const t2 = window.setTimeout(() => {
+      setLakePhase('leap');
+      setPetPosX(56);
+      setPetPosY(46);
+      setWorld((prev) => ({ ...prev, action: 'lake_jump' }));
+      foxAudio.play('jump');
+    }, 1150);
+
+    const t3 = window.setTimeout(() => {
+      setLakePhase('swim');
+      setLakeSplashing(true);
+      setPetPosY(64);
+      foxAudio.play('splash_big');
+      flashEmotion('excited', 3800);
+      say('Splash! Que água gostosa e fresquinha!', 2600);
+    }, 1680);
+
+    const t4 = window.setTimeout(() => {
+      setLakeSplashing(false);
+      setLakePhase('shake');
+      setPetPosX(30);
+      setPetPosY(null);
+      setWorld((prev) => {
+        const nextNeeds = {
+          ...prev.needs,
+          fun: clamp(prev.needs.fun + 16, 20, 100),
+          hygiene: clamp(prev.needs.hygiene + 12, 22, 100),
+          wellbeing: clamp(prev.needs.wellbeing + 8, 10, 100),
+          energy: clamp(prev.needs.energy - 4, 20, 100),
+        };
+        return {
+          ...prev,
+          action: 'bath_shake',
+          coins: prev.coins + 6,
+          needs: nextNeeds,
+          shortHistory: pushHistory(prev, `${pet.name} pulou e nadou no lago da floresta!`, 'forest'),
+        };
+      });
+      foxAudio.play('shake');
+      say('Brrr! Sacudindo as gotinhas!', 2400);
+    }, 3250);
+
+    const t5 = window.setTimeout(() => {
+      setLakePhase('none');
+      setWorld((prev) => ({ ...prev, action: 'idle' }));
+    }, 4450);
+
+    lakeTimersRef.current = [t1, t2, t3, t4, t5];
+  }, [world.action, world.isSleeping, world.room, pet.name, flashEmotion, say]);
+
+  // --- ACTIVATE TOY FROM COLLAPSED DRAWER ---
+  const handleSelectToy = (toyId: WorldToyId) => {
+    setToyDrawerOpen(false);
+    foxAudio.play('click');
+    if (toyId === 'ball_classic') {
+      launchBallQuick('classic');
+      return;
+    }
+    if (toyId === 'ball_big') {
+      launchBallQuick('big');
+      return;
+    }
+    if (toyId === 'ball_mini') {
+      launchBallQuick('mini');
+      return;
+    }
+    if (toyId === 'basket') {
+      setBasketActive((v) => !v);
+      say('Cesto posicionado! Arraste onde quiser e jogue a bola nele!');
+      return;
+    }
+    if (toyId === 'pillow') {
+      setPortablePillowPos({ x: 30, y: 78 });
+      say('Travesseiro portátil pronto! Toque nele para o mascote deitar e descansar!');
+      return;
+    }
+    if (toyId === 'rope') {
+      setRopeActive(true);
+      performAction('tug', 'Grrr brincalhão! Puxe a corda que eu puxo de volta!', {
+        durationMs: 2400,
+        emotion: 'excited',
+        sound: 'tug',
+      });
+      return;
+    }
+    if (toyId === 'blocks') {
+      setBlocksActive(true);
+      setBlocks(INITIAL_BLOCKS);
+      say('Arraste os blocos coloridos para empilhar! 3 ou mais juntos = festa!');
+      return;
+    }
+    if (toyId === 'squeaky') {
+      setSqueakyActive(true);
+      performAction('dance', 'Bip-bip musical! Adoro dançar com esse brinquedo!', {
+        durationMs: 2600,
+        emotion: 'happy',
+        sound: 'squeak',
+      });
+      return;
+    }
+    if (toyId === 'butterfly') {
+      setButterflyActive((v) => {
+        const next = !v;
+        if (next) {
+          foxAudio.play('butterfly');
+          flashEmotion('curious', 3500);
+          say('Uma borboleta! Vou perseguir ela devagarinho!');
+        }
+        return next;
+      });
+      return;
+    }
+    if (toyId === 'mystery_box') {
+      setMysteryBoxActive(true);
+      setMysteryBoxOpened(false);
+      say('O que será que tem na Caixa Misteriosa? Toque para investigar!');
+    }
+  };
+
+  // --- FEEDING (drag & drop onto mascot/bowl) ---
+  const handleDeliverFood = (item: KitchenItemDef) => {
+    if (world.isSleeping) {
+      foxAudio.play('emotion_frustrated');
+      flashEmotion('frustrated', 2600);
+      say('Shhh… acorde o mascote antes de oferecer comida!');
+      return;
+    }
+    if (world.action === 'bath_scrub' || world.action === 'bath_rinse') {
+      foxAudio.play('emotion_frustrated');
+      say('Termine o banho primeiro antes do lanchinho!');
+      return;
+    }
+    if (world.needs.hunger >= 95) {
+      performAction('refuse', profile.refuseLine, {
+        durationMs: 2000,
+        emotion: 'calm',
+        sound: 'refuse',
+      });
+      return;
+    }
+    setBowlFilled(true);
+    window.setTimeout(() => setBowlFilled(false), 2600);
+
+    const isDrink = item.kind === 'drink';
+    performAction(isDrink ? 'drink' : 'eat', isDrink ? `Glub glub! Que ${item.shortLabel.toLowerCase()} refrescante!` : `Nham nham! Adorei ${item.label.toLowerCase()}!`, {
+      durationMs: 2100,
+      emotion: 'happy',
+      sound: isDrink ? 'drink' : 'eat',
+      onAllowed: () => {
         setWorld((prev) => {
-          const nextSoap = clamp(prev.soapCoverage + 9);
+          const nextHunger = clamp(prev.needs.hunger + item.hungerBoost, 18, 100);
+          const nextEnergy = clamp(prev.needs.energy + item.energyBoost, 20, 100);
+          const nextFun = clamp(prev.needs.fun + item.funBoost, 20, 100);
+          const nextHealth = clamp(prev.needs.health + item.healthBoost, 35, 100);
+          const nextBladder = clamp(prev.needs.bladder + item.bladderIncrease, 0, 96);
+          const nextNeedsBase = {
+            hunger: nextHunger,
+            hygiene: prev.needs.hygiene,
+            health: nextHealth,
+            energy: nextEnergy,
+            fun: nextFun,
+            bladder: nextBladder,
+          };
+          const meals = prev.mealsSinceToilet + 1;
+          const spawnPoop = !prev.poopPresent && (nextBladder >= 82 || meals >= 4);
           return {
             ...prev,
-            action: 'bath_scrub',
-            soapCoverage: nextSoap,
-            rinseCoverage: 0,
+            needs: { ...nextNeedsBase, wellbeing: computeWellbeing(nextNeedsBase) },
+            coins: prev.coins + 2,
+            lastMealAt: Date.now(),
+            mealsSinceToilet: spawnPoop ? 0 : meals,
+            poopPresent: prev.poopPresent || spawnPoop,
+            shortHistory: pushHistory(prev, `${pet.name} saboreou ${item.label}.`, 'kitchen'),
           };
         });
-        setSpeech('Esfregando com espuma! Continue passando por todo o corpo!');
-      } else if (dragTool.type === 'shower' && isPointInRect(e.clientX, e.clientY, petZoneRef.current, 16)) {
-        lastScrubTickRef.current = now;
-        if (world.soapCoverage < 35) {
-          foxAudio.play('refuse');
-          setSpeech('Primeiro arraste o sabonete sobre meu corpo para fazer espuma!');
-          return;
+        if (item.firestoreFoodKey && (pet.inventory?.[item.firestoreFoodKey] || 0) > 0) {
+          void onFeedPet(item.firestoreFoodKey).catch(() => {});
         }
-        foxAudio.play('rinse');
-        setWaterSplash(true);
-        window.setTimeout(() => setWaterSplash(false), 260);
-        const nextRinse = clamp(world.rinseCoverage + 11);
-        if (nextRinse >= 100) {
-          // ONLY update hygiene when rinse completes!
-          foxAudio.play('shake');
-          window.setTimeout(() => foxAudio.play('clean_sparkle'), 320);
-          setBathSparkle(true);
-          window.setTimeout(() => setBathSparkle(false), 2000);
-          setSpeech('Brrr! Sacudindo as gotinhas… limpinho e cheiroso!');
-          scheduleIdle(2100);
-          setWorld((prev) => {
-            const nextNeeds = {
-              ...prev.needs,
-              hygiene: 100,
-              fun: clamp(prev.needs.fun + 6),
-              wellbeing: prev.needs.wellbeing,
-            };
-            nextNeeds.wellbeing = computeWellbeing(nextNeeds);
-            return {
-              ...prev,
-              action: 'bath_shake',
-              soapCoverage: 0,
-              rinseCoverage: 0,
-              coins: prev.coins + 12,
-              xpBonus: prev.xpBonus + 14,
-              needs: nextNeeds,
-              shortHistory: pushHistory(prev, `${pet.name} tomou banho completo (+12 moedas)`),
-            };
-          });
-        } else {
-          setSpeech('Água fresquinha tirando toda a espuma…');
-          setWorld((prev) => ({
+        if (item.xpBonus > 0 && onAwardXp) {
+          void onAwardXp(Math.min(8, item.xpBonus)).catch(() => {});
+        }
+      },
+    });
+  };
+
+  // --- HEALTH POTION / COMPRESS ---
+  const handleDeliverPotion = (potionId: 'tea_stars' | 'sun_elixir' | 'breeze_drops') => {
+    const potion = HEALTH_POTIONS.find((p) => p.id === potionId);
+    if (!potion) return;
+    performAction('treat', `Que alívio! O ${potion.label} me deixou bem melhor!`, {
+      durationMs: 2400,
+      emotion: 'calm',
+      sound: 'potion',
+      onAllowed: () => {
+        setWorld((prev) => {
+          const clears = prev.condition && potion.clears.includes(prev.condition);
+          const nextRecovery = Math.min(100, prev.conditionRecovery + (clears ? 65 : 35));
+          const cured = nextRecovery >= 100 || (!prev.condition && prev.needs.health >= 80);
+          const nextHealth = clamp(prev.needs.health + potion.healthBoost, 35, 100);
+          const nextEnergy = clamp(prev.needs.energy + potion.energyBoost, 20, 100);
+          const nextBase = {
+            hunger: prev.needs.hunger,
+            hygiene: prev.needs.hygiene,
+            health: nextHealth,
+            energy: nextEnergy,
+            fun: prev.needs.fun,
+            bladder: prev.needs.bladder,
+          };
+          return {
             ...prev,
-            action: 'bath_rinse',
-            rinseCoverage: nextRinse,
-          }));
+            condition: cured ? null : prev.condition,
+            conditionRecovery: cured ? 0 : nextRecovery,
+            needs: { ...nextBase, wellbeing: computeWellbeing(nextBase) },
+            coins: prev.coins + 4,
+            shortHistory: pushHistory(prev, `${pet.name} recebeu ${potion.label} no laboratório.`, 'health'),
+          };
+        });
+      },
+    });
+  };
+
+  const handleDeliverCompress = () => {
+    foxAudio.play('compress');
+    flashEmotion('affectionate', 3200);
+    say('Huum… que compressa morna e gostosa na testa!');
+    setWorld((prev) => {
+      const nextRecovery = Math.min(100, prev.conditionRecovery + 40);
+      const cured = nextRecovery >= 100;
+      const nextHealth = clamp(prev.needs.health + 12, 35, 100);
+      const nextBase = {
+        hunger: prev.needs.hunger,
+        hygiene: prev.needs.hygiene,
+        health: nextHealth,
+        energy: prev.needs.energy,
+        fun: prev.needs.fun,
+        bladder: prev.needs.bladder,
+      };
+      return {
+        ...prev,
+        condition: cured ? null : prev.condition,
+        conditionRecovery: cured ? 0 : nextRecovery,
+        needs: { ...nextBase, wellbeing: computeWellbeing(nextBase) },
+        shortHistory: pushHistory(prev, `${pet.name} recebeu compressa gentil.`, 'health'),
+      };
+    });
+  };
+
+  // --- FOREST ITEM DISCOVERY ---
+  const handleDeliverForestItem = (itemId: ForestItemId) => {
+    const def = FOREST_ITEMS.find((i) => i.id === itemId);
+    if (!def) return;
+    performAction('sniff', def.speech, {
+      durationMs: 2400,
+      emotion: 'curious',
+      sound: 'discover',
+      onAllowed: () => {
+        setWorld((prev) => {
+          const isNew = !prev.discoveredForest.includes(itemId);
+          const nextDiscovered = isNew ? [...prev.discoveredForest, itemId] : prev.discoveredForest;
+          const nextBase = {
+            hunger: prev.needs.hunger,
+            hygiene: prev.needs.hygiene,
+            health: prev.needs.health,
+            energy: prev.needs.energy,
+            fun: clamp(prev.needs.fun + def.funBoost, 20, 100),
+            bladder: prev.needs.bladder,
+          };
+          return {
+            ...prev,
+            discoveredForest: nextDiscovered,
+            coins: prev.coins + (isNew ? def.coins * 2 : def.coins),
+            needs: { ...nextBase, wellbeing: computeWellbeing(nextBase) },
+            shortHistory: pushHistory(
+              prev,
+              isNew ? `Descoberta nova na floresta: ${def.label}!` : `${pet.name} observou ${def.label} na floresta.`,
+              'forest'
+            ),
+          };
+        });
+      },
+    });
+  };
+
+  // --- GLOBAL POINTER DRAG MOVE & UP ---
+  useEffect(() => {
+    if (!dragKind) return;
+
+    const handleMove = (e: PointerEvent) => {
+      const now = performance.now();
+      const v = dragVelocityRef.current;
+      if (v.lastT > 0) {
+        const dt = Math.max(8, now - v.lastT);
+        v.vx = ((e.clientX - v.lastX) / dt) * 1000;
+        v.vy = ((e.clientY - v.lastY) / dt) * 1000;
+      }
+      v.lastX = e.clientX;
+      v.lastY = e.clientY;
+      v.lastT = now;
+      setDragPos({ x: e.clientX, y: e.clientY });
+
+      const stageRect = stageRef.current?.getBoundingClientRect();
+
+      // Continuous scrub for soap sponge & shower head
+      if (dragKind.type === 'sponge' && world.room === 'bathroom' && isOverMascot(e.clientX, e.clientY, 24)) {
+        const dist = Math.hypot(e.clientX - scrubRef.current.lastX, e.clientY - scrubRef.current.lastY);
+        scrubRef.current = { lastX: e.clientX, lastY: e.clientY };
+        if (dist > 6) {
+          foxAudio.play('soap');
+          setWorld((prev) => {
+            const nextSoap = clamp(prev.soapCoverage + Math.min(14, dist * 0.25), 0, 100);
+            return { ...prev, soapCoverage: nextSoap, action: 'bath_scrub' };
+          });
+        }
+      }
+
+      if (dragKind.type === 'shower' && world.room === 'bathroom' && isOverMascot(e.clientX, e.clientY, 28)) {
+        const dist = Math.hypot(e.clientX - scrubRef.current.lastX, e.clientY - scrubRef.current.lastY);
+        scrubRef.current = { lastX: e.clientX, lastY: e.clientY };
+        if (dist > 6) {
+          if (world.soapCoverage < 35) {
+            setBathHint('Passe primeiro a esponja com sabão para fazer espuma!');
+          } else {
+            foxAudio.play('rinse');
+            let completedNow = false;
+            setWorld((prev) => {
+              const nextRinse = clamp(prev.rinseCoverage + Math.min(18, dist * 0.3), 0, 100);
+              if (nextRinse >= 92 && prev.soapCoverage >= 35) {
+                completedNow = true;
+                const nextBase = {
+                  hunger: prev.needs.hunger,
+                  hygiene: 100,
+                  health: clamp(prev.needs.health + 4, 35, 100),
+                  energy: prev.needs.energy,
+                  fun: clamp(prev.needs.fun + 6, 20, 100),
+                  bladder: prev.needs.bladder,
+                };
+                return {
+                  ...prev,
+                  soapCoverage: 0,
+                  rinseCoverage: 0,
+                  action: 'bath_shake',
+                  coins: prev.coins + 8,
+                  needs: { ...nextBase, wellbeing: computeWellbeing(nextBase) },
+                  shortHistory: pushHistory(prev, `${pet.name} tomou banho completo e ficou cheiroso!`, 'bathroom'),
+                };
+              }
+              return { ...prev, rinseCoverage: nextRinse, action: 'bath_rinse' };
+            });
+            if (completedNow) {
+              foxAudio.play('clean_sparkle');
+              flashEmotion('happy', 4000);
+              setBathHint('Banho completo! Cheiroso e brilhando!');
+              say('Brrr! Que banho gostoso! Estou limpinho!', 3600, true);
+              scheduleIdle(2200);
+            }
+          }
+        }
+      }
+
+      // Live reposition for basket & blocks inside stage
+      if (stageRect) {
+        const px = clamp(((e.clientX - stageRect.left) / stageRect.width) * 100, 12, 88);
+        const py = clamp(((e.clientY - stageRect.top) / stageRect.height) * 100, 22, 82);
+        if (dragKind.type === 'basket') {
+          setBasketPos({ x: px, y: Math.max(66, py) });
+        } else if (dragKind.type === 'block') {
+          setBlocks((prev) =>
+            prev.map((b) => (b.id === dragKind.blockId ? { ...b, x: px, y: py } : b))
+          );
         }
       }
     };
 
     const handleUp = (e: PointerEvent) => {
-      const tool = dragTool;
-      setDragTool(null);
-      setDragPos(null);
+      const stageRect = stageRef.current?.getBoundingClientRect();
+      const px = stageRect ? clamp(((e.clientX - stageRect.left) / stageRect.width) * 100, 12, 88) : 50;
+      const py = stageRect ? clamp(((e.clientY - stageRect.top) / stageRect.height) * 100, 22, 82) : 78;
 
-      if (tool.type === 'food') {
-        if (
-          isPointInRect(e.clientX, e.clientY, petZoneRef.current, 28) ||
-          isPointInRect(e.clientX, e.clientY, bowlZoneRef.current, 32)
-        ) {
-          void handleConsumeKitchenItem(tool.item);
+      if (dragKind.type === 'food' && isOverMascot(e.clientX, e.clientY, 44)) {
+        handleDeliverFood(dragKind.item);
+      } else if (dragKind.type === 'potion' && isOverMascot(e.clientX, e.clientY, 44)) {
+        handleDeliverPotion(dragKind.potionId);
+      } else if (dragKind.type === 'compress' && isOverMascot(e.clientX, e.clientY, 44)) {
+        handleDeliverCompress();
+      } else if (dragKind.type === 'forest_item' && isOverMascot(e.clientX, e.clientY, 46)) {
+        handleDeliverForestItem(dragKind.itemId);
+      } else if (dragKind.type === 'shovel' && world.poopPresent && stageRect) {
+        const dist = Math.hypot(px - world.poopSpot.x, py - world.poopSpot.y);
+        if (dist < 22 || isOverMascot(e.clientX, e.clientY, 50)) {
+          foxAudio.play('scoop');
+          setWorld((prev) => ({
+            ...prev,
+            poopPresent: false,
+            coins: prev.coins + 6,
+            needs: {
+              ...prev.needs,
+              bladder: 12,
+              hygiene: clamp(prev.needs.hygiene + 8, 22, 100),
+              wellbeing: clamp(prev.needs.wellbeing + 6, 10, 100),
+            },
+            shortHistory: pushHistory(prev, 'Banheiro limpinho com a pá!', 'bathroom'),
+          }));
+          say('Tudo limpinho! Obrigado por cuidar!', 3000);
         }
-      } else if (tool.type === 'shovel') {
-        if (world.poopPresent && isPointInRect(e.clientX, e.clientY, messZoneRef.current, 38)) {
-          completeScoop();
-        }
-      } else if (tool.type === 'pillow') {
-        if (isPointInRect(e.clientX, e.clientY, bedZoneRef.current, 38) || isPointInRect(e.clientX, e.clientY, petZoneRef.current, 32)) {
-          foxAudio.play('pillow');
+      } else if (dragKind.type === 'pillow') {
+        if (world.room === 'bedroom' && isOverMascot(e.clientX, e.clientY, 44)) {
           setWorld((prev) => ({ ...prev, pillowPlaced: true }));
-          setSpeech('Travesseiro bem fofinho na cama!');
+          foxAudio.play('pillow');
+          say('Que travesseiro macio na cama!');
+        } else if (stageRect) {
+          setPortablePillowPos({ x: px, y: Math.max(70, py) });
+          moveMascotTo(px);
+          foxAudio.play('pillow');
+          say('Travesseiro colocado! Vou deitar pertinho dele!');
+          setWorld((prev) => ({
+            ...prev,
+            action: 'lie',
+            needs: { ...prev.needs, energy: clamp(prev.needs.energy + 6, 20, 100) },
+          }));
         }
-      } else if (tool.type === 'blanket') {
-        if (isPointInRect(e.clientX, e.clientY, bedZoneRef.current, 38) || isPointInRect(e.clientX, e.clientY, petZoneRef.current, 34)) {
-          foxAudio.play('blanket');
-          startSleep();
-        }
-      } else if (tool.type === 'compress') {
-        if (isPointInRect(e.clientX, e.clientY, petZoneRef.current, 36)) {
-          applyCompress();
-        }
-      } else if (tool.type === 'potion') {
-        if (isPointInRect(e.clientX, e.clientY, petZoneRef.current, 36)) {
-          givePotion(tool.potionId);
-        }
+      } else if (dragKind.type === 'blanket' && isOverMascot(e.clientX, e.clientY, 48)) {
+        setWorld((prev) => ({ ...prev, blanketOn: true, isSleeping: true, action: 'sleep' }));
+        foxAudio.play('blanket');
+        flashEmotion('sleepy', 4000);
+        say('Cobertor quentinho… boa noite!');
+      } else if (dragKind.type === 'ball' && activeBall && stageRect) {
+        const vx = clamp((dragVelocityRef.current.vx / stageRect.width) * 100, -135, 135);
+        const vy = clamp((dragVelocityRef.current.vy / stageRect.height) * 100, -135, -32);
+        setBasketHasBall(false);
+        setActiveBall({
+          ...activeBall,
+          x: px,
+          y: Math.min(72, py),
+          vx: Math.abs(vx) < 16 ? (px < 50 ? 55 : -55) : vx,
+          vy,
+          phase: 'flying',
+        });
+        foxAudio.play('play');
+      } else if (dragKind.type === 'block') {
+        // Simple stacking gravity drop
+        setBlocks((prev) => {
+          const moving = prev.find((b) => b.id === dragKind.blockId);
+          if (!moving) return prev;
+          const others = prev.filter((b) => b.id !== dragKind.blockId);
+          const support = others
+            .filter((b) => Math.abs(b.x - px) < 9)
+            .sort((a, b) => a.y - b.y)[0];
+          const finalY = support ? Math.max(24, support.y - 12) : 78;
+          const next = prev.map((b) => (b.id === dragKind.blockId ? { ...b, x: px, y: finalY } : b));
+          // Check stack height (3+ blocks aligned vertically)
+          const colCount = next.filter((b) => Math.abs(b.x - px) < 10).length;
+          foxAudio.play('soft_drop');
+          if (colCount >= 3) {
+            window.setTimeout(() => {
+              foxAudio.play('celebrate');
+              flashEmotion('excited', 3500);
+              setWorld((p) => ({
+                ...p,
+                action: 'stack_cheer',
+                coins: p.coins + 10,
+                needs: {
+                  ...p.needs,
+                  fun: clamp(p.needs.fun + 12, 20, 100),
+                  wellbeing: clamp(p.needs.wellbeing + 6, 10, 100),
+                },
+                shortHistory: pushHistory(p, 'Torre de 3+ blocos empilhada!'),
+              }));
+              say('Uau! Uma torre gigante de blocos! +10 moedas!', 3500, true);
+              scheduleIdle(2000);
+            }, 60);
+          }
+          return next;
+        });
       }
+
+      setDragKind(null);
+      setDragPos(null);
     };
 
     window.addEventListener('pointermove', handleMove);
     window.addEventListener('pointerup', handleUp);
+    window.addEventListener('pointercancel', handleUp);
     return () => {
       window.removeEventListener('pointermove', handleMove);
       window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleUp);
     };
-  }, [dragTool, world.action, world.isSleeping, world.poopPresent, world.soapCoverage, world.rinseCoverage, handleConsumeKitchenItem, pet.name, scheduleIdle]);
+  }, [
+    dragKind,
+    world.room,
+    world.soapCoverage,
+    world.poopPresent,
+    world.poopSpot.x,
+    world.poopSpot.y,
+    activeBall,
+    isOverMascot,
+    pet.name,
+    flashEmotion,
+    say,
+    scheduleIdle,
+    moveMascotTo,
+  ]);
 
-  // Voice / text command handler
+  const startDrag = (kind: DragKind, e: React.PointerEvent) => {
+    e.preventDefault();
+    foxAudio.unlock();
+    scrubRef.current = { lastX: e.clientX, lastY: e.clientY };
+    dragVelocityRef.current = { lastX: e.clientX, lastY: e.clientY, lastT: performance.now(), vx: 0, vy: 0 };
+    setDragKind(kind);
+    setDragPos({ x: e.clientX, y: e.clientY });
+    if (kind.type === 'sponge') {
+      setBathHint('Esfregue a esponja sobre o mascote até fazer bastante espuma!');
+    } else if (kind.type === 'shower' && world.soapCoverage < 35) {
+      setBathHint('Passe primeiro a esponja com sabão para fazer espuma!');
+    }
+  };
+
+  // --- STAGE 5: COMMAND PANEL HANDLER (real cross-room physical sequences!) ---
   const handleCommand = (command: PetCommand) => {
+    foxAudio.unlock();
     switch (command) {
-      case 'room-kitchen': changeRoom('kitchen'); break;
-      case 'room-bathroom': changeRoom('bathroom'); break;
-      case 'room-bedroom': changeRoom('bedroom'); break;
-      case 'room-health': changeRoom('health'); break;
-      case 'room-closet': changeRoom('closet'); break;
-      case 'room-forest': changeRoom('forest'); break;
-      case 'room-gameroom': changeRoom('gameroom'); break;
-      case 'room-living': changeRoom('living'); break;
-      case 'fetch-ball': runPhysicalAction('fetch', 'A bola vai rolar! Indo buscar!', 2800); break;
+      case 'fetch-ball':
+        if (world.isSleeping) {
+          say('Shhh… acorde primeiro para buscar a bola!', 3000, true);
+          flashEmotion('frustrated', 2600);
+          return;
+        }
+        launchBallQuick('classic');
+        break;
       case 'jump-water':
-        changeRoom('forest');
-        window.setTimeout(() => {
-          foxAudio.play('water');
-          runPhysicalAction('jump', 'Splash no riacho! Que refrescante!', 2000);
-        }, 120);
+        triggerLakeJump();
+        break;
+      case 'go-forest':
+        goToRoom('forest', false);
+        performAction('walk', 'Vamos passear pela floresta e descobrir coisas novas!', {
+          durationMs: 2800,
+          moveX: 44,
+          emotion: 'curious',
+          sound: 'vocal',
+          speak: true,
+        });
+        break;
+      case 'go-bath':
+        goToRoom('bathroom', false);
+        say('Estou no banheiro! Arraste o sabonete e depois o chuveiro para dar banho.', 4600, true);
+        flashEmotion('dirty', 3200);
+        break;
+      case 'go-eat':
+        goToRoom('kitchen', false);
+        setKitchenZone('fruitbowl');
+        performAction('observe', 'Estou perto da tigela! Arraste uma frutinha ou lanche para mim!', {
+          durationMs: 2600,
+          moveX: 50,
+          emotion: 'hungry',
+          sound: 'vocal',
+          speak: true,
+        });
+        break;
+      case 'go-drink':
+        goToRoom('kitchen', false);
+        setKitchenZone('fridge');
+        performAction('observe', 'Estou na cozinha! Arraste a água fresca ou suquinho da geladeira!', {
+          durationMs: 2600,
+          moveX: 50,
+          emotion: 'curious',
+          sound: 'vocal',
+          speak: true,
+        });
+        break;
+      case 'play-invite':
+        performAction('jump', 'Eba! Vamos brincar! Abra o botão Brinquedos ou entre na sala Jogos!', {
+          durationMs: 2200,
+          emotion: 'excited',
+          sound: 'emotion_excited',
+          speak: true,
+        });
         break;
       case 'rest':
-        changeRoom('bedroom');
-        window.setTimeout(startSleep, 150);
+        goToRoom('bedroom', false);
+        performAction('sleep', 'Indo descansar na caminha… boa noite!', {
+          durationMs: 2400,
+          emotion: 'sleepy',
+          sound: 'yawn',
+          speak: true,
+        });
         break;
-      case 'wake': wakeUp(); break;
-      case 'come-here': runPhysicalAction('come'); break;
-      case 'pet': runPhysicalAction('pet'); break;
-      default:
-        runPhysicalAction(command as PetPhysicalAction);
+      case 'wake':
+        performAction('wake', 'Bom dia! Acordei com energia!', {
+          durationMs: 1800,
+          emotion: 'happy',
+          sound: 'wake',
+          speak: true,
+        });
+        break;
+      case 'come-here':
+        performAction('come', 'Estou chegando pertinho de você!', {
+          durationMs: 1800,
+          moveX: 50,
+          emotion: 'affectionate',
+          sound: 'run',
+          speak: true,
+        });
+        break;
+      case 'jump':
+        performAction('jump', 'Olha que pulão!', {
+          durationMs: 1500,
+          emotion: 'excited',
+          sound: 'jump',
+          speak: true,
+        });
+        break;
+      case 'dance':
+        performAction('dance', 'Vamos dançar juntos!', {
+          durationMs: 2600,
+          emotion: 'happy',
+          sound: 'laugh',
+          speak: true,
+        });
+        break;
+      case 'sit':
+        performAction('sit', 'Sentadinho e atento!', {
+          durationMs: 3000,
+          emotion: 'calm',
+          sound: 'vocal',
+          speak: true,
+        });
+        break;
+      case 'lie':
+        performAction('lie', 'Deitando bem confortável!', {
+          durationMs: 3000,
+          emotion: 'calm',
+          sound: 'yawn',
+          speak: true,
+        });
+        break;
+      case 'stand':
+        performAction('stand', 'De pé e pronto para explorar!', {
+          durationMs: 1800,
+          emotion: 'happy',
+          sound: 'wake',
+          speak: true,
+        });
+        break;
+      case 'stretch':
+        performAction('stretch', 'Aaaah… que espreguiçada boa!', {
+          durationMs: 2200,
+          emotion: 'calm',
+          sound: 'yawn',
+          speak: true,
+        });
+        break;
+      case 'sniff':
+        performAction('sniff', 'Snif snif… farejando novidades!', {
+          durationMs: 2200,
+          emotion: 'curious',
+          sound: 'sniff',
+          speak: true,
+        });
+        break;
+      case 'observe':
+        performAction('observe', 'Observando tudo ao redor!', {
+          durationMs: 2200,
+          emotion: 'curious',
+          sound: 'vocal',
+          speak: true,
+        });
+        break;
+      case 'pet':
+        performAction('pet', profile.petLine, {
+          durationMs: 2000,
+          emotion: 'affectionate',
+          sound: 'pet',
+          speak: true,
+        });
+        break;
+      case 'room-living':
+        goToRoom('living');
+        break;
+      case 'room-kitchen':
+        goToRoom('kitchen');
+        break;
+      case 'room-bathroom':
+        goToRoom('bathroom');
+        break;
+      case 'room-bedroom':
+        goToRoom('bedroom');
+        break;
+      case 'room-health':
+        goToRoom('health');
+        break;
+      case 'room-closet':
+        goToRoom('closet');
+        break;
+      case 'room-forest':
+        goToRoom('forest');
+        break;
+      case 'room-gameroom':
+        goToRoom('gameroom');
         break;
     }
   };
 
-  // Customize (keeps ALL coins, XP, needs, inventory, history, mini-game progress!)
-  const customize = async (nextAcc: string, nextDec: string, nextSpecies?: PetSpecies) => {
+  // --- CLOSET UPDATE (layered SVG wearables; NEVER changes species!) ---
+  const setOutfitPiece = (category: keyof ClosetOutfit, value: string) => {
+    foxAudio.play('closet_wear');
+    setWorld((prev) => ({
+      ...prev,
+      outfit: {
+        ...prev.outfit,
+        [category]: value,
+      } as ClosetOutfit,
+      shortHistory: pushHistory(prev, `Look atualizado no Closet (${category}).`, 'closet'),
+    }));
+    flashEmotion('happy', 2400);
+    say(value === 'none' || value === 'default' ? 'Prontinho, tirei o item!' : 'Adorei esse visual novo!', 2400);
+  };
+
+  const handleSwitchSpecies = async (nextSpecies: PetSpecies) => {
+    if (nextSpecies === species || savingSpecies) return;
+    setSavingSpecies(true);
     try {
-      await onCustomize(nextAcc, nextDec, nextSpecies);
-      setSelectedAccessory(nextAcc);
-      setDecoration(nextDec);
-      if (nextSpecies) {
-        foxAudio.setSpecies(nextSpecies);
-        foxAudio.play('vocal');
-        setWorld((prev) => ({
-          ...prev,
-          shortHistory: pushHistory(prev, `Trocou para ${SPECIES_PROFILES[nextSpecies].shortLabel} (progresso preservado!)`),
-        }));
-        setSpeech(`Agora sou ${SPECIES_PROFILES[nextSpecies].label}! Todo seu progresso continua aqui.`);
-      } else {
-        foxAudio.play('closet');
-        setSpeech('Visual atualizado! Que charme!');
-      }
-    } catch {
-      setSpeech('Não consegui salvar agora. Tente novamente.');
+      await onCustomize(selectedAccessory, decoration, nextSpecies);
+      foxAudio.play('vocal');
+      say(`Oi! Agora sou ${SPECIES_PROFILES[nextSpecies].label} — todo seu progresso foi mantido!`);
+    } finally {
+      setSavingSpecies(false);
     }
   };
 
-  // Mini-game completion
-  const handleMiniGameComplete = (game: MiniGameId, bonusFun: number) => {
-    foxAudio.play('coin');
+  // --- MINI-GAME COMPLETION ---
+  const handleMiniGameComplete = (gameId: MiniGameId, bonusFun: number) => {
+    foxAudio.play('celebrate');
+    flashEmotion('excited', 4000);
     setWorld((prev) => {
-      const mp = { ...prev.minigameProgress, totalPlayed: prev.minigameProgress.totalPlayed + 1 };
-      if (game === 'stars') { mp.starsWins += 1; mp.starsBest = Math.max(mp.starsBest, 6); }
-      if (game === 'memory_seq') mp.memoryWins += 1;
-      if (game === 'languages') mp.languagesWins += 1;
-      const nextNeeds = {
-        ...prev.needs,
-        fun: clamp(prev.needs.fun + bonusFun),
+      const mg = { ...prev.minigameProgress, totalPlayed: prev.minigameProgress.totalPlayed + 1 };
+      if (gameId === 'stars') mg.starsWins += 1;
+      if (gameId === 'memory_seq') mg.memoryWins += 1;
+      if (gameId === 'languages') mg.languagesWins += 1;
+      const nextBase = {
+        hunger: prev.needs.hunger,
+        hygiene: prev.needs.hygiene,
+        health: prev.needs.health,
         energy: clamp(prev.needs.energy - 3, 20, 100),
-        wellbeing: prev.needs.wellbeing,
+        fun: clamp(prev.needs.fun + bonusFun, 20, 100),
+        bladder: prev.needs.bladder,
       };
-      nextNeeds.wellbeing = computeWellbeing(nextNeeds);
       return {
         ...prev,
-        coins: prev.coins + 18,
-        xpBonus: prev.xpBonus + 20,
-        needs: nextNeeds,
-        minigameProgress: mp,
-        shortHistory: pushHistory(prev, `Concluiu minijogo (+18 moedas)`),
+        minigameProgress: mg,
+        coins: prev.coins + 12,
+        xpBonus: prev.xpBonus + 10,
+        needs: { ...nextBase, wellbeing: computeWellbeing(nextBase) },
+        shortHistory: pushHistory(prev, `Venceu um minijogo na sala Jogos! +12 moedas.`, 'gameroom'),
       };
     });
-    if (onAwardXp) void onAwardXp(15).catch(() => {});
+    if (onAwardXp) void onAwardXp(10).catch(() => {});
+    say('Parabéns! Ganhou +12 moedas e muita diversão!', 3800, true);
   };
 
-  const activeRoomMeta = ROOMS.find((r) => r.id === world.room) || ROOMS[0];
+  // Visible kitchen items by storage zone
+  const kitchenItems = KITCHEN_CATALOG.filter((i) => i.zone === kitchenZone);
+  const currentClosetTabDef = CLOSET_TABS.find((t) => t.id === activeClosetTab) || CLOSET_TABS[0];
 
-  const needMeters = [
-    { key: 'hunger', label: 'Fome', val: Math.round(world.needs.hunger), Icon: Utensils, bar: '#FF9848', target: 'kitchen' as WorldRoomId },
-    { key: 'hygiene', label: 'Higiene', val: Math.round(world.needs.hygiene), Icon: Droplets, bar: '#55C5E8', target: 'bathroom' as WorldRoomId },
-    { key: 'health', label: 'Saúde', val: Math.round(world.needs.health), Icon: Stethoscope, bar: '#21B8A8', target: 'health' as WorldRoomId },
-    { key: 'energy', label: 'Energia', val: Math.round(world.needs.energy), Icon: Zap, bar: '#FFD34E', target: 'bedroom' as WorldRoomId },
-    { key: 'fun', label: 'Diversão', val: Math.round(world.needs.fun), Icon: Gamepad2, bar: '#9670E8', target: 'gameroom' as WorldRoomId },
-    { key: 'wellbeing', label: 'Bem-estar', val: Math.round(world.needs.wellbeing), Icon: Heart, bar: '#FF6F61', target: 'living' as WorldRoomId },
-    { key: 'bladder', label: 'Banheiro', val: Math.round(world.needs.bladder), Icon: Bath, bar: world.needs.bladder >= 75 ? '#FF6F61' : world.needs.bladder >= 48 ? '#FFD34E' : '#A8D94D', target: 'bathroom' as WorldRoomId },
-  ];
-
-  const kitchenItems = openKitchenZone
-    ? KITCHEN_CATALOG.filter((i) => i.zone === openKitchenZone)
-    : [];
+  // Computed mascot position style
+  const mascotLeft = `${petPosX}%`;
+  const mascotTop = petPosY !== null ? `${petPosY}%` : undefined;
 
   return (
-    <section className="space-y-3.5 pb-6 select-none">
-      <style>{`
-        @keyframes pw-breathe { 0%,100%{transform:scaleY(1) translateY(0)} 50%{transform:scaleY(1.045) translateY(-3px)} }
-        @keyframes pw-shake { 0%,100%{transform:rotate(0)} 20%{transform:rotate(-8deg)} 40%{transform:rotate(8deg)} 60%{transform:rotate(-6deg)} 80%{transform:rotate(6deg)} }
-        @keyframes pw-dance { 0%,100%{transform:translateY(0) rotate(0)} 25%{transform:translateY(-14px) rotate(-6deg)} 75%{transform:translateY(-14px) rotate(6deg)} }
-        @keyframes pw-stretch { 0%,100%{transform:scale(1,1)} 50%{transform:scale(1.09,0.9)} }
-        @keyframes pw-float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
-        .pw-anim-breathe { animation: pw-breathe 2.6s ease-in-out infinite; }
-        .pw-anim-shake { animation: pw-shake 0.45s ease-in-out 3; }
-        .pw-anim-dance { animation: pw-dance 0.6s ease-in-out 4; }
-        .pw-anim-stretch { animation: pw-stretch 0.9s ease-in-out 2; }
-        .pw-anim-float { animation: pw-float 1.8s ease-in-out infinite; }
-        @media (prefers-reduced-motion: reduce) {
-          .pw-anim-breathe, .pw-anim-shake, .pw-anim-dance, .pw-anim-stretch, .pw-anim-float { animation: none !important; }
-        }
-      `}</style>
-
-      {/* Top HUD: Always-visible Needs, Coins, Level, Accessibility Controls */}
-      <div className="rounded-3xl bg-[#123F46] p-3.5 text-white shadow-[0_14px_30px_-18px_rgba(18,63,70,0.6)] space-y-3">
+    <div className="space-y-3 select-none">
+      {/* Compact Saluve 2.0 Top Status Bar */}
+      <div className="rounded-2xl border-2 border-[#B8DCD6] bg-white px-3.5 py-2.5 shadow-xs space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#FFD34E] px-2.5 py-1 text-xs font-extrabold text-[#123F46]">
-              <Coins className="h-3.5 w-3.5" />
-              {world.coins}
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-xl bg-[#21B8A8] px-2.5 py-1 text-xs font-extrabold text-[#0B2E33]">
-              <Star className="h-3.5 w-3.5" />
-              Nv {level}
-            </span>
-            <span className="truncate text-xs font-bold text-[#CBE7E8]">
+          <div className="flex items-center gap-2 min-w-0">
+            <span
+              className="h-3 w-3 rounded-full shrink-0"
+              style={{ backgroundColor: profile.accent }}
+            />
+            <span className="font-display font-bold text-sm text-[#123F46] truncate">
               {pet.name} · {profile.shortLabel}
-              {world.condition ? ` · ${HEALTH_CONDITIONS[world.condition].label}` : ''}
+            </span>
+            <span
+              className="inline-flex items-center gap-1 rounded-xl px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap"
+              style={{ backgroundColor: emotionMeta.bg, color: emotionMeta.color }}
+            >
+              {emotionMeta.label}
             </span>
           </div>
 
           <div className="flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 rounded-xl bg-[#FFF6D6] border border-[#FFD34E] px-2.5 py-1 text-xs font-extrabold text-[#123F46] tabular-nums">
+              <Coins className="w-3.5 h-3.5 text-[#E09F1F]" />
+              {world.coins}
+            </span>
             <button
               type="button"
-              onClick={() => setShowAudioBar((v) => !v)}
-              aria-label="Controle de som"
-              className={`grid h-9 w-9 place-items-center rounded-xl border transition cursor-pointer ${
-                world.soundMuted ? 'bg-[#FF6F61]/25 border-[#FF6F61] text-[#FFD1CB]' : 'bg-white/12 border-white/20 text-white hover:bg-white/20'
-              }`}
+              onClick={() => setWorld((p) => ({ ...p, soundMuted: !p.soundMuted }))}
+              aria-label={world.soundMuted ? 'Ativar sons' : 'Silenciar sons'}
+              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-xl border border-[#CFE0DC] bg-[#F3F6F4] text-[#123F46] cursor-pointer"
             >
-              {world.soundMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+              {world.soundMuted ? <VolumeX className="w-4 h-4 text-[#FF6F61]" /> : <Volume2 className="w-4 h-4 text-[#155B52]" />}
             </button>
             <button
               type="button"
               onClick={() => setWorld((p) => ({ ...p, reducedMotion: !p.reducedMotion }))}
-              title={world.reducedMotion ? 'Ativar animações completas' : 'Reduzir animações'}
-              aria-label="Reduzir animações"
-              className={`inline-flex h-9 items-center gap-1 rounded-xl border px-2.5 text-[11px] font-bold transition cursor-pointer ${
-                world.reducedMotion ? 'bg-[#FFD34E] border-[#FFD34E] text-[#123F46]' : 'bg-white/12 border-white/20 text-white hover:bg-white/20'
+              aria-label="Alternar movimento reduzido"
+              title={world.reducedMotion ? 'Movimento reduzido ativo' : 'Ativar movimento reduzido'}
+              className={`min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-xl border cursor-pointer ${
+                world.reducedMotion
+                  ? 'border-[#123F46] bg-[#123F46] text-[#FFD34E]'
+                  : 'border-[#CFE0DC] bg-[#F3F6F4] text-[#123F46]'
               }`}
             >
-              <Wind className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{world.reducedMotion ? 'Calmo' : 'Animação'}</span>
+              <Wind className="w-4 h-4" />
             </button>
             <button
               type="button"
-              onClick={() => setShowHistory((v) => !v)}
+              onClick={() => setHistoryOpen((v) => !v)}
               aria-label="Histórico recente"
-              className={`grid h-9 w-9 place-items-center rounded-xl border transition cursor-pointer ${
-                showHistory ? 'bg-[#21B8A8] border-[#21B8A8] text-[#123F46]' : 'bg-white/12 border-white/20 text-white hover:bg-white/20'
-              }`}
+              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-xl border border-[#CFE0DC] bg-[#F3F6F4] text-[#123F46] cursor-pointer"
             >
-              <History className="h-4 w-4" />
+              <History className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {showAudioBar && (
-          <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/10 px-3 py-2 text-xs font-semibold">
+        {/* 7 Compact Need Bars */}
+        <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+          {NEED_META.map((nm) => {
+            const Icon = nm.icon;
+            const rawVal = Math.round(world.needs[nm.key]);
+            const displayPct = nm.invert ? rawVal : rawVal;
+            const alert = nm.invert ? rawVal >= 75 : rawVal < 40;
+            return (
+              <button
+                key={nm.key}
+                type="button"
+                onClick={() => goToRoom(nm.room)}
+                className={`rounded-xl border px-2 py-1 text-left transition-all cursor-pointer ${
+                  alert
+                    ? 'border-[#FF6F61] bg-[#FFF0EB]'
+                    : 'border-[#E3ECE9] bg-[#F7FAF9] hover:border-[#21B8A8]'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <Icon className="w-3 h-3 shrink-0" style={{ color: alert ? '#FF6F61' : nm.color }} />
+                  <span className="text-[10px] font-bold text-[#123F46] tabular-nums">{displayPct}%</span>
+                </div>
+                <div className="mt-1 h-1.5 w-full rounded-full bg-[#DCE8E6] overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all duration-300"
+                    style={{ width: `${displayPct}%`, backgroundColor: alert ? '#FF6F61' : nm.color }}
+                  />
+                </div>
+                <span className="block text-[9px] font-semibold text-[#4B6B6E] truncate mt-0.5">{nm.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Discreet Low-Need Hint */}
+        {derived.hint && derived.targetRoom && derived.targetRoom !== world.room && (
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-[#FFF6D6] border border-[#FFD34E] px-3 py-1.5 text-xs font-semibold text-[#123F46]">
+            <span className="truncate">{derived.hint}</span>
             <button
               type="button"
-              onClick={() => setWorld((p) => ({ ...p, soundMuted: !p.soundMuted }))}
-              className="rounded-lg bg-[#FFD34E] px-2.5 py-1 font-bold text-[#123F46] cursor-pointer"
+              onClick={() => goToRoom(derived.targetRoom!)}
+              className="shrink-0 rounded-lg bg-[#123F46] px-2.5 py-1 text-[11px] font-bold text-[#FFD34E] cursor-pointer"
             >
-              {world.soundMuted ? 'Ativar som' : 'Silenciar'}
-            </button>
-            <label className="flex flex-1 min-w-[140px] items-center gap-2">
-              <span>Volume</span>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={Math.round(world.soundVolume * 100)}
-                onChange={(e) => setWorld((p) => ({ ...p, soundVolume: Number(e.target.value) / 100, soundMuted: false }))}
-                className="flex-1 accent-[#FFD34E]"
-              />
-              <span className="w-8 text-right tabular-nums">{Math.round(world.soundVolume * 100)}%</span>
-            </label>
-            <button
-              type="button"
-              onClick={() => {
-                foxAudio.setSpecies(species);
-                foxAudio.play('vocal');
-              }}
-              className="rounded-lg bg-white/15 px-2.5 py-1 font-bold hover:bg-white/25 cursor-pointer"
-            >
-              Ouvir voz
+              Ir lá
             </button>
           </div>
         )}
+      </div>
 
-        {/* 7 Always-visible Need Indicators */}
-        <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-7">
-          {needMeters.map(({ key, label, val, Icon, bar, target }) => (
+      {/* 8-Room Navigation Rail (touch >= 44px) */}
+      <div className="flex items-center gap-1.5 overflow-x-auto saluve-scroll-x pb-0.5">
+        {ROOMS.map((r) => {
+          const Icon = r.icon;
+          const active = world.room === r.id;
+          return (
             <button
-              key={key}
+              key={r.id}
               type="button"
-              onClick={() => changeRoom(target)}
-              className="flex flex-col gap-1 rounded-xl bg-white/10 hover:bg-white/18 px-2 py-1.5 text-left transition cursor-pointer"
-              title={`${label}: ${val}%`}
+              onClick={() => goToRoom(r.id)}
+              className={`shrink-0 min-h-[44px] inline-flex items-center gap-1.5 rounded-2xl border-2 px-3.5 text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                active
+                  ? 'border-[#123F46] bg-[#123F46] text-[#FFD34E] shadow-xs'
+                  : 'border-[#CFE0DC] bg-white text-[#123F46] hover:border-[#21B8A8]'
+              }`}
             >
-              <span className="flex items-center justify-between gap-1 text-[10px] font-bold text-white/90">
-                <span className="inline-flex items-center gap-1 truncate">
-                  <Icon className="h-3 w-3 shrink-0" style={{ color: bar }} />
-                  <span className="truncate">{label}</span>
-                </span>
-                <span className="tabular-nums">{val}</span>
-              </span>
-              <span className="h-1.5 w-full overflow-hidden rounded-full bg-white/20">
-                <span
-                  className="block h-full rounded-full transition-all duration-500"
-                  style={{ width: `${val}%`, backgroundColor: bar }}
-                />
-              </span>
+              <Icon className="w-4 h-4" />
+              <span>{r.label}</span>
             </button>
-          ))}
+          );
+        })}
+      </div>
+
+      {/* MAIN PLAYABLE STAGE (compact for mobile, full depth + shadows) */}
+      <div
+        ref={stageRef}
+        className={`relative min-h-[345px] sm:min-h-[400px] w-full overflow-hidden rounded-[1.75rem] border-2 border-[#123F46]/15 bg-gradient-to-b ${currentRoomDef.bg} shadow-[0_8px_0_rgba(18,63,70,0.12),0_20px_38px_-20px_rgba(18,63,70,0.45)]`}
+      >
+        {/* Room Wallpaper & Decor from Closet */}
+        <RoomWallpaperOverlay wallpaper={world.outfit.wallpaper} roomDecor={world.outfit.roomDecor} />
+
+        {/* Night dimming in Bedroom when lamp is OFF */}
+        {world.room === 'bedroom' && !world.lightOn && (
+          <div className="pointer-events-none absolute inset-0 z-[2] bg-[#0B172A]/62 transition-opacity duration-500" />
+        )}
+
+        {/* Floor Surface */}
+        <div
+          className={`pointer-events-none absolute inset-x-0 bottom-0 h-[34%] z-[1] ${
+            world.room === 'forest'
+              ? 'bg-gradient-to-b from-[#6CC24A] to-[#2F7D32]'
+              : world.room === 'bathroom'
+                ? 'bg-gradient-to-b from-[#BCEEFF] to-[#65B7E8]'
+                : 'bg-gradient-to-b from-[#FFE6BA]/90 to-[#E4BE7E]/90'
+          } border-t-4 border-[#123F46]/18`}
+        />
+
+        {/* Room Label + Collapsed Toys Drawer Button */}
+        <div className="absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
+          <div className="pointer-events-auto inline-flex items-center gap-1.5 rounded-xl bg-white/90 px-3 py-1.5 text-xs font-extrabold text-[#123F46] shadow-xs">
+            <currentRoomDef.icon className="w-3.5 h-3.5" style={{ color: currentRoomDef.color }} />
+            <span>{currentRoomDef.label}</span>
+            {world.room === 'bathroom' && (
+              <span className="ml-1 rounded-md bg-[#E0F2FE] px-1.5 py-0.5 text-[10px] text-[#0369A1]">
+                {getDirtLabel(world.needs.hygiene)}
+              </span>
+            )}
+            {world.room === 'forest' && (
+              <span className="ml-1 rounded-md bg-[#ECFCCB] px-1.5 py-0.5 text-[10px] text-[#3F6212]">
+                {world.discoveredForest.length}/{FOREST_ITEMS.length} descobertas
+              </span>
+            )}
+          </div>
+
+          <div className="pointer-events-auto flex items-center gap-1.5">
+            {world.room === 'forest' && (
+              <button
+                type="button"
+                onClick={triggerLakeJump}
+                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-[#FFD34E] hover:bg-[#ffdc6a] border-2 border-[#123F46] px-3 text-xs font-extrabold text-[#123F46] shadow-xs cursor-pointer"
+              >
+                <Waves className="w-4 h-4" />
+                <span>Pule no lago</span>
+              </button>
+            )}
+            {world.room !== 'gameroom' && (
+              <button
+                type="button"
+                onClick={() => setToyDrawerOpen((v) => !v)}
+                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-white/95 hover:bg-white border-2 border-[#123F46]/20 px-3 text-xs font-extrabold text-[#123F46] shadow-xs cursor-pointer"
+              >
+                <Package className="w-4 h-4 text-[#FF6F61]" />
+                <span>Brinquedos</span>
+              </button>
+            )}
+          </div>
         </div>
 
-        {showHistory && (
-          <div className="rounded-2xl bg-[#0C2D33] p-3 text-xs space-y-1.5 border border-white/15">
+        {/* COLLAPSED TOY DRAWER OVERLAY (Etapa 3) */}
+        {toyDrawerOpen && (
+          <div className="absolute right-3 top-14 z-40 w-[264px] sm:w-[310px] max-h-[260px] overflow-y-auto rounded-2xl border-2 border-[#123F46] bg-white p-3 shadow-xl space-y-2">
             <div className="flex items-center justify-between">
-              <span className="font-bold text-[#FFD34E]">Histórico curto</span>
-              <button type="button" onClick={() => setShowHistory(false)} className="text-white/70 hover:text-white cursor-pointer">
-                <X className="h-3.5 w-3.5" />
+              <span className="text-xs font-extrabold text-[#123F46]">Caixa de Brinquedos</span>
+              <button
+                type="button"
+                onClick={() => setToyDrawerOpen(false)}
+                className="p-1 rounded-lg hover:bg-[#EEF4F2] cursor-pointer"
+                aria-label="Fechar brinquedos"
+              >
+                <X className="w-4 h-4 text-[#123F46]" />
               </button>
             </div>
-            <div className="max-h-32 overflow-y-auto space-y-1 pr-1">
-              {world.shortHistory.map((h) => (
-                <div key={h.id} className="flex items-center justify-between gap-2 text-white/85">
-                  <span className="truncate">{h.text}</span>
-                  <span className="shrink-0 text-[10px] text-[#88D8CF]">
-                    {new Date(h.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
-                  </span>
-                </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {WORLD_TOYS_CATALOG.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => handleSelectToy(t.id)}
+                  className="flex flex-col items-center gap-1 rounded-xl border border-[#CFE0DC] bg-[#F7FAF9] hover:border-[#21B8A8] hover:bg-[#E7F9F5] p-2 text-center cursor-pointer"
+                >
+                  <div className="w-10 h-10 flex items-center justify-center">
+                    {t.id === 'ball_classic' && <ToyBallSvg variant="classic" className="w-9 h-9" />}
+                    {t.id === 'ball_big' && <ToyBallSvg variant="big" className="w-10 h-10" />}
+                    {t.id === 'ball_mini' && <ToyBallSvg variant="mini" className="w-8 h-8" />}
+                    {t.id === 'rope' && <RopeSvg className="w-10 h-7" />}
+                    {t.id === 'blocks' && <BlockSvg color="#3978F6" label="A" className="w-8 h-8" />}
+                    {t.id === 'squeaky' && <SqueakyToySvg className="w-9 h-9" />}
+                    {t.id === 'butterfly' && <ButterflySvg className="w-9 h-9" />}
+                    {t.id === 'mystery_box' && <MysteryBoxSvg className="w-9 h-9" />}
+                    {t.id === 'pillow' && <PillowSvg className="w-10 h-7" />}
+                    {t.id === 'basket' && <BasketSvg className="w-10 h-7" />}
+                  </div>
+                  <span className="text-[11px] font-bold text-[#123F46] leading-tight">{t.label}</span>
+                  <span className="text-[9px] text-[#4B6B6E] leading-tight">{t.hint}</span>
+                </button>
               ))}
             </div>
           </div>
         )}
-      </div>
 
-      {/* 8-Room Navigation Rail */}
-      <nav aria-label="Cômodos do mundo dos mascotes" className="flex items-center gap-2 overflow-x-auto saluve-scroll-x pb-1">
-        {ROOMS.map(({ id, label, icon: Icon, color }) => {
-          const active = world.room === id;
-          const badge =
-            (id === 'kitchen' && world.needs.hunger < 45) ||
-            (id === 'bathroom' && (world.needs.hygiene < 48 || world.needs.bladder >= 75 || world.poopPresent)) ||
-            (id === 'bedroom' && world.needs.energy < 38) ||
-            (id === 'health' && (!!world.condition || world.needs.health < 55)) ||
-            (id === 'gameroom' && world.needs.fun < 45);
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => changeRoom(id)}
-              className={`relative shrink-0 inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl px-3.5 py-2 text-xs font-extrabold transition-all cursor-pointer ${
-                active
-                  ? 'text-white shadow-md scale-[1.02]'
-                  : 'bg-white border-2 border-[#CFE0DC] text-[#123F46] hover:border-[#21B8A8]'
-              }`}
-              style={active ? { backgroundColor: color } : undefined}
-            >
-              <Icon className="h-4 w-4" />
-              <span>{label}</span>
-              {badge && !active && (
-                <span className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-[#FF6F61] ring-2 ring-white" />
-              )}
-            </button>
-          );
-        })}
-      </nav>
-
-      {/* Main Interactive Room Stage */}
-      <div
-        ref={stageRef}
-        onClick={handleStageTap}
-        className={`relative isolate overflow-hidden rounded-[2rem] bg-gradient-to-b ${activeRoomMeta.bg} min-h-[400px] sm:min-h-[430px] shadow-[0_24px_50px_-24px_rgba(18,63,70,0.58)] transition-all`}
-      >
-        {/* Night dim overlay when lamp is off in bedroom */}
-        {world.room === 'bedroom' && !world.lightOn && (
-          <div className="pointer-events-none absolute inset-0 z-0 bg-[#0A1026]/58 transition-opacity duration-500" />
-        )}
-        {/* Floor horizon */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[34%] bg-gradient-to-t from-[#0D2E33]/55 via-[#123F46]/25 to-transparent" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-[34%] z-0 h-px bg-white/30" />
-        <div className="pointer-events-none absolute inset-0 z-0 saluve-dots opacity-20" />
-
-        {/* Room Title + State Badge + Action Notice */}
-        <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 p-4">
-          <div className="flex items-center gap-2">
-            <span className="rounded-xl bg-white/95 px-3 py-1.5 text-xs font-extrabold text-[#123F46] shadow-sm">
-              {activeRoomMeta.label}
-            </span>
-            {world.room === 'bathroom' && (
-              <span className="rounded-xl bg-[#123F46]/85 px-2.5 py-1.5 text-[11px] font-bold text-[#FFD34E]">
-                {getDirtLabel(world.needs.hygiene)}
-              </span>
-            )}
-            {world.room === 'health' && (
-              <span className="rounded-xl bg-[#123F46]/85 px-2.5 py-1.5 text-[11px] font-bold text-white inline-flex items-center gap-1">
-                <Activity className="h-3.5 w-3.5 text-[#A8D94D]" />
-                {world.condition ? HEALTH_CONDITIONS[world.condition].temperature : '36,6°'}
-              </span>
-            )}
-          </div>
-
-          {world.isSleeping && (
-            <button
-              type="button"
-              data-interactive-prop="true"
-              onClick={wakeUp}
-              className="saluve-btn-tactile rounded-xl bg-[#FFD34E] px-3.5 py-1.5 text-xs font-extrabold text-[#123F46] shadow-md cursor-pointer inline-flex items-center gap-1.5"
-            >
-              <Sun className="h-4 w-4" />
-              Acordar
-            </button>
-          )}
-          {world.room === 'bedroom' && !world.isSleeping && (
-            <button
-              type="button"
-              data-interactive-prop="true"
-              onClick={() => setWorld((p) => ({ ...p, lightOn: !p.lightOn }))}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-white/92 px-3 py-1.5 text-xs font-bold text-[#123F46] shadow-sm cursor-pointer"
-            >
-              {world.lightOn ? <Lamp className="h-4 w-4 text-[#FF9848]" /> : <LampFloor className="h-4 w-4 text-[#9670E8]" />}
-              {world.lightOn ? 'Apagar luz' : 'Acender luz'}
-            </button>
-          )}
-          {world.room === 'health' && !world.condition && (
-            <button
-              type="button"
-              data-interactive-prop="true"
-              onClick={triggerMildCondition}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#FFD34E] px-3 py-1.5 text-xs font-bold text-[#123F46] shadow-sm cursor-pointer"
-            >
-              <Stethoscope className="h-4 w-4" />
-              Simular check-up
-            </button>
-          )}
-        </div>
-
-        {/* Incompatible action notice */}
-        {statusNotice && (
-          <div className="relative z-30 mx-4 rounded-xl bg-[#FF6F61] px-3.5 py-2 text-xs font-bold text-white shadow-md">
-            {statusNotice}
-          </div>
-        )}
-
-        {/* BEDROOM BED behind mascot */}
-        {world.room === 'bedroom' && (
-          <div
-            ref={bedZoneRef}
-            data-interactive-prop="true"
-            className="absolute bottom-7 left-1/2 z-10 -translate-x-1/2 flex flex-col items-center pointer-events-none"
-          >
-            <div className="relative w-64 sm:w-80 h-24 rounded-[1.8rem] bg-gradient-to-b from-[#FFFFFF] to-[#DCE8E6] border-4 border-[#123F46] shadow-2xl">
-              <div className="absolute -top-6 left-4 right-4 h-8 rounded-t-2xl bg-[#123F46]" />
-              {world.pillowPlaced && (
-                <div className="absolute -top-4 left-6">
-                  <PillowSvg className="w-20 h-12" />
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* KITCHEN BOWL */}
-        {world.room === 'kitchen' && (
-          <div
-            ref={bowlZoneRef}
-            data-interactive-prop="true"
-            className="absolute bottom-8 left-[22%] z-20 -translate-x-1/2 flex flex-col items-center"
-          >
-            <BowlSvg filled={bowlFilled} className={`w-20 h-12 transition-transform ${dragTool?.type === 'food' ? 'scale-110 drop-shadow-[0_0_14px_#FFD34E]' : ''}`} />
-            <span className="mt-0.5 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-[#123F46]">
-              Tigela
-            </span>
-          </div>
-        )}
-
-        {/* BATHROOM POTTY MAT & STYLIZED MESS */}
-        {world.room === 'bathroom' && (
-          <div
-            ref={messZoneRef}
-            data-interactive-prop="true"
-            className="absolute bottom-9 right-[12%] z-20 flex flex-col items-center gap-1"
-          >
-            <div className={`relative flex h-16 w-24 items-center justify-center rounded-2xl border-3 ${world.poopPresent ? 'border-[#FF6F61] bg-[#FFF0EB]' : 'border-white/70 bg-[#E4F8F5]/80'} shadow-md`}>
-              {world.poopPresent ? (
-                <StylizedMessSvg className="w-12 h-12 animate-soft-pop" />
-              ) : (
-                <CheckCircle2 className="h-6 w-6 text-[#21B8A8]" />
-              )}
-            </div>
-            <span className="rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-[#123F46]">
-              {world.poopPresent ? 'Arraste a pá' : 'Tapete limpo'}
-            </span>
-          </div>
-        )}
-
-        {/* HEALTH LAB THERMOMETER */}
-        {world.room === 'health' && (
-          <div className="absolute left-5 top-20 z-20 flex flex-col items-center rounded-2xl bg-white/92 p-2.5 shadow-lg">
-            <ThermometerSvg hot={Boolean(world.condition)} className="w-8 h-16" />
-            <span className="mt-1 text-[10px] font-extrabold text-[#123F46]">
-              {world.condition ? HEALTH_CONDITIONS[world.condition].temperature : 'Ótimo!'}
-            </span>
-          </div>
-        )}
-
-        {/* FOREST PROPS */}
+        {/* --- FOREST LAYERED SCENERY (Etapa 4) --- */}
         {world.room === 'forest' && (
-          <div className="relative z-20 mx-auto mt-1 flex max-w-md justify-around px-4">
-            <button
-              type="button"
-              data-interactive-prop="true"
-              onClick={() => {
-                foxAudio.play('discover');
-                setWorld((p) => ({ ...p, coins: p.coins + 3, needs: { ...p.needs, fun: clamp(p.needs.fun + 5) } }));
-                setSpeech('Senti o cheirinho da mata e achei uma moedinha!');
-              }}
-              className="flex flex-col items-center gap-1 rounded-2xl bg-white/90 px-3 py-2 text-[11px] font-bold text-[#155B52] shadow-md hover:-translate-y-0.5 cursor-pointer"
-            >
-              <Trees className="h-6 w-6 text-[#155B52]" />
-              Árvore
-            </button>
-            <button
-              type="button"
-              data-interactive-prop="true"
-              onClick={() => {
-                foxAudio.play('water');
-                runPhysicalAction('jump', 'Splash no riacho! Que água fresquinha!', 1800);
-              }}
-              className="flex flex-col items-center gap-1 rounded-2xl bg-white/90 px-3 py-2 text-[11px] font-bold text-[#1B57C7] shadow-md hover:-translate-y-0.5 cursor-pointer"
-            >
-              <Droplets className="h-6 w-6 text-[#3978F6]" />
-              Riacho
-            </button>
-            <button
-              type="button"
-              data-interactive-prop="true"
-              onClick={() => runPhysicalAction('fetch', 'A bola quicou no gramado! Vou buscar!', 2600)}
-              className="flex flex-col items-center gap-1 rounded-2xl bg-white/90 px-3 py-2 text-[11px] font-bold text-[#C94437] shadow-md hover:-translate-y-0.5 cursor-pointer"
-            >
-              <BallSvg className="h-6 w-6" />
-              Bola
-            </button>
+          <div className="pointer-events-none absolute inset-0 z-[2]">
+            {/* Layered Trees */}
+            <svg viewBox="0 0 600 220" className="absolute inset-x-0 bottom-[28%] w-full h-44 opacity-95" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 190 Q120 130 260 175 T600 160 L600 220 L0 220 Z" fill="#1E6B45" />
+              <path d="M0 200 Q180 155 340 192 T600 175 L600 220 L0 220 Z" fill="#2E8B57" />
+              {[50, 125, 480, 548].map((x, idx) => (
+                <g key={x} transform={`translate(${x}, ${idx % 2 === 0 ? 75 : 92})`}>
+                  <rect x="-7" y="46" width="14" height="58" rx="4" fill="#6E4B2E" />
+                  <circle cx="0" cy="24" r="32" fill={idx % 2 === 0 ? '#155B52' : '#4BA33C'} />
+                  <circle cx="-16" cy="36" r="22" fill="#A8D94D" opacity="0.85" />
+                </g>
+              ))}
+            </svg>
+            {/* Winding trail */}
+            <svg viewBox="0 0 600 110" className="absolute inset-x-0 bottom-0 w-full h-[34%]" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M18 110 Q160 55 300 72 T580 58" stroke="#E9D8A6" strokeWidth="36" fill="none" opacity="0.58" strokeLinecap="round" />
+            </svg>
+            {/* Falling leaves */}
+            {!world.reducedMotion && (
+              <div className="absolute inset-0 overflow-hidden">
+                <span className="absolute top-12 left-[18%] h-3 w-4 rounded-full bg-[#A8D94D] opacity-75 animate-bounce" style={{ animationDuration: '4.2s' }} />
+                <span className="absolute top-20 left-[74%] h-2.5 w-3.5 rounded-full bg-[#FFD34E] opacity-80 animate-bounce" style={{ animationDuration: '5.1s' }} />
+              </div>
+            )}
+            {/* Animated Lake */}
+            <div className="absolute right-[4%] bottom-[8%] w-[46%] max-w-[260px] h-24">
+              <ForestLakeSvg splashing={lakeSplashing} />
+            </div>
           </div>
         )}
 
-        {/* MASCOT ACTOR */}
-        <div
-          ref={petZoneRef}
-          data-interactive-prop="true"
-          style={{
-            left: `${petPosX}%`,
-            transform: `translateX(-50%) scaleX(${facingLeft ? -1 : 1})`,
-            transition: world.reducedMotion ? 'none' : 'left 650ms cubic-bezier(.22,.8,.32,1)',
-          }}
-          className={`absolute z-20 ${world.room === 'bedroom' ? 'bottom-12' : 'bottom-10'}`}
-        >
+        {/* --- SALA FURNITURE (Sofa & Rug) --- */}
+        {world.room === 'living' && (
+          <>
+            <button
+              type="button"
+              onClick={() =>
+                performAction('sofa_sit', 'Que sofá macio! Vou sentar um pouquinho!', {
+                  durationMs: 3600,
+                  moveX: 20,
+                  emotion: 'calm',
+                  sound: 'pillow',
+                })
+              }
+              title="Toque para sentar no sofá"
+              className="absolute left-[6%] bottom-[16%] z-[5] transition-transform hover:scale-105 cursor-pointer"
+            >
+              <SofaSvg className="w-24 h-14 sm:w-32 sm:h-18" />
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                performAction('rug_lie', 'Adoro deitar no tapete quentinho!', {
+                  durationMs: 3600,
+                  moveX: 50,
+                  emotion: 'calm',
+                  sound: 'yawn',
+                })
+              }
+              title="Toque para deitar no tapete"
+              className="absolute left-1/2 -translate-x-1/2 bottom-[8%] z-[3] transition-transform hover:scale-105 cursor-pointer"
+            >
+              <RugSvg className="w-36 h-11 sm:w-44 sm:h-12" />
+            </button>
+          </>
+        )}
+
+        {/* --- KITCHEN BOWL --- */}
+        {world.room === 'kitchen' && (
+          <div className="absolute left-[18%] bottom-[11%] z-[6]">
+            <BowlSvg filled={bowlFilled} className="w-20 h-12 sm:w-24 sm:h-14" />
+          </div>
+        )}
+
+        {/* --- BATHROOM STYLIZED MESS --- */}
+        {world.room === 'bathroom' && world.poopPresent && (
           <div
-            className={`relative w-44 sm:w-52 drop-shadow-[0_18px_20px_rgba(12,45,51,0.34)] ${
-              world.reducedMotion
-                ? ''
-                : world.isSleeping
-                  ? 'pw-anim-breathe'
-                  : world.action === 'bath_shake'
-                    ? 'pw-anim-shake'
-                    : world.action === 'dance'
-                      ? 'pw-anim-dance'
-                      : world.action === 'stretch'
-                        ? 'pw-anim-stretch'
-                        : ''
-            }`}
+            className="absolute z-[7] -translate-x-1/2 -translate-y-1/2"
+            style={{ left: `${world.poopSpot.x}%`, top: `${world.poopSpot.y}%` }}
           >
-            <AnimatedMascot
-              mascotId={species}
-              image={image}
-              name={pet.name}
-              mood={toMascotMood(world.action, world.isSleeping, needInfo.mood)}
-              accessory={selectedAccessory}
-              sizeClass="w-full aspect-square"
-              allowAutonomous={!world.reducedMotion && !world.isSleeping}
-              onTap={() => {
-                if (world.isSleeping) {
-                  wakeUp();
-                } else {
-                  runPhysicalAction('pet');
-                }
-              }}
-            />
+            <StylizedMessSvg className="w-12 h-12" />
+          </div>
+        )}
 
-            {/* Progressive dirt smudges tied to hygiene */}
-            <DirtOverlaySvg stage={dirtStage} soapCoverage={world.soapCoverage} />
+        {/* --- PORTABLE PILLOW (usable in ANY room!) --- */}
+        {portablePillowPos && (
+          <button
+            type="button"
+            onPointerDown={(e) => startDrag({ type: 'pillow' }, e)}
+            onClick={() =>
+              performAction('lie', 'Mmm… que travesseiro gostoso para descansar!', {
+                durationMs: 3600,
+                moveX: portablePillowPos.x,
+                emotion: 'sleepy',
+                sound: 'pillow',
+                onAllowed: () => {
+                  setWorld((prev) => ({
+                    ...prev,
+                    needs: { ...prev.needs, energy: clamp(prev.needs.energy + 8, 20, 100) },
+                  }));
+                },
+              })
+            }
+            style={{ left: `${portablePillowPos.x}%`, top: `${portablePillowPos.y}%` }}
+            className="absolute z-[6] -translate-x-1/2 -translate-y-1/2 touch-none cursor-grab active:cursor-grabbing"
+            title="Arraste para qualquer lugar ou toque para deitar"
+          >
+            <PillowSvg className="w-16 h-11" />
+          </button>
+        )}
 
-            {/* Live soap foam bubbles removed progressively by shower */}
-            <SoapFoamSvg coverage={world.soapCoverage} rinse={world.rinseCoverage} />
+        {/* --- DRAGGABLE BASKET (Etapa 3) --- */}
+        {basketActive && (
+          <div
+            onPointerDown={(e) => startDrag({ type: 'basket' }, e)}
+            style={{ left: `${basketPos.x}%`, top: `${basketPos.y}%` }}
+            className="absolute z-[8] -translate-x-1/2 -translate-y-1/2 touch-none cursor-grab active:cursor-grabbing"
+            title="Arraste o cesto pelo cômodo"
+          >
+            <BasketSvg hasBall={basketHasBall} className="w-20 h-14" />
+          </div>
+        )}
 
-            {/* Animated water spray */}
-            {waterSplash && (
-              <div className="pointer-events-none absolute inset-x-4 top-2 flex justify-around text-[#55C5E8] animate-pulse">
-                <Droplets className="h-7 w-7 fill-[#55C5E8]" />
-                <Droplets className="h-8 w-8 fill-[#E0F7FF]" />
-                <Droplets className="h-7 w-7 fill-[#55C5E8]" />
-              </div>
-            )}
+        {/* --- STACKING BLOCKS (Etapa 3) --- */}
+        {blocksActive &&
+          blocks.map((block) => (
+            <div
+              key={block.id}
+              onPointerDown={(e) => startDrag({ type: 'block', blockId: block.id }, e)}
+              style={{ left: `${block.x}%`, top: `${block.y}%` }}
+              className="absolute z-[9] -translate-x-1/2 -translate-y-1/2 touch-none cursor-grab active:cursor-grabbing"
+            >
+              <BlockSvg color={block.color} label={block.label} className="w-11 h-11 drop-shadow" />
+            </div>
+          ))}
 
-            {/* Clean sparkles on bath completion */}
-            {bathSparkle && (
-              <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-[#FFD34E] animate-ping">
-                <Sparkles className="h-16 w-16" />
-              </div>
-            )}
+        {/* --- ACTIVE PHYSICAL TOYS (Rope, Squeaky, Butterfly, Mystery Box) --- */}
+        {ropeActive && (
+          <button
+            type="button"
+            onClick={() =>
+              performAction('tug', 'Puxa! Grrr brincalhão!', {
+                durationMs: 1900,
+                emotion: 'excited',
+                sound: 'tug',
+                onAllowed: () =>
+                  setWorld((p) => ({
+                    ...p,
+                    needs: { ...p.needs, fun: clamp(p.needs.fun + 6, 20, 100) },
+                  })),
+              })
+            }
+            className="absolute left-[14%] bottom-[13%] z-[8] hover:scale-105 transition-transform cursor-pointer"
+          >
+            <RopeSvg className="w-16 h-10" />
+          </button>
+        )}
 
-            {/* Blanket over sleeping mascot */}
-            {world.room === 'bedroom' && world.isSleeping && world.blanketOn && (
-              <div className="pointer-events-none absolute inset-x-3 bottom-1 z-30">
-                <BlanketSvg className="w-full h-16 drop-shadow-md" />
-              </div>
-            )}
+        {squeakyActive && (
+          <button
+            type="button"
+            onClick={() =>
+              performAction('dance', 'Nota musical alegre! Olha minha dancinha!', {
+                durationMs: 2200,
+                emotion: 'happy',
+                sound: 'squeak',
+                onAllowed: () =>
+                  setWorld((p) => ({
+                    ...p,
+                    needs: { ...p.needs, fun: clamp(p.needs.fun + 6, 20, 100) },
+                  })),
+              })
+            }
+            className="absolute right-[14%] bottom-[13%] z-[8] hover:scale-110 transition-transform cursor-pointer"
+          >
+            <SqueakyToySvg className="w-12 h-12" />
+          </button>
+        )}
 
-            {/* Sleeping Zzz */}
-            {world.isSleeping && (
-              <div
-                className="pointer-events-none absolute -top-2 right-2 z-30 flex items-center gap-1 rounded-full bg-[#123F46] px-2.5 py-1 text-xs font-extrabold text-[#FFD34E] shadow-md pw-anim-float"
-                style={{ transform: facingLeft ? 'scaleX(-1)' : undefined }}
-              >
-                <Moon className="h-3.5 w-3.5" />
-                Zzz
-              </div>
-            )}
+        {butterflyActive && (
+          <button
+            type="button"
+            onClick={() => {
+              foxAudio.play('butterfly');
+              moveMascotTo(butterflyPos.x);
+              performAction('chase', 'Vou alcançar a borboleta!', {
+                durationMs: 1600,
+                emotion: 'curious',
+                sound: 'jump',
+                onAllowed: () =>
+                  setWorld((p) => ({
+                    ...p,
+                    needs: { ...p.needs, fun: clamp(p.needs.fun + 7, 20, 100) },
+                  })),
+              });
+            }}
+            style={{ left: `${butterflyPos.x}%`, top: `${butterflyPos.y}%` }}
+            className="absolute z-[12] -translate-x-1/2 -translate-y-1/2 transition-all duration-500 cursor-pointer"
+          >
+            <ButterflySvg className="w-12 h-12 drop-shadow" />
+          </button>
+        )}
 
-            {/* Mild health condition indicator */}
-            {world.condition && !world.isSleeping && (
-              <div
-                className="pointer-events-none absolute -top-1 left-2 z-30 rounded-full bg-[#FF6F61] px-2.5 py-1 text-[10px] font-bold text-white shadow-md"
-                style={{ transform: facingLeft ? 'scaleX(-1)' : undefined }}
-              >
-                {HEALTH_CONDITIONS[world.condition].label}
+        {mysteryBoxActive && (
+          <button
+            type="button"
+            onClick={() => {
+              if (!mysteryBoxOpened) {
+                setMysteryBoxOpened(true);
+                foxAudio.play('box_open');
+                flashEmotion('surprised', 3600);
+                setWorld((p) => ({
+                  ...p,
+                  action: 'investigate',
+                  coins: p.coins + 7,
+                  needs: {
+                    ...p.needs,
+                    fun: clamp(p.needs.fun + 10, 20, 100),
+                    wellbeing: clamp(p.needs.wellbeing + 5, 10, 100),
+                  },
+                  shortHistory: pushHistory(p, `${pet.name} abriu a Caixa Misteriosa e ganhou +7 moedas!`),
+                }));
+                say('Opa! Uma estrelinha brilhante e +7 moedas!', 3400, true);
+                scheduleIdle(2000);
+              } else {
+                setMysteryBoxOpened(false);
+                say('Fechei a caixa! Toque de novo para outra surpresa!');
+              }
+            }}
+            className="absolute right-[24%] bottom-[13%] z-[8] hover:scale-105 transition-transform cursor-pointer"
+          >
+            <MysteryBoxSvg opened={mysteryBoxOpened} className="w-14 h-14" />
+          </button>
+        )}
+
+        {/* --- PHYSICS THROWABLE BALL --- */}
+        {activeBall && activeBall.phase !== 'fetched' && (
+          <div
+            onPointerDown={(e) => startDrag({ type: 'ball' }, e)}
+            style={{
+              left: `${activeBall.x}%`,
+              top: `${activeBall.y}%`,
+              width: activeBall.size,
+              height: activeBall.size,
+            }}
+            className="absolute z-[14] -translate-x-1/2 -translate-y-1/2 touch-none cursor-grab active:cursor-grabbing drop-shadow-md"
+            title="Arraste e solte rápido para lançar!"
+          >
+            <ToyBallSvg variant={activeBall.variant} className="w-full h-full" />
+          </div>
+        )}
+
+        {/* --- GAMEROOM OVERLAY --- */}
+        {world.room === 'gameroom' ? (
+          <div className="relative z-10 p-4 pt-14">
+            {activeMiniGame ? (
+              <FoxMiniGames
+                game={activeMiniGame}
+                petName={pet.name}
+                species={species}
+                calmMode={world.reducedMotion}
+                onFoxReact={(_act, text) => say(text, 2800)}
+                onComplete={handleMiniGameComplete}
+                onClose={() => setActiveMiniGame(null)}
+              />
+            ) : (
+              <div className="rounded-2xl bg-white/95 p-4 border-2 border-[#123F46]/15 space-y-3 shadow-md">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-display font-bold text-base text-[#123F46]">
+                      Sala de Jogos
+                    </h3>
+                    <p className="text-xs text-[#385558]">
+                      Partidas concluídas: {world.minigameProgress.totalPlayed}
+                    </p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {[
+                    {
+                      id: 'stars' as const,
+                      label: 'Pegue as Estrelas',
+                      desc: 'Atenção e coordenação',
+                      wins: world.minigameProgress.starsWins,
+                      color: '#FF9848',
+                    },
+                    {
+                      id: 'memory_seq' as const,
+                      label: 'Memória da Ilha',
+                      desc: 'Sequência visual e sonora',
+                      wins: world.minigameProgress.memoryWins,
+                      color: '#3978F6',
+                    },
+                    {
+                      id: 'languages' as const,
+                      label: 'Brincando com Palavras',
+                      desc: 'Vocabulário e idiomas',
+                      wins: world.minigameProgress.languagesWins,
+                      color: '#21B8A8',
+                    },
+                  ].map((g) => (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => setActiveMiniGame(g.id)}
+                      className="rounded-2xl border-2 border-[#CFE0DC] bg-[#F7FAF9] hover:border-[#123F46] p-3 text-left flex flex-col justify-between gap-2 cursor-pointer"
+                    >
+                      <div>
+                        <span
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-white mb-1.5"
+                          style={{ backgroundColor: g.color }}
+                        >
+                          <Play className="w-4 h-4" />
+                        </span>
+                        <p className="font-display font-bold text-sm text-[#123F46]">{g.label}</p>
+                        <p className="text-[11px] text-[#385558]">{g.desc}</p>
+                      </div>
+                      <span className="text-[11px] font-bold text-[#155B52]">{g.wins} vitória(s)</span>
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
           </div>
-        </div>
-
-        {/* Speech bubble */}
-        <div className="absolute inset-x-4 bottom-3 z-30">
-          <div className="mx-auto flex max-w-md items-center justify-between gap-2 rounded-2xl border-2 border-[#21B8A8]/50 bg-white/95 px-3.5 py-2 text-xs font-bold text-[#123F46] shadow-lg">
-            <span>{speech}</span>
-            {needInfo.targetRoom && needInfo.targetRoom !== world.room && (
-              <button
-                type="button"
-                data-interactive-prop="true"
-                onClick={() => changeRoom(needInfo.targetRoom!)}
-                className="shrink-0 rounded-lg bg-[#FF6F61] px-2.5 py-1 text-[11px] font-extrabold text-white cursor-pointer"
-              >
-                Ir lá
-              </button>
-            )}
+        ) : (
+          /* --- OFFICIAL MASCOT ACTOR (with layered Outfit + Dirt + Foam) --- */
+          <div
+            ref={mascotRef}
+            onPointerMove={handleMascotPointerMove}
+            style={{
+              left: mascotLeft,
+              top: mascotTop,
+              transform: `translate(-50%, ${mascotTop ? '-50%' : '0'}) scaleX(${petFacing}) ${
+                lakePhase === 'crouch' ? 'scaleY(0.84)' : ''
+              }`,
+            }}
+            className={`absolute ${mascotTop ? '' : 'bottom-[13%]'} z-10 w-44 h-44 sm:w-52 sm:h-52 transition-all duration-500 ease-out touch-none cursor-pointer`}
+          >
+            <div className="relative h-full w-full">
+              <AnimatedMascot
+                mascotId={species}
+                image={image}
+                name={pet.name}
+                mood={mascotMood}
+                accessory={selectedAccessory}
+                sizeClass="w-full h-full"
+                allowAutonomous={!world.reducedMotion}
+                interactive={!dragKind}
+                onTap={() => {
+                  foxAudio.play('vocal');
+                  flashEmotion('happy', 2600);
+                  say(profile.vocalWord + ' ' + profile.petLine, 3000);
+                }}
+              />
+              {/* Layered Closet Wearables directly over official mascot PNG */}
+              <MascotOutfitOverlay
+                hat={world.outfit.hat}
+                glasses={world.outfit.glasses}
+                neck={world.outfit.neck}
+                outfit={world.outfit.outfit}
+                shoes={world.outfit.shoes}
+              />
+              {/* Progressive Dirt & Bath Soap Foam */}
+              <DirtOverlaySvg stage={dirtStage} soapCoverage={world.soapCoverage} />
+              <SoapFoamSvg coverage={world.soapCoverage} rinse={world.rinseCoverage} />
+            </div>
           </div>
-        </div>
+        )}
+
+        {/* Speech Bubble */}
+        {speech && world.room !== 'gameroom' && (
+          <div className="pointer-events-none absolute inset-x-4 bottom-3 z-30 flex justify-center">
+            <div className="rounded-2xl border-2 border-[#123F46]/15 bg-white/95 px-4 py-2 text-center text-xs sm:text-sm font-bold text-[#123F46] shadow-md max-w-md">
+              {speech}
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Room-Specific Interactive Controls & Draggable Tools */}
-      {world.room === 'living' && (
-        <div className="rounded-3xl bg-white border-2 border-[#B8DCD6] p-4 space-y-3 shadow-xs">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="flex items-center gap-2 font-display text-sm font-bold text-[#123F46]">
-              <Footprints className="h-4 w-4 text-[#21B8A8]" />
-              Ações físicas de {pet.name}
-            </h3>
-            <span className="text-[11px] font-semibold text-[#385558]">
-              Toque no mascote para carinho ou no chão para caminhar
-            </span>
-          </div>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-            {LIVING_ACTIONS.map((act) => (
-              <button
-                key={act.id}
-                type="button"
-                onClick={() => runPhysicalAction(act.id, act.speech)}
-                className={`min-h-[42px] rounded-xl border-2 px-2 py-1.5 text-xs font-bold transition cursor-pointer ${
-                  world.action === act.id
-                    ? 'border-[#123F46] bg-[#123F46] text-[#FFD34E]'
-                    : 'border-[#DCE8E6] bg-[#F3F6F4] text-[#123F46] hover:border-[#21B8A8] hover:bg-[#E7F9F5]'
-                }`}
-              >
-                {act.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
+      {/* --- ROOM-SPECIFIC INTERACTIVE TRAYS (drag & drop required where applicable!) --- */}
       {world.room === 'kitchen' && (
-        <div className="rounded-3xl bg-white border-2 border-[#FFCFAB] p-4 space-y-3 shadow-xs">
+        <div className="rounded-2xl border-2 border-[#B8DCD6] bg-white p-3 space-y-2.5 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap gap-2">
-              {([
-                { id: 'fruitbowl', label: 'Fruteira' },
-                { id: 'fridge', label: 'Geladeira' },
-                { id: 'cupboard', label: 'Armário' },
-              ] as const).map((z) => (
+            <div className="flex items-center gap-1.5">
+              {(
+                [
+                  { id: 'fruitbowl', label: 'Fruteira' },
+                  { id: 'fridge', label: 'Geladeira' },
+                  { id: 'cupboard', label: 'Armário' },
+                ] as const
+              ).map((z) => (
                 <button
                   key={z.id}
                   type="button"
-                  onClick={() => setOpenKitchenZone(z.id)}
-                  className={`min-h-[40px] rounded-xl px-4 py-1.5 text-xs font-extrabold transition cursor-pointer ${
-                    openKitchenZone === z.id
-                      ? 'bg-[#FF6F61] text-white shadow-sm'
-                      : 'bg-[#FFF3E7] text-[#123F46] hover:bg-[#FFE3C8]'
+                  onClick={() => setKitchenZone(z.id)}
+                  className={`min-h-[38px] rounded-xl px-3 text-xs font-bold cursor-pointer ${
+                    kitchenZone === z.id
+                      ? 'bg-[#FF6F61] text-white'
+                      : 'bg-[#F3F6F4] text-[#123F46] border border-[#CFE0DC]'
                   }`}
                 >
                   {z.label}
                 </button>
               ))}
             </div>
-            <span className="text-[11px] font-bold text-[#B84A15]">
-              Arraste o alimento até o mascote ou a tigela!
+            <span className="text-[11px] font-semibold text-[#385558]">
+              Arraste um item até o mascote para alimentar
             </span>
           </div>
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-5">
+          <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
             {kitchenItems.map((item) => {
-              const stock = item.firestoreFoodKey ? pet.inventory?.[item.firestoreFoodKey] : undefined;
+              const bagQty = item.firestoreFoodKey ? pet.inventory?.[item.firestoreFoodKey] || 0 : null;
               return (
                 <div
                   key={item.key}
                   onPointerDown={(e) => startDrag({ type: 'food', item }, e)}
-                  className="touch-none flex flex-col items-center gap-1 rounded-2xl border-2 border-[#F0D5C2] bg-[#FFF8F2] p-2.5 text-center shadow-xs hover:border-[#FF9848] hover:shadow-md active:scale-95 transition cursor-grab"
+                  className="flex flex-col items-center gap-1 rounded-2xl border-2 border-[#DCE8E6] bg-[#F7FAF9] hover:border-[#FF9848] p-2 text-center touch-none cursor-grab active:cursor-grabbing"
                 >
-                  <KitchenFoodSvg item={item.key} className="w-12 h-12 pointer-events-none" />
-                  <span className="text-xs font-extrabold text-[#123F46] leading-tight">
+                  <KitchenFoodSvg item={item.key} className="w-11 h-11" />
+                  <span className="text-[11px] font-bold text-[#123F46] leading-tight">
                     {item.shortLabel}
                   </span>
-                  <span className="text-[10px] font-semibold text-[#5A7679]">
-                    {item.kind === 'drink' ? 'Bebida' : `+${item.hungerBoost} fome`}
-                    {typeof stock === 'number' && stock > 0 ? ` · ${stock} mochila` : ''}
-                  </span>
+                  {bagQty !== null && (
+                    <span className="text-[10px] font-semibold text-[#155B52]">Mochila: {bagQty}</span>
+                  )}
                 </div>
               );
             })}
@@ -1527,217 +2302,257 @@ export function UniversalPetWorld({
       )}
 
       {world.room === 'bathroom' && (
-        <div className="rounded-3xl bg-white border-2 border-[#B3CEFB] p-4 space-y-3 shadow-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="font-display text-sm font-bold text-[#123F46]">
-                Banho interativo (arraste sobre o mascote)
-              </h3>
-              <p className="text-[11px] font-medium text-[#385558]">
-                Espuma: <strong className="text-[#3978F6]">{Math.round(world.soapCoverage)}%</strong> · Enxágue:{' '}
-                <strong className="text-[#21B8A8]">{Math.round(world.rinseCoverage)}%</strong> (a higiene sobe ao concluir o enxágue!)
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={sendToPotty}
-              disabled={world.poopPresent}
-              className="min-h-[40px] rounded-xl bg-[#9670E8] hover:bg-[#7A53D1] disabled:opacity-45 px-3.5 py-2 text-xs font-extrabold text-white cursor-pointer"
-            >
-              Ir ao tapete
-            </button>
-          </div>
-          <div className="grid grid-cols-3 gap-3">
+        <div className="rounded-2xl border-2 border-[#B8DCD6] bg-white p-3 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+          <div className="flex items-center gap-3 flex-wrap">
             <div
-              onPointerDown={(e) => startDrag({ type: 'soap' }, e)}
-              className="touch-none flex flex-col items-center gap-1 rounded-2xl border-2 border-[#FFD34E] bg-[#FFFBEB] p-3 cursor-grab hover:shadow-md active:scale-95 transition"
+              onPointerDown={(e) => startDrag({ type: 'sponge' }, e)}
+              className="flex flex-col items-center gap-1 rounded-2xl border-2 border-[#FFD34E] bg-[#FFFBEB] px-3 py-2 touch-none cursor-grab active:cursor-grabbing"
             >
-              <SoapSpongeSvg className="w-14 h-14 pointer-events-none" />
-              <span className="text-xs font-extrabold text-[#123F46]">1. Sabonete</span>
-              <span className="text-[10px] text-[#6B5000] text-center">Arraste para espumar</span>
+              <SoapSpongeSvg className="w-11 h-11" />
+              <span className="text-[11px] font-bold text-[#123F46]">
+                Sabão ({Math.round(world.soapCoverage)}%)
+              </span>
             </div>
             <div
               onPointerDown={(e) => startDrag({ type: 'shower' }, e)}
-              className="touch-none flex flex-col items-center gap-1 rounded-2xl border-2 border-[#55C5E8] bg-[#EFFAFF] p-3 cursor-grab hover:shadow-md active:scale-95 transition"
+              className="flex flex-col items-center gap-1 rounded-2xl border-2 border-[#55C5E8] bg-[#E0F7FF] px-3 py-2 touch-none cursor-grab active:cursor-grabbing"
             >
-              <ShowerHeadSvg spraying={dragTool?.type === 'shower'} className="w-14 h-14 pointer-events-none" />
-              <span className="text-xs font-extrabold text-[#123F46]">2. Chuveiro</span>
-              <span className="text-[10px] text-[#0E5870] text-center">Arraste para enxaguar</span>
-            </div>
-            <div
-              onPointerDown={(e) => startDrag({ type: 'shovel' }, e)}
-              className={`touch-none flex flex-col items-center gap-1 rounded-2xl border-2 p-3 cursor-grab transition ${
-                world.poopPresent
-                  ? 'border-[#FF6F61] bg-[#FFF0EB] shadow-md animate-pulse'
-                  : 'border-[#CFE0DC] bg-[#F3F6F4] opacity-70'
-              }`}
-            >
-              <ShovelSvg className="w-14 h-14 pointer-events-none" />
-              <span className="text-xs font-extrabold text-[#123F46]">3. Pá</span>
-              <span className="text-[10px] text-[#385558] text-center">
-                {world.poopPresent ? 'Arraste até o tapete' : 'Sem sujeira agora'}
+              <ShowerHeadSvg spraying={dragKind?.type === 'shower'} className="w-11 h-11" />
+              <span className="text-[11px] font-bold text-[#123F46]">
+                Chuveiro ({Math.round(world.rinseCoverage)}%)
               </span>
             </div>
+            {world.poopPresent && (
+              <div
+                onPointerDown={(e) => startDrag({ type: 'shovel' }, e)}
+                className="flex flex-col items-center gap-1 rounded-2xl border-2 border-[#21B8A8] bg-[#E4F8F5] px-3 py-2 touch-none cursor-grab active:cursor-grabbing"
+              >
+                <ShovelSvg className="w-11 h-11" />
+                <span className="text-[11px] font-bold text-[#123F46]">Pá</span>
+              </div>
+            )}
           </div>
+          <p className="text-xs font-semibold text-[#155B52] max-w-xs">{bathHint}</p>
         </div>
       )}
 
       {world.room === 'bedroom' && (
-        <div className="rounded-3xl bg-white border-2 border-[#D2C2F7] p-4 space-y-3 shadow-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="font-display text-sm font-bold text-[#123F46]">Hora do descanso</h3>
-              <p className="text-[11px] font-medium text-[#5A4982]">
-                Arraste o travesseiro e o cobertor para a cama ou toque em Dormir.
-              </p>
-            </div>
+        <div className="rounded-2xl border-2 border-[#B8DCD6] bg-white p-3 flex flex-wrap items-center justify-between gap-2.5 shadow-xs">
+          <div className="flex items-center gap-2 flex-wrap">
             <button
               type="button"
-              onClick={world.isSleeping ? wakeUp : startSleep}
-              className="saluve-btn-tactile min-h-[42px] inline-flex items-center gap-1.5 rounded-xl bg-[#9670E8] hover:bg-[#7A53D1] px-4 py-2 text-xs font-extrabold text-white cursor-pointer"
+              onClick={() => {
+                foxAudio.play('lamp');
+                setWorld((prev) => ({ ...prev, lightOn: !prev.lightOn }));
+                say(world.lightOn ? 'Luz apagada! Ambiente calminho para dormir.' : 'Luz acesa!');
+              }}
+              className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border-2 border-[#123F46]/20 bg-[#F3F6F4] px-3 text-xs font-bold text-[#123F46] cursor-pointer"
             >
-              {world.isSleeping ? <Sun className="h-4 w-4 text-[#FFD34E]" /> : <Moon className="h-4 w-4" />}
-              {world.isSleeping ? 'Acordar agora' : 'Colocar para dormir'}
+              {world.lightOn ? <Lamp className="w-4 h-4 text-[#E09F1F]" /> : <LampFloor className="w-4 h-4 text-[#9670E8]" />}
+              {world.lightOn ? 'Apagar luz' : 'Acender luz'}
             </button>
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div
               onPointerDown={(e) => startDrag({ type: 'pillow' }, e)}
-              className="touch-none flex flex-col items-center gap-1 rounded-2xl border-2 border-[#D2C2F7] bg-[#F7F3FF] p-3 cursor-grab hover:shadow-md"
+              className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border-2 border-[#9670E8] bg-[#F5F0FF] px-3 py-1.5 touch-none cursor-grab active:cursor-grabbing"
             >
-              <PillowSvg className="w-16 h-11 pointer-events-none" />
-              <span className="text-xs font-extrabold text-[#123F46]">Travesseiro</span>
+              <PillowSvg className="w-9 h-7" />
+              <span className="text-xs font-bold text-[#123F46]">Travesseiro</span>
             </div>
             <div
               onPointerDown={(e) => startDrag({ type: 'blanket' }, e)}
-              className="touch-none flex flex-col items-center gap-1 rounded-2xl border-2 border-[#93C5FD] bg-[#EFF6FF] p-3 cursor-grab hover:shadow-md"
+              className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border-2 border-[#3978F6] bg-[#EFF6FF] px-3 py-1.5 touch-none cursor-grab active:cursor-grabbing"
             >
-              <BlanketSvg className="w-16 h-11 pointer-events-none" />
-              <span className="text-xs font-extrabold text-[#123F46]">Cobertor (dormir)</span>
+              <BlanketSvg className="w-9 h-7" />
+              <span className="text-xs font-bold text-[#123F46]">Cobertor</span>
             </div>
-            <button
-              type="button"
-              onClick={() => setWorld((p) => ({ ...p, lightOn: !p.lightOn }))}
-              className="col-span-2 sm:col-span-1 flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-[#FFD34E] bg-[#FFFBEB] p-3 cursor-pointer"
-            >
-              {world.lightOn ? <Lamp className="h-8 w-8 text-[#FF9848]" /> : <LampFloor className="h-8 w-8 text-[#9670E8]" />}
-              <span className="text-xs font-extrabold text-[#123F46]">
-                Luz: {world.lightOn ? 'Acesa' : 'Apagada'}
-              </span>
-            </button>
           </div>
+          <button
+            type="button"
+            onClick={() =>
+              performAction(
+                world.isSleeping ? 'wake' : 'sleep',
+                world.isSleeping ? 'Bom dia! Energia recarregada!' : 'Boa noite… descansando tranquilo!',
+                { durationMs: 2200, sound: world.isSleeping ? 'wake' : 'yawn', emotion: world.isSleeping ? 'happy' : 'sleepy' }
+              )
+            }
+            className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl bg-[#9670E8] px-4 text-xs font-bold text-white cursor-pointer"
+          >
+            {world.isSleeping ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            {world.isSleeping ? 'Acordar' : 'Dormir'}
+          </button>
         </div>
       )}
 
       {world.room === 'health' && (
-        <div className="rounded-3xl bg-white border-2 border-[#9AE3D7] p-4 space-y-3 shadow-xs">
+        <div className="rounded-2xl border-2 border-[#B8DCD6] bg-white p-3 space-y-2.5 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="font-display text-sm font-bold text-[#123F46]">
-                Laboratório de Saúde (itens fictícios e educativos)
-              </h3>
-              <p className="text-[11px] font-medium text-[#385558]">
-                {world.condition
-                  ? HEALTH_CONDITIONS[world.condition].careHint
-                  : 'Arraste a compressa ou ofereça uma poção mágica para manter a vitalidade alta.'}
-              </p>
+            <div className="flex items-center gap-2">
+              <ThermometerSvg hot={Boolean(world.condition)} className="w-7 h-12" />
+              <div>
+                <p className="text-xs font-extrabold text-[#123F46]">
+                  {world.condition
+                    ? HEALTH_CONDITIONS[world.condition].label
+                    : checkupDone
+                      ? 'Check-up concluído: tudo saudável!'
+                      : 'Pronto para o check-up'}
+                </p>
+                <p className="text-[11px] text-[#385558]">
+                  {world.condition
+                    ? HEALTH_CONDITIONS[world.condition].careHint
+                    : 'Arraste a compressa ou uma poção fictícia até o mascote.'}
+                </p>
+              </div>
             </div>
-            {world.condition && (
-              <span className="rounded-xl bg-[#E4F8F5] px-2.5 py-1 text-xs font-bold text-[#155B52]">
-                Recuperação: {Math.round(world.conditionRecovery)}%
-              </span>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                setCheckupDone(true);
+                foxAudio.play('discover');
+                say(
+                  world.condition
+                    ? HEALTH_CONDITIONS[world.condition].symptomLine
+                    : 'Temperatura normal e coração forte! Tudo ótimo!'
+                );
+              }}
+              className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-[#155B52] px-3 text-xs font-bold text-white cursor-pointer"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              Check-up
+            </button>
           </div>
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div className="flex flex-wrap items-center gap-2">
             <div
               onPointerDown={(e) => startDrag({ type: 'compress' }, e)}
-              className="touch-none flex flex-col items-center gap-1 rounded-2xl border-2 border-[#55C5E8] bg-[#EFFAFF] p-3 text-center cursor-grab hover:shadow-md"
+              className="flex flex-col items-center gap-1 rounded-xl border-2 border-[#55C5E8] bg-[#E0F7FF] px-3 py-1.5 touch-none cursor-grab active:cursor-grabbing"
             >
-              <CompressSvg className="w-14 h-10 pointer-events-none" />
-              <span className="text-xs font-extrabold text-[#123F46]">Compressa</span>
-              <span className="text-[10px] text-[#0E5870]">Arraste até o mascote</span>
+              <CompressSvg className="w-11 h-7" />
+              <span className="text-[10px] font-bold text-[#123F46]">Compressa</span>
             </div>
-            {HEALTH_POTIONS.map((potion) => (
+            {HEALTH_POTIONS.map((p) => (
               <div
-                key={potion.id}
-                onPointerDown={(e) => startDrag({ type: 'potion', potionId: potion.id }, e)}
-                onClick={() => givePotion(potion.id)}
-                className="touch-none flex flex-col items-center gap-1 rounded-2xl border-2 border-[#CFE0DC] bg-[#F3F6F4] hover:bg-white p-3 text-center cursor-grab hover:shadow-md transition"
+                key={p.id}
+                onPointerDown={(e) => startDrag({ type: 'potion', potionId: p.id }, e)}
+                className="flex flex-col items-center gap-1 rounded-xl border-2 border-[#DCE8E6] bg-[#F7FAF9] hover:border-[#21B8A8] px-3 py-1.5 touch-none cursor-grab active:cursor-grabbing"
               >
-                <PotionBottleSvg color={potion.color} liquid={potion.liquid} className="w-12 h-12 pointer-events-none" />
-                <span className="text-xs font-extrabold text-[#123F46] leading-tight">{potion.label}</span>
-                <span className="text-[10px] text-[#385558]">+{potion.healthBoost} saúde</span>
+                <PotionBottleSvg color={p.color} liquid={p.liquid} className="w-9 h-9" />
+                <span className="text-[10px] font-bold text-[#123F46]">{p.label}</span>
               </div>
             ))}
           </div>
         </div>
       )}
 
+      {world.room === 'forest' && (
+        <div className="rounded-2xl border-2 border-[#B8DCD6] bg-white p-3 space-y-2 shadow-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-extrabold text-[#123F46]">
+              Itens da Floresta — arraste até o mascote para explorar
+            </span>
+            <span className="text-[11px] font-bold text-[#155B52]">
+              {world.discoveredForest.length}/{FOREST_ITEMS.length}
+            </span>
+          </div>
+          <div className="grid grid-cols-4 gap-2">
+            {FOREST_ITEMS.map((item) => {
+              const found = world.discoveredForest.includes(item.id);
+              return (
+                <div
+                  key={item.id}
+                  onPointerDown={(e) => startDrag({ type: 'forest_item', itemId: item.id }, e)}
+                  className={`flex flex-col items-center gap-1 rounded-2xl border-2 p-2 text-center touch-none cursor-grab active:cursor-grabbing ${
+                    found ? 'border-[#A8D94D] bg-[#F4FCE3]' : 'border-[#DCE8E6] bg-[#F7FAF9]'
+                  }`}
+                >
+                  <ForestItemSvg item={item.id} className="w-10 h-10" />
+                  <span className="text-[11px] font-bold text-[#123F46]">{item.label}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {world.room === 'closet' && (
-        <div className="grid gap-4 rounded-3xl border-2 border-[#CFE0DC] bg-white p-4 sm:grid-cols-2 shadow-xs">
-          <div>
-            <h3 className="mb-2 flex items-center gap-1.5 text-sm font-extrabold text-[#123F46]">
-              <Palette className="h-4 w-4 text-[#FF6F61]" />
-              Acessórios
-            </h3>
-            <div className="flex flex-wrap gap-2">
-              {PET_ACCESSORIES.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => void customize(item.id, decoration)}
-                  className={`rounded-xl border-2 px-3 py-1.5 text-xs font-bold cursor-pointer ${
-                    selectedAccessory === item.id
-                      ? 'border-[#123F46] bg-[#123F46] text-[#FFD34E]'
-                      : 'border-[#DCE8E6] text-[#123F46] hover:border-[#21B8A8]'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
+        <div className="rounded-2xl border-2 border-[#B8DCD6] bg-white p-3.5 space-y-3 shadow-xs">
+          <div className="flex items-center gap-1.5 overflow-x-auto saluve-scroll-x pb-0.5">
+            {CLOSET_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveClosetTab(tab.id)}
+                className={`shrink-0 min-h-[38px] rounded-xl px-3 text-xs font-bold whitespace-nowrap cursor-pointer ${
+                  activeClosetTab === tab.id
+                    ? 'bg-[#123F46] text-[#FFD34E]'
+                    : 'bg-[#F3F6F4] text-[#123F46] border border-[#CFE0DC]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
-          <div>
-            <h3 className="mb-2 flex items-center gap-1.5 text-sm font-extrabold text-[#123F46]">
-              <Star className="h-4 w-4 text-[#FF9848]" />
-              Cenário
-            </h3>
-            <div className="flex flex-wrap gap-2">
-              {PET_DECORATIONS.map((item) => (
+          <div className="flex flex-wrap gap-2">
+            {currentClosetTabDef.options.map((opt) => {
+              const selected = world.outfit[activeClosetTab] === opt.id;
+              return (
                 <button
-                  key={item.id}
+                  key={opt.id}
                   type="button"
-                  onClick={() => void customize(selectedAccessory, item.id)}
-                  className={`rounded-xl border-2 px-3 py-1.5 text-xs font-bold cursor-pointer ${
-                    decoration === item.id
-                      ? 'border-[#21B8A8] bg-[#E4F8F5] text-[#123F46]'
-                      : 'border-[#DCE8E6] text-[#123F46] hover:border-[#21B8A8]'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="sm:col-span-2 pt-2 border-t border-[#E3ECE9]">
-            <h3 className="mb-2 flex items-center gap-2 text-sm font-extrabold text-[#123F46]">
-              <Compass className="h-4 w-4 text-[#3978F6]" />
-              Trocar mascote (mantém moedas, XP, necessidades e acessórios)
-            </h3>
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-              {PET_SPECIES_LIST.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => void customize(selectedAccessory, decoration, item.id)}
-                  className={`rounded-2xl border-2 p-2 text-center text-[11px] font-bold transition cursor-pointer ${
-                    species === item.id
-                      ? 'border-[#21B8A8] bg-[#E4F8F5] text-[#123F46] shadow-sm'
+                  onClick={() => setOutfitPiece(activeClosetTab, opt.id)}
+                  className={`min-h-[40px] inline-flex items-center gap-2 rounded-xl border-2 px-3 text-xs font-bold cursor-pointer ${
+                    selected
+                      ? 'border-[#123F46] bg-[#E7F9F5] text-[#123F46]'
                       : 'border-[#DCE8E6] bg-white text-[#385558] hover:border-[#21B8A8]'
                   }`}
                 >
-                  <img src={item.image} alt={item.label} className="mx-auto mb-1 h-12 w-12 object-contain" />
-                  <span className="line-clamp-1">{item.label.split(' ')[0]}</span>
+                  <span className="h-3.5 w-3.5 rounded-full border border-[#123F46]/25" style={{ backgroundColor: opt.color }} />
+                  <span>{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* 6-Species Switcher (preserves 100% of progress, coins, XP, outfit & needs!) */}
+          <div className="border-t border-[#E3ECE9] pt-3 space-y-2">
+            <p className="text-[11px] font-bold text-[#385558]">
+              Trocar aparência do mascote (mantém todo progresso, moedas, roupas e necessidades)
+            </p>
+            <div className="flex items-center gap-2 overflow-x-auto saluve-scroll-x pb-0.5">
+              {PET_SPECIES_LIST.map((sp) => {
+                const active = sp.id === species;
+                return (
+                  <button
+                    key={sp.id}
+                    type="button"
+                    disabled={savingSpecies}
+                    onClick={() => void handleSwitchSpecies(sp.id)}
+                    className={`shrink-0 min-h-[44px] inline-flex items-center gap-2 rounded-xl border-2 px-2.5 text-xs font-bold cursor-pointer ${
+                      active
+                        ? 'border-[#FF6F61] bg-[#FFF0EB] text-[#123F46]'
+                        : 'border-[#DCE8E6] bg-[#F7FAF9] text-[#385558] hover:border-[#21B8A8]'
+                    }`}
+                  >
+                    <img src={sp.image} alt={sp.label} className="w-7 h-7 object-contain" />
+                    <span>{SPECIES_PROFILES[sp.id]?.shortLabel || sp.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {PET_DECORATIONS.map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  onClick={async () => {
+                    setDecoration(d.id);
+                    await onCustomize(selectedAccessory, d.id);
+                  }}
+                  className={`rounded-lg px-2.5 py-1 text-[10px] font-bold cursor-pointer ${
+                    decoration === d.id
+                      ? 'bg-[#21B8A8] text-white'
+                      : 'bg-[#EEF4F2] text-[#385558]'
+                  }`}
+                >
+                  {d.label}
                 </button>
               ))}
             </div>
@@ -1745,103 +2560,65 @@ export function UniversalPetWorld({
         </div>
       )}
 
-      {world.room === 'forest' && (
-        <div className="rounded-3xl border-2 border-[#C5E68B] bg-white p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
-          <div>
-            <h3 className="font-display text-sm font-bold text-[#155B52]">Floresta das descobertas</h3>
-            <p className="text-xs text-[#385558]">
-              Toque na Árvore, no Riacho ou na Bola no cenário para explorar e ganhar moedas.
-            </p>
-          </div>
-          <div className="flex gap-2">
+      {/* --- VOICE / TEXT COMMAND PANEL (Etapa 5) --- */}
+      <PetCommandPanel
+        species={species}
+        voiceReplyEnabled={world.voiceReplyEnabled}
+        onToggleVoiceReply={() =>
+          setWorld((p) => ({ ...p, voiceReplyEnabled: !p.voiceReplyEnabled }))
+        }
+        onCommand={handleCommand}
+      />
+
+      {/* --- SHORT HISTORY DRAWER --- */}
+      {historyOpen && (
+        <div className="rounded-2xl border-2 border-[#B8DCD6] bg-white p-3.5 shadow-xs space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#123F46]">
+              <Compass className="w-4 h-4 text-[#21B8A8]" />
+              Aconteceu recentemente
+            </span>
             <button
               type="button"
-              onClick={() => runPhysicalAction('sniff', 'Descobri uma folha cheirosa na trilha!')}
-              className="rounded-xl bg-[#A8D94D] px-3.5 py-2 text-xs font-extrabold text-[#123F46] cursor-pointer inline-flex items-center gap-1"
+              onClick={() => setHistoryOpen(false)}
+              className="text-xs font-bold text-[#385558] hover:text-[#123F46] cursor-pointer"
             >
-              <Eye className="h-3.5 w-3.5" />
-              Farejar pista
-            </button>
-            <button
-              type="button"
-              onClick={() => runPhysicalAction('dance', 'Dançando ao som dos passarinhos!')}
-              className="rounded-xl bg-[#155B52] px-3.5 py-2 text-xs font-extrabold text-white cursor-pointer inline-flex items-center gap-1"
-            >
-              <Smile className="h-3.5 w-3.5" />
-              Dançar
+              Fechar
             </button>
           </div>
+          <ul className="space-y-1 max-h-40 overflow-y-auto text-xs text-[#385558]">
+            {world.shortHistory.map((h) => (
+              <li key={h.id} className="flex items-center justify-between gap-2 border-b border-[#EEF4F2] pb-1">
+                <span>{h.text}</span>
+                <span className="text-[10px] text-[#769092] shrink-0">
+                  {new Date(h.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
-      {world.room === 'gameroom' && (
-        <div className="space-y-3">
-          {activeGame ? (
-            <FoxMiniGames
-              game={activeGame}
-              petName={pet.name}
-              species={species}
-              calmMode={world.reducedMotion}
-              onFoxReact={(act, msg) => runPhysicalAction(act === 'binky' ? 'jump' : act === 'celebrate' ? 'dance' : 'observe', msg, 1800)}
-              onComplete={handleMiniGameComplete}
-              onClose={() => setActiveGame(null)}
-            />
-          ) : (
-            <div className="rounded-3xl border-2 border-[#D2C2F7] bg-white p-4 space-y-3 shadow-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="flex items-center gap-2 font-display text-sm font-bold text-[#123F46]">
-                  <Award className="h-4 w-4 text-[#9670E8]" />
-                  Sala de jogos ({world.minigameProgress.totalPlayed} partida(s))
-                </h3>
-                <span className="text-xs font-bold text-[#155B52]">+18 moedas e diversão por jogo!</span>
-              </div>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                {([
-                  { id: 'stars' as MiniGameId, label: 'Pegue as Estrelas', desc: `Vitórias: ${world.minigameProgress.starsWins}`, bg: 'from-[#FF9848] to-[#FFD34E]', text: 'text-[#123F46]' },
-                  { id: 'memory_seq' as MiniGameId, label: 'Sequência das Cores', desc: `Vitórias: ${world.minigameProgress.memoryWins}`, bg: 'from-[#3978F6] to-[#55C5E8]', text: 'text-white' },
-                  { id: 'languages' as MiniGameId, label: 'Palavras & Idiomas', desc: `Vitórias: ${world.minigameProgress.languagesWins}`, bg: 'from-[#9670E8] to-[#FF6F61]', text: 'text-white' },
-                ]).map((g) => (
-                  <button
-                    key={g.id}
-                    type="button"
-                    onClick={() => setActiveGame(g.id)}
-                    className={`rounded-2xl bg-gradient-to-br ${g.bg} ${g.text} p-4 text-left shadow-md hover:-translate-y-0.5 transition cursor-pointer`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-display font-bold text-sm">{g.label}</span>
-                      <Play className="h-4 w-4" />
-                    </div>
-                    <p className="mt-1 text-xs font-semibold opacity-90">{g.desc}</p>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Voice / Text Command Bar */}
-      <PetCommandPanel species={species} onCommand={handleCommand} />
-
-      {/* Floating Drag Ghost (follows pointer smoothly on touch and mouse) */}
-      {dragTool && dragPos && (
+      {/* --- FLOATING POINTER DRAG GHOST (null-safe) --- */}
+      {dragKind && dragPos && (
         <div
-          className="pointer-events-none fixed z-[90] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_14px_20px_rgba(18,63,70,0.45)]"
           style={{ left: dragPos.x, top: dragPos.y }}
+          className="pointer-events-none fixed z-[90] -translate-x-1/2 -translate-y-1/2 drop-shadow-xl"
         >
-          {dragTool.type === 'food' && <KitchenFoodSvg item={dragTool.item.key} className="w-16 h-16" />}
-          {dragTool.type === 'soap' && <SoapSpongeSvg className="w-16 h-16" />}
-          {dragTool.type === 'shower' && <ShowerHeadSvg spraying className="w-16 h-16" />}
-          {dragTool.type === 'shovel' && <ShovelSvg className="w-16 h-16" />}
-          {dragTool.type === 'pillow' && <PillowSvg className="w-20 h-14" />}
-          {dragTool.type === 'blanket' && <BlanketSvg className="w-20 h-14" />}
-          {dragTool.type === 'compress' && <CompressSvg className="w-16 h-12" />}
-          {dragTool.type === 'potion' && (() => {
-            const p = HEALTH_POTIONS.find((x) => x.id === dragTool.potionId)!;
-            return <PotionBottleSvg color={p.color} liquid={p.liquid} className="w-14 h-14" />;
+          {dragKind.type === 'food' && <KitchenFoodSvg item={dragKind.item.key} className="w-14 h-14" />}
+          {dragKind.type === 'sponge' && <SoapSpongeSvg className="w-14 h-14" />}
+          {dragKind.type === 'shower' && <ShowerHeadSvg spraying className="w-14 h-14" />}
+          {dragKind.type === 'shovel' && <ShovelSvg className="w-14 h-14" />}
+          {dragKind.type === 'compress' && <CompressSvg className="w-14 h-10" />}
+          {dragKind.type === 'pillow' && <PillowSvg className="w-14 h-10" />}
+          {dragKind.type === 'blanket' && <BlanketSvg className="w-16 h-11" />}
+          {dragKind.type === 'forest_item' && <ForestItemSvg item={dragKind.itemId} className="w-13 h-13" />}
+          {dragKind.type === 'potion' && (() => {
+            const p = HEALTH_POTIONS.find((item) => item.id === dragKind.potionId);
+            return p ? <PotionBottleSvg color={p.color} liquid={p.liquid} className="w-13 h-13" /> : null;
           })()}
         </div>
       )}
-    </section>
+    </div>
   );
 }

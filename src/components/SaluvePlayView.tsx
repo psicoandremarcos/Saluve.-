@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Apple,
   Award,
@@ -242,6 +242,7 @@ export function SaluvePlayView({
   const [calmMode, setCalmMode] = useState(false);
   const moodTimerRef = useRef<number | null>(null);
   const speechTimerRef = useRef<number | null>(null);
+  const careStatsDeniedRef = useRef(false);
 
   // Onboarding wizard state
   const [draftSpecies, setDraftSpecies] = useState<PetSpecies>('fox');
@@ -388,6 +389,49 @@ export function SaluvePlayView({
     (i) => i.patientId === selectedPatientId && i.status === 'active'
   );
   const recommendedDomains = new Set(patientGoals.map((g) => g.domain.toLowerCase()));
+
+  const petPatientId = pet?.patientId || null;
+  const petCurrentXp = pet?.xp || 0;
+
+  const handleSyncCareStats = useCallback(
+    async (stats: { feeding: number; hygiene: number; rest: number; fun: number }) => {
+      if (!petPatientId || careStatsDeniedRef.current) return;
+      try {
+        await updatePetState(petPatientId, {
+          careStats: {
+            feeding: Math.max(0, Math.min(100, Math.round(stats.feeding))),
+            hygiene: Math.max(0, Math.min(100, Math.round(stats.hygiene))),
+            rest: Math.max(0, Math.min(100, Math.round(stats.rest))),
+            fun: Math.max(0, Math.min(100, Math.round(stats.fun))),
+          },
+        });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (/permission-denied|PERMISSION_DENIED|insufficient permissions/i.test(msg)) {
+          careStatsDeniedRef.current = true;
+          console.warn(
+            'Sincronização remota de careStats aguardando publicação de firestore.rules; estado segue salvo localmente.'
+          );
+          return;
+        }
+        throw err;
+      }
+    },
+    [petPatientId]
+  );
+
+  const handleAwardXp = useCallback(
+    async (xpDelta: number) => {
+      if (!petPatientId || xpDelta <= 0) return;
+      const nextXp = petCurrentXp + Math.round(xpDelta);
+      const nextStage = computePetStage(nextXp);
+      await updatePetState(petPatientId, {
+        xp: nextXp,
+        stage: nextStage,
+      });
+    },
+    [petPatientId, petCurrentXp]
+  );
 
   if (patients.length === 0) {
     return (
@@ -569,33 +613,6 @@ export function SaluvePlayView({
     await updatePetState(pet.patientId, updates);
     setPetMessage(`Visual e cantinho de ${pet.name} atualizados!`);
     await onRefresh();
-  };
-
-  const handleSyncCareStats = async (stats: {
-    feeding: number;
-    hygiene: number;
-    rest: number;
-    fun: number;
-  }) => {
-    if (!pet) return;
-    await updatePetState(pet.patientId, {
-      careStats: {
-        feeding: Math.max(0, Math.min(100, Math.round(stats.feeding))),
-        hygiene: Math.max(0, Math.min(100, Math.round(stats.hygiene))),
-        rest: Math.max(0, Math.min(100, Math.round(stats.rest))),
-        fun: Math.max(0, Math.min(100, Math.round(stats.fun))),
-      },
-    });
-  };
-
-  const handleAwardXp = async (xpDelta: number) => {
-    if (!pet || xpDelta <= 0) return;
-    const nextXp = (pet.xp || 0) + Math.round(xpDelta);
-    const nextStage = computePetStage(nextXp);
-    await updatePetState(pet.patientId, {
-      xp: nextXp,
-      stage: nextStage,
-    });
   };
 
   // FIRST-TIME ONBOARDING: Create Persistent Virtual Companion

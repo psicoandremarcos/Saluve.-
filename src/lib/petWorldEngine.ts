@@ -22,15 +22,18 @@ export type PetNeedKey =
 export type PetEmotionMood =
   | 'happy'
   | 'curious'
-  | 'calm'
   | 'affectionate'
+  | 'surprised'
+  | 'calm'
   | 'sleepy'
+  | 'sad'
+  | 'frustrated'
+  | 'excited'
+  | 'scared'
   | 'hungry'
   | 'dirty'
-  | 'sad'
   | 'sick'
-  | 'playful'
-  | 'surprised';
+  | 'playful';
 
 export type PetPhysicalAction =
   | 'idle'
@@ -58,7 +61,14 @@ export type PetPhysicalAction =
   | 'yawn'
   | 'sneeze'
   | 'treat'
-  | 'refuse';
+  | 'refuse'
+  | 'lake_jump'
+  | 'tug'
+  | 'chase'
+  | 'investigate'
+  | 'stack_cheer'
+  | 'sofa_sit'
+  | 'rug_lie';
 
 export type HealthConditionId = 'cold' | 'sneeze' | 'tired' | 'tummy';
 
@@ -546,6 +556,100 @@ export const SPECIES_PROFILES: Record<PetSpecies, SpeciesProfile> = {
   },
 };
 
+export type ClosetHatId = 'none' | 'explorer' | 'crown' | 'cap' | 'flower_crown' | 'wizard';
+export type ClosetGlassesId = 'none' | 'round' | 'star' | 'sun';
+export type ClosetNeckId = 'none' | 'scarf_leaf' | 'scarf_coral' | 'bow_blue' | 'medal';
+export type ClosetOutfitId = 'none' | 'cape_forest' | 'vest_cozy' | 'poncho_sky' | 'tutu_stars';
+export type ClosetShoesId = 'none' | 'boots_teal' | 'sneakers_coral';
+export type ClosetWallpaperId = 'default' | 'stars' | 'leaves' | 'rainbow' | 'waves';
+export type ClosetRoomDecorId = 'none' | 'banners' | 'lanterns' | 'plants';
+
+export interface ClosetOutfit {
+  hat: ClosetHatId;
+  glasses: ClosetGlassesId;
+  neck: ClosetNeckId;
+  outfit: ClosetOutfitId;
+  shoes: ClosetShoesId;
+  wallpaper: ClosetWallpaperId;
+  roomDecor: ClosetRoomDecorId;
+}
+
+export const DEFAULT_CLOSET_OUTFIT: ClosetOutfit = {
+  hat: 'none',
+  glasses: 'none',
+  neck: 'none',
+  outfit: 'none',
+  shoes: 'none',
+  wallpaper: 'default',
+  roomDecor: 'none',
+};
+
+export interface EmotionMeta {
+  id: PetEmotionMood;
+  label: string;
+  color: string;
+  bg: string;
+}
+
+export const EMOTION_LABELS: Record<PetEmotionMood, EmotionMeta> = {
+  happy: { id: 'happy', label: 'Alegria', color: '#155B52', bg: '#A8D94D' },
+  curious: { id: 'curious', label: 'Curiosidade', color: '#FFFFFF', bg: '#3978F6' },
+  affectionate: { id: 'affectionate', label: 'Carinho', color: '#FFFFFF', bg: '#FF6F61' },
+  surprised: { id: 'surprised', label: 'Surpresa', color: '#123F46', bg: '#FFD34E' },
+  calm: { id: 'calm', label: 'Tranquilidade', color: '#123F46', bg: '#55C5E8' },
+  sleepy: { id: 'sleepy', label: 'Sono', color: '#FFFFFF', bg: '#9670E8' },
+  sad: { id: 'sad', label: 'Tristeza leve', color: '#FFFFFF', bg: '#5B6EE1' },
+  frustrated: { id: 'frustrated', label: 'Frustração leve', color: '#FFFFFF', bg: '#E07A22' },
+  excited: { id: 'excited', label: 'Empolgação', color: '#123F46', bg: '#FF9848' },
+  scared: { id: 'scared', label: 'Susto leve', color: '#FFFFFF', bg: '#7E54DB' },
+  hungry: { id: 'hungry', label: 'Com fome', color: '#123F46', bg: '#FFD34E' },
+  dirty: { id: 'dirty', label: 'Hora do banho', color: '#FFFFFF', bg: '#3978F6' },
+  sick: { id: 'sick', label: 'Cuidado extra', color: '#FFFFFF', bg: '#FF6F61' },
+  playful: { id: 'playful', label: 'Quer brincar', color: '#123F46', bg: '#21B8A8' },
+};
+
+export type WorldToyId =
+  | 'ball_classic'
+  | 'ball_big'
+  | 'ball_mini'
+  | 'rope'
+  | 'blocks'
+  | 'squeaky'
+  | 'butterfly'
+  | 'mystery_box'
+  | 'pillow'
+  | 'basket';
+
+export interface WorldToyDef {
+  id: WorldToyId;
+  label: string;
+  hint: string;
+  bounce?: number;
+  size?: number;
+}
+
+export const WORLD_TOYS_CATALOG: WorldToyDef[] = [
+  { id: 'ball_classic', label: 'Bola Solar', hint: 'Lance para buscar', bounce: 0.72, size: 46 },
+  { id: 'ball_big', label: 'Bola Azulão', hint: 'Quique suave e alto', bounce: 0.82, size: 54 },
+  { id: 'ball_mini', label: 'Bola Coral', hint: 'Rápida e saltitante', bounce: 0.65, size: 36 },
+  { id: 'rope', label: 'Corda', hint: 'Puxe e ele puxa!', bounce: 0.3 },
+  { id: 'blocks', label: 'Blocos', hint: 'Arraste e empilhe', bounce: 0.25 },
+  { id: 'squeaky', label: 'Sonoro', hint: 'Toca nota e dança', bounce: 0.5 },
+  { id: 'butterfly', label: 'Borboleta', hint: 'Ele persegue no ar!', bounce: 0.9 },
+  { id: 'mystery_box', label: 'Caixa', hint: 'Surpresa gentil', bounce: 0.2 },
+  { id: 'pillow', label: 'Travesseiro', hint: 'Leve p/ qualquer cômodo', bounce: 0.2 },
+  { id: 'basket', label: 'Cesto', hint: 'Guarde a bola nele', bounce: 0.15 },
+];
+
+export type ForestItemId = 'leaf' | 'flower' | 'stone' | 'mushroom';
+
+export const FOREST_ITEMS: { id: ForestItemId; label: string; speech: string; coins: number; funBoost: number }[] = [
+  { id: 'leaf', label: 'Folha', speech: 'Snif snif… que folha verdinha e macia!', coins: 3, funBoost: 6 },
+  { id: 'flower', label: 'Flor', speech: 'Que cheirinho doce! Adorei essa flor!', coins: 4, funBoost: 8 },
+  { id: 'stone', label: 'Pedra', speech: 'Olha essa pedra lisinha do riacho!', coins: 3, funBoost: 6 },
+  { id: 'mushroom', label: 'Cogumelo', speech: 'Uau! Um cogumelo mágico da floresta!', coins: 6, funBoost: 10 },
+];
+
 export interface PetWorldState {
   version: 2;
   needs: PetNeeds;
@@ -567,6 +671,9 @@ export interface PetWorldState {
   isSleeping: boolean;
   soapCoverage: number; // 0..100 (ephemeral bath progress persisted cleanly)
   rinseCoverage: number; // 0..100
+  outfit: ClosetOutfit;
+  discoveredForest: ForestItemId[];
+  voiceReplyEnabled: boolean;
   shortHistory: PetHistoryEntry[];
   minigameProgress: PetMiniGameProgress;
   soundVolume: number;
@@ -818,6 +925,9 @@ export function createDefaultPetWorldState(pet: SaluvePet): PetWorldState {
     isSleeping: false,
     soapCoverage: 0,
     rinseCoverage: 0,
+    outfit: { ...DEFAULT_CLOSET_OUTFIT },
+    discoveredForest: [],
+    voiceReplyEnabled: false,
     shortHistory: [
       {
         id: `init_${now}`,
@@ -871,6 +981,12 @@ export function loadPetWorldState(patientId: string, pet: SaluvePet): PetWorldSt
       action: parsed.isSleeping ? 'sleep' : 'idle',
       actionEndsAt: 0,
       queuedAction: null,
+      outfit: {
+        ...DEFAULT_CLOSET_OUTFIT,
+        ...(parsed.outfit || {}),
+      },
+      discoveredForest: Array.isArray(parsed.discoveredForest) ? parsed.discoveredForest : [],
+      voiceReplyEnabled: Boolean(parsed.voiceReplyEnabled),
       shortHistory: Array.isArray(parsed.shortHistory) ? parsed.shortHistory.slice(0, 15) : fallback.shortHistory,
       minigameProgress: {
         ...fallback.minigameProgress,

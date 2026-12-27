@@ -48,7 +48,18 @@ export type FoxSoundKind =
   | 'coin'
   | 'clean_sparkle'
   | 'toilet_done'
-  | 'vocal';
+  | 'vocal'
+  | 'soft_drop'
+  | 'squeak'
+  | 'tug'
+  | 'butterfly'
+  | 'box_open'
+  | 'splash_big'
+  | 'closet_wear'
+  | 'emotion_excited'
+  | 'emotion_shy'
+  | 'emotion_scared'
+  | 'emotion_frustrated';
 
 interface AudioSettings {
   enabled: boolean;
@@ -538,6 +549,56 @@ class FoxAudioEngine {
           this.tone(ctx, 680, 1120 * soft, 0.12, vol * 0.11, 'triangle', 0.11);
         }
         break;
+      case 'soft_drop':
+        this.tone(ctx, 240, 120, 0.08, vol * 0.14, 'sine', 0);
+        this.noiseBurst(ctx, 420, 1.3, 0.05, vol * 0.12, 'lowpass', 0.01);
+        break;
+      case 'squeak': {
+        const notes = [523, 659, 784, 880, 1047];
+        const note = notes[Math.floor(Math.random() * notes.length)];
+        this.tone(ctx, note, note * 1.18 * soft, 0.12, vol * 0.15, 'triangle', 0);
+        this.tone(ctx, note * 1.25, note * 1.5, 0.11, vol * 0.1, 'sine', 0.09);
+        break;
+      }
+      case 'tug':
+        this.noiseBurst(ctx, 620, 1.6, 0.09, vol * 0.16, 'bandpass', 0);
+        this.tone(ctx, 220, 320, 0.12, vol * 0.12, 'triangle', 0.04);
+        break;
+      case 'butterfly':
+        this.tone(ctx, 980, 1240 * soft, 0.06, vol * 0.06, 'sine', 0);
+        this.tone(ctx, 1140, 1420 * soft, 0.07, vol * 0.05, 'sine', 0.09);
+        break;
+      case 'box_open':
+        this.noiseBurst(ctx, 820, 1.2, 0.12, vol * 0.14, 'bandpass', 0);
+        this.tone(ctx, 440, 740 * soft, 0.15, vol * 0.13, 'triangle', 0.1);
+        this.tone(ctx, 660, 1040 * soft, 0.18, vol * 0.12, 'sine', 0.22);
+        break;
+      case 'splash_big':
+        this.noiseBurst(ctx, 1200, 0.7, 0.36, vol * 0.28, 'bandpass', 0);
+        this.noiseBurst(ctx, 520, 0.8, 0.28, vol * 0.2, 'lowpass', 0.04);
+        this.tone(ctx, 260, 520 * soft, 0.14, vol * 0.12, 'sine', 0.06);
+        break;
+      case 'closet_wear':
+        this.tone(ctx, 523, 740 * soft, 0.09, vol * 0.1, 'sine', 0);
+        this.tone(ctx, 740, 988 * soft, 0.12, vol * 0.09, 'sine', 0.08);
+        break;
+      case 'emotion_excited':
+        this.tone(ctx, 587, 880 * soft, 0.09, vol * 0.13, 'triangle', 0);
+        this.tone(ctx, 784, 1175 * soft, 0.11, vol * 0.13, 'triangle', 0.09);
+        this.tone(ctx, 1047, 1319 * soft, 0.18, vol * 0.14, 'sine', 0.19);
+        break;
+      case 'emotion_shy':
+        this.tone(ctx, 480, 400, 0.16, vol * 0.09, 'sine', 0);
+        this.tone(ctx, 420, 500, 0.18, vol * 0.08, 'sine', 0.14);
+        break;
+      case 'emotion_scared':
+        this.tone(ctx, 560, 740 * soft, 0.08, vol * 0.1, 'sine', 0);
+        this.tone(ctx, 640, 480, 0.14, vol * 0.09, 'sine', 0.09);
+        break;
+      case 'emotion_frustrated':
+        this.tone(ctx, 340, 270, 0.12, vol * 0.11, 'triangle', 0);
+        this.tone(ctx, 300, 240, 0.16, vol * 0.1, 'triangle', 0.14);
+        break;
       case 'click':
       default:
         this.tone(ctx, 540, 640 * soft, 0.05, vol * 0.09, 'sine', 0);
@@ -547,3 +608,21 @@ class FoxAudioEngine {
 }
 
 export const foxAudio = new FoxAudioEngine();
+
+export function speakPtBr(text: string, species: PetSpecies, enabled: boolean, volume = 0.7): void {
+  if (!enabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    const clean = text.replace(/[^\p{L}\p{N}\s.,!?…—-]/gu, '').trim();
+    if (!clean) return;
+    const utterance = new SpeechSynthesisUtterance(clean);
+    utterance.lang = 'pt-BR';
+    utterance.volume = Math.max(0.1, Math.min(1, volume));
+    utterance.rate = species === 'turtle' ? 0.88 : species === 'rabbit' ? 1.06 : 0.98;
+    utterance.pitch =
+      species === 'bird' ? 1.32 : species === 'rabbit' ? 1.18 : species === 'turtle' ? 0.88 : species === 'capybara' ? 0.92 : 1.08;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+  } catch {
+    // Graceful fallback if speechSynthesis is restricted
+  }
+}
