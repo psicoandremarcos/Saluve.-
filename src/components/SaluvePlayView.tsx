@@ -1355,7 +1355,6 @@ export function SaluvePlayView({
 
       {subTab === 'sanctuary' && petDef.id !== 'fox' && petDef.id !== 'rabbit' && (
         <UniversalPetWorld
-          ownerUid={ownerUid}
           pet={pet}
           species={petDef.id}
           image={petDef.image}
