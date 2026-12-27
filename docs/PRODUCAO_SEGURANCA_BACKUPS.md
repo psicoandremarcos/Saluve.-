@@ -10,7 +10,7 @@ Preservação dos dados dos pacientes acima de tudo. Proibido sem aprovação ex
 
 - Frontend React/Vite + Capacitor; Worker Cloudflare `saluve` serve `dist/` e rotas `/api/*`, `/__/auth/*`, `/__/firebase/*` (proxy para o Firebase Auth). O frontend integra os módulos abaixo; as rotas clínicas continuam protegidas pelo Firebase/Firestore, não pelo billing D1.
 - Firebase: projeto `quadratic-infinity-zskhn`; Firestore em banco NOMEADO `ai-studio-00310001-4a99-4660-ba34-a302c66dfd24` (não é o `(default)`). Qualquer exportação/restauração precisa nomear esse banco explicitamente.
-- Coleções Firestore (por `firestore.rules` e código; sem conteúdo clínico): `users` (profissionais, papel e aprovação), `patients`, `anamneses`, `evolutions`, `evaluations`, `interventions`, `appointments` (agenda), `financial_entries`, `activities`, `activity_results`, `mission_assignments`, `mission_logs`, `pets`, `pet_feeds`, `aba_programs`, `aba_sessions`, `aba_trials`, `screenings`, `library_items`, `audit_logs`. Coleções sem regra correspondente são negadas por padrão.
+- Coleções Firestore (por `firestore.rules` e código; sem conteúdo clínico): `users` (profissionais, papel e aprovação), `patients`, `anamneses`, `evolutions`, `evaluations`, `interventions`, `appointments` (agenda), `financial_entries`, `activities`, `activity_results`, `mission_assignments`, `mission_logs`, `pets`, `pet_feeds`, `aba_programs`, `aba_sessions`, `aba_trials`, `screenings`, `library_items`, `audit_logs`, `atendimento_sessoes` e subcoleção `atendimento_sessoes/{sessionId}/anotacoes`. Coleções sem regra correspondente são negadas por padrão.
 - D1 Cloudflare `saluve-assinaturas` existe e é usado pela rota legada `GET /api/plans`. Não guarda dados clínicos. A migração `migrations/0001_billing.sql` está versionada, mas não foi aplicada nesta versão.
 - R2: `saluve-fox-assets` (assets) e, criado nesta preparação, `saluve-backups-privados` (privado, sem acesso público, destino de backups).
 - Segredos/variáveis do Worker (somente nomes, nenhum valor lido): `GEMINI_API_KEY`, `FIREBASE_API_KEY`, `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_PUBLIC_KEY`, `MERCADOPAGO_WEBHOOK_SECRET`, `BILLING_ENABLED`, `BILLING_ENFORCEMENT`. André informou que `MERCADOPAGO_PUBLIC_KEY` e `MERCADOPAGO_WEBHOOK_SECRET` já estão cadastrados em Produção e Prévias; o webhook ainda não está configurado/homologado no painel.
@@ -59,9 +59,10 @@ Pontos fortes já existentes: `firestore.rules` com negação padrão, e-mail ve
 Riscos e correções propostas nesta branch/PR:
 
 - **Preview compartilha o D1 de produção**: em `wrangler.jsonc`, `env.preview` usa o mesmo `database_id` de produção. Testes/preview podem alterar assinaturas reais. Correção: criar D1 separado de preview e trocar o `preview_database_id`/binding do ambiente preview (requer decisão/ação na Cloudflare; não feito automaticamente para não quebrar o preview atual).
-- **Preview lê o Firestore de produção**: `saluve-preview` usa a mesma configuração Firebase. Até existir projeto/banco de testes separado, preview deve ser tratado como produção (somente leitura, dados de teste identificados).
+- **Preview lê o Firestore de produção**: `saluve-preview` usa a mesma configuração Firebase. Até existir projeto/banco de testes separado, preview deve ser tratado como produção (somente leitura); não testar atendimento nem gravar dados nele.
 - **`audit_logs` só admin criava**: profissionais não conseguiam registrar operações (lacuna de LGPD). Correção nas regras: profissional aprovado pode criar log imutável apenas em seu próprio nome (`actorId == uid`), sem ler/editar/apagar logs.
 - **Financeiro sem vínculo verificado**: `financial_records` aceitava `patientId` arbitrário. Correção: exigir paciente do próprio profissional quando `patientId` estiver presente.
+- **Regras do atendimento ainda não publicadas**: `firestore.rules` da release contém regras para sessões e anotações, preservando as proteções de #27. Não há workflow que publique `firestore.rules` no merge da `main`; validação e deploy Cloudflare não publicam regras Firebase. As regras foram adicionadas ao código, mas não aplicadas a nenhum projeto.
 - **Exclusões clínicas permitidas ao dono** (paciente, anamnese, relatório etc. via `deleteDoc`): risco de perda irreversível sem backup. Recomendação faseada: exclusão lógica (`deletedAt`/`archivedAt`) + retenção, e só depois restringir `delete` nas regras. Não restringido de imediato para não quebrar a interface atual.
 - **Repositório público**: a `apiKey` web do Firebase em `firebase-applet-config.json` é identificador público (não é segredo), mas deve ter restrições de referenciador HTTP e de APIs no Google Cloud. Varredura por chaves privadas/tokens no código: nenhum segredo encontrado (apenas nomes de variáveis). Não rotacionar nada sem aprovação.
 - **Worker**: sem rate-limit na rota de IA (custo por usuário aprovado) e sem cabeçalhos de segurança explícitos nos assets. Recomendado: rate limiting da Cloudflare e `Content-Security-Policy`/`X-Content-Type-Options`/`Referrer-Policy` testados em preview.
@@ -87,17 +88,20 @@ Riscos e correções propostas nesta branch/PR:
 
 Separação completa (projeto Firebase de testes + D1 de preview) é gratuita nos planos atuais e recomendada antes de testes com escrita.
 
+O preview atualmente usa o Firestore de produção. Para validar o atendimento, primeiro provisionar/selecionar projeto Firebase e banco Firestore isolados, apontar a configuração do ambiente de teste para esse projeto e usar somente uma conta aprovada e paciente fictício. No Firebase Console, selecionar **o projeto de teste** → **Firestore Database** → **Rules** → revisar/publicar o conteúdo de `firestore.rules` desta branch release no banco de teste selecionado. Em seguida executar o roteiro em [Fluxo de atendimento](fluxo-atendimento.md). Não publicar regras de teste no projeto de produção para habilitar o preview compartilhado. A publicação de regras de produção requer revisão e autorização expressa do André; é uma ação manual no mesmo caminho do Console, selecionando explicitamente o projeto e banco de produção e conferindo o diff antes de clicar em **Publish**.
+
 ## 7. Registro de alterações de estrutura
 
-- 27/12/2026: criado bucket R2 privado `saluve-backups-privados`; workflow de backup do D1; regras: criação de `audit_logs` pelo profissional aprovado em seu nome e vínculo de paciente no financeiro. Nenhuma coleção, documento ou ID alterado.
+- 27/12/2026: criado bucket R2 privado `saluve-backups-privados`; workflow de backup do D1; regras: criação de `audit_logs` pelo profissional aprovado em seu nome, vínculo de paciente no financeiro e novas regras de atendimento para `atendimento_sessoes`/`anotacoes`. Regras de atendimento versionadas, ainda não publicadas. Nenhuma coleção, documento ou ID foi migrado ou alterado nesta release.
 
 ## 8. Validação pré-produção (checklist)
 
 - [ ] `validate.yml` verde no PR (regras de segurança, testes/smoke, audit de dependências, typecheck e build).
 - [ ] Regras testadas no emulador: isolamento entre profissionais, não aprovado sem acesso, admin, `audit_logs`, financeiro vinculado.
+- [ ] Projeto/banco Firestore de teste isolado configurado; publicar nele manualmente as regras da release e executar o teste logado do atendimento com paciente fictício. Nenhum workflow publica regras automaticamente.
 - [ ] Backup do D1 executado, objeto no R2 conferido e restauração local íntegra.
 - [ ] Backup do Firestore definido/aprovado (custo) e restauração testada em banco separado.
-- [ ] Login e leitura (somente leitura) de pacientes, anamnese, relatórios, agenda, financeiro e Play em preview.
+- [ ] Login e leitura (somente leitura) de pacientes, anamnese, relatórios, agenda, financeiro e Play em preview; testar atendimento apenas em Firebase isolado, após publicar as regras da release nesse ambiente.
 - [ ] Aprovação do André para merge/publicação.
 
 ## 9. Módulos do produto
@@ -108,7 +112,7 @@ Separação completa (projeto Firebase de testes + D1 de preview) é gratuita no
 - **Clínica:** pacientes, anamnese, avaliação/pareceres, intervenções, ABA (programas e sessões), rastreamentos e evoluções/relatórios.
 - **Operação:** agenda, financeiro e biblioteca.
 - **Saluve Play:** atividades/catálogo, jogos/missões, resultados, seis mascotes, habitats e tutor de idiomas Lumi.
-- **Sessões/atendimento:** o fluxo completo de atendimento/sessões clínicas não foi entregue por branch/PR nesta release; fica para a próxima versão. Os registros de sessões ABA existentes não substituem esse fluxo.
+- **Sessões/atendimento:** fluxo entregue no PR #29: iniciar, retomar, encerrar, anotações com autosave/rascunho local e auditoria sem conteúdo clínico. As regras exigem profissional aprovado, paciente pertencente ao profissional, vínculo imutável e proíbem apagar sessão/anotações. Teste logado com paciente fictício ainda pendente; as regras estão versionadas, não publicadas. Sem permissão de Firestore, a criação da sessão falha controladamente e a ficha clínica não abre.
 
 ## 10. Worker — rotas integradas
 
@@ -129,6 +133,8 @@ Separação completa (projeto Firebase de testes + D1 de preview) é gratuita no
 Fluxo rastreável: branch → PR com `npm test`, `npm run lint`, `npm run build`, auditoria de dependências e validação de regras → revisão/aprovação → merge na `main` → workflow de publicação Cloudflare → verificação do bundle por commit. Os workflows existentes de deploy Cloudflare, Android e backup são mantidos. O deploy é automatizado na `main`; não foi executado por esta PR.
 
 Rollback de código: reverter o merge/commit ou republicar a versão anterior do Worker pelo histórico de deployments, sem alterar bancos. Se uma migração for autorizada no futuro, interromper billing primeiro e restaurar apenas conforme o procedimento de backup verificado; não reverter banco com `DROP`, limpeza ou sobrescrita.
+
+**Publicação de regras Firestore:** não é automática em nenhum workflow deste repositório. Para teste, selecionar um projeto e banco de teste isolados no Firebase Console → **Firestore Database** → **Rules**, revisar/publicar o `firestore.rules` da branch release e executar o roteiro manual com paciente fictício. O preview atual usa Firestore de produção e não é um ambiente seguro para esse teste. Até que regras compatíveis sejam publicadas no ambiente de teste, o Firestore nega a criação da sessão e o app mantém a tela clínica fechada, exibindo falha de início sem abrir a ficha. Não publicar regras na produção sem autorização expressa do André.
 
 ## 12. Android e PWA/web
 

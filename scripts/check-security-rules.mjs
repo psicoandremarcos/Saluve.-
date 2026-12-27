@@ -11,6 +11,10 @@ const checks = [
   ['audit_logs imutavel', /match \/audit_logs\/[\s\S]*?allow update, delete: if false;/],
   ['audit_logs por aprovado em seu nome', /allow create: if isValidId\(logId\) && isApproved\(\)/],
   ['financeiro vinculado ao paciente', /financialPatientOk\(incoming\(\)\)/],
+  ['atendimento vinculado ao paciente do profissional', /match \/atendimento_sessoes\/\{sessionId\}[\s\S]*?ownsPatient\(data\.patientId\)/],
+  ['sessao sem exclusao', /match \/atendimento_sessoes\/\{sessionId\}[\s\S]*?allow delete: if false;/],
+  ['anotacao apenas em sessao aberta', /match \/anotacoes\/\{noteId\}[\s\S]*?parentSession\(\)\.status == 'em_atendimento'/],
+  ['anotacao sem exclusao', /match \/anotacoes\/\{noteId\}[\s\S]*?allow delete: if false;/],
   ['users sem exclusao', /match \/users\/[\s\S]*?allow delete: if false;/],
 ];
 let failed = 0;
