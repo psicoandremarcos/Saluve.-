@@ -45,6 +45,7 @@ import { PetCommandPanel, type PetCommand } from './PetCommandPanel';
 import { PetMiniGameHub, type MiniGameResultPayload } from './PetMiniGameHub';
 import { GuardianCarePanel, PetShopPanel } from './PetShopAndProgressPanel';
 import { PetToyInteractionStage, type ToyRewardPayload } from './PetToyInteractionStage';
+import { PetRoomScenery } from './PetRoomScenery';
 import {
   BasketSvg,
   BlanketSvg,
@@ -2409,24 +2410,161 @@ export function UniversalPetWorld({
         ref={stageRef}
         className={`relative min-h-[345px] sm:min-h-[400px] w-full overflow-hidden rounded-[1.75rem] border-2 border-[#123F46]/15 bg-gradient-to-b ${currentRoomDef.bg} shadow-[0_8px_0_rgba(18,63,70,0.12),0_20px_38px_-20px_rgba(18,63,70,0.45)]`}
       >
+        {/* Etapa 2 — Cenários completos SVG/CSS com objetos interativos */}
+        {world.room !== 'gameroom' && (
+          <PetRoomScenery
+            room={world.room}
+            petName={pet.name}
+            mascotImage={image}
+            lightOn={world.lightOn}
+            isSleeping={world.isSleeping}
+            pillowPlaced={world.pillowPlaced}
+            blanketOn={world.blanketOn}
+            bowlFilled={bowlFilled}
+            soapCoverage={world.soapCoverage}
+            lakeSplashing={lakeSplashing}
+            reducedMotion={effectiveReducedMotion}
+            lowStimulus={world.therapistSettings.lowStimulus}
+            discoveredForest={world.discoveredForest}
+            onToggleLight={() => {
+              foxAudio.play('lamp');
+              setWorld((prev) => ({ ...prev, lightOn: !prev.lightOn }));
+              say(world.lightOn ? 'Luz apagada! Ambiente calminho para dormir.' : 'Luz acesa!');
+            }}
+            onSleepOnBed={() => {
+              moveMascotTo(42);
+              setWorld((prev) => ({
+                ...prev,
+                isSleeping: !prev.isSleeping,
+                blanketOn: !prev.isSleeping,
+                action: prev.isSleeping ? 'wake' : 'sleep',
+                needs: !prev.isSleeping
+                  ? { ...prev.needs, energy: clamp(prev.needs.energy + 12, 20, 100), wellbeing: clamp(prev.needs.wellbeing + 6, 10, 100) }
+                  : prev.needs,
+                shortHistory: !prev.isSleeping
+                  ? pushHistory(prev, `${pet.name} deitou na cama e tirou uma soneca!`, 'bedroom')
+                  : prev.shortHistory,
+              }));
+              foxAudio.play(world.isSleeping ? 'wake' : 'yawn');
+              flashEmotion(world.isSleeping ? 'happy' : 'sleepy', 3400);
+              say(
+                world.isSleeping
+                  ? 'Bom dia! Acordei descansado e cheio de energia!'
+                  : 'Boa noite… cobertor quentinho na cama!'
+              );
+            }}
+            onOpenToyDrawer={() => setToyDrawerOpen(true)}
+            onDrinkBowl={() => {
+              moveMascotTo(82);
+              performAction('drink', 'Glub glub! Água fresquinha e deliciosa!', {
+                durationMs: 2200,
+                emotion: 'happy',
+                sound: 'drink',
+                onAllowed: () =>
+                  setWorld((prev) => ({
+                    ...prev,
+                    needs: {
+                      ...prev.needs,
+                      hunger: clamp(prev.needs.hunger + 5, 20, 100),
+                      health: clamp(prev.needs.health + 4, 35, 100),
+                      wellbeing: clamp(prev.needs.wellbeing + 4, 10, 100),
+                    },
+                    shortHistory: pushHistory(prev, `${pet.name} bebeu água no bebedouro.`, 'kitchen'),
+                  })),
+              });
+            }}
+            onUseToilet={() => {
+              moveMascotTo(35);
+              foxAudio.play('toilet_done');
+              flashEmotion('calm', 2800);
+              setWorld((prev) => ({
+                ...prev,
+                action: 'sit',
+                poopPresent: false,
+                needs: {
+                  ...prev.needs,
+                  bladder: 12,
+                  wellbeing: clamp(prev.needs.wellbeing + 7, 10, 100),
+                },
+                shortHistory: pushHistory(prev, `${pet.name} usou o banheiro!`, 'bathroom'),
+              }));
+              say('Prontinho! Muito mais aliviado!');
+              scheduleIdle(2200);
+            }}
+            onDryWithTowel={() => {
+              moveMascotTo(48);
+              foxAudio.play('dry');
+              flashEmotion('happy', 3000);
+              setWorld((prev) => ({
+                ...prev,
+                action: 'bath_shake',
+                needs: {
+                  ...prev.needs,
+                  hygiene: clamp(prev.needs.hygiene + 8, 22, 100),
+                  wellbeing: clamp(prev.needs.wellbeing + 6, 10, 100),
+                },
+                shortHistory: pushHistory(prev, `${pet.name} se secou com a toalha macia!`, 'bathroom'),
+              }));
+              say('Que toalha fofinha! Agora estou bem sequinho!');
+              scheduleIdle(2000);
+            }}
+            onTubPlay={() => {
+              moveMascotTo(78);
+              foxAudio.play('splash_big');
+              flashEmotion('excited', 3000);
+              setWorld((prev) => ({
+                ...prev,
+                action: 'dance',
+                soapCoverage: clamp(prev.soapCoverage + 20, 0, 100),
+                needs: {
+                  ...prev.needs,
+                  fun: clamp(prev.needs.fun + 8, 20, 100),
+                  hygiene: clamp(prev.needs.hygiene + 10, 22, 100),
+                },
+              }));
+              say('Splash na banheira de espuma!');
+              scheduleIdle(2200);
+            }}
+            onWalkBridge={() => {
+              moveMascotTo(46);
+              foxAudio.play('step');
+              performAction('walk', 'Atravessando a ponte de madeira sobre o lago!', {
+                durationMs: 2400,
+                moveX: 54,
+                emotion: 'curious',
+                sound: 'step',
+                onAllowed: () =>
+                  setWorld((prev) => ({
+                    ...prev,
+                    needs: { ...prev.needs, fun: clamp(prev.needs.fun + 6, 20, 100) },
+                  })),
+              });
+            }}
+            onLakeJump={triggerLakeJump}
+            onExploreForestItem={handleDeliverForestItem}
+            onSelectKitchenZone={setKitchenZone}
+            onSelectClosetTab={setActiveClosetTab}
+            onFurnitureAction={(action, text, moveX, sound) => {
+              if (moveX !== undefined) moveMascotTo(moveX);
+              performAction(action, text, {
+                durationMs: 2800,
+                moveX,
+                emotion: action === 'rug_lie' || action === 'sofa_sit' ? 'calm' : 'happy',
+                sound: sound || 'click',
+              });
+            }}
+          />
+        )}
+
         {/* Room Wallpaper & Decor from Closet */}
-        <RoomWallpaperOverlay wallpaper={world.outfit.wallpaper} roomDecor={world.outfit.roomDecor} />
+        <div className="pointer-events-none absolute inset-0 z-[2]">
+          <RoomWallpaperOverlay wallpaper={world.outfit.wallpaper} roomDecor={world.outfit.roomDecor} />
+        </div>
 
         {/* Night dimming in Bedroom when lamp is OFF */}
         {world.room === 'bedroom' && !world.lightOn && (
-          <div className="pointer-events-none absolute inset-0 z-[2] bg-[#0B172A]/62 transition-opacity duration-500" />
+          <div className="pointer-events-none absolute inset-0 z-[7] bg-[#0B172A]/48 transition-opacity duration-500" />
         )}
-
-        {/* Floor Surface */}
-        <div
-          className={`pointer-events-none absolute inset-x-0 bottom-0 h-[34%] z-[1] ${
-            world.room === 'forest'
-              ? 'bg-gradient-to-b from-[#6CC24A] to-[#2F7D32]'
-              : world.room === 'bathroom'
-                ? 'bg-gradient-to-b from-[#BCEEFF] to-[#65B7E8]'
-                : 'bg-gradient-to-b from-[#FFE6BA]/90 to-[#E4BE7E]/90'
-          } border-t-4 border-[#123F46]/18`}
-        />
 
         {/* Room Label + Collapsed Toys Drawer Button */}
         <div className="absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
@@ -2531,81 +2669,7 @@ export function UniversalPetWorld({
           </div>
         )}
 
-        {/* --- FOREST LAYERED SCENERY (Etapa 4) --- */}
-        {world.room === 'forest' && (
-          <div className="pointer-events-none absolute inset-0 z-[2]">
-            {/* Layered Trees */}
-            <svg viewBox="0 0 600 220" className="absolute inset-x-0 bottom-[28%] w-full h-44 opacity-95" preserveAspectRatio="none" aria-hidden="true">
-              <path d="M0 190 Q120 130 260 175 T600 160 L600 220 L0 220 Z" fill="#1E6B45" />
-              <path d="M0 200 Q180 155 340 192 T600 175 L600 220 L0 220 Z" fill="#2E8B57" />
-              {[50, 125, 480, 548].map((x, idx) => (
-                <g key={x} transform={`translate(${x}, ${idx % 2 === 0 ? 75 : 92})`}>
-                  <rect x="-7" y="46" width="14" height="58" rx="4" fill="#6E4B2E" />
-                  <circle cx="0" cy="24" r="32" fill={idx % 2 === 0 ? '#155B52' : '#4BA33C'} />
-                  <circle cx="-16" cy="36" r="22" fill="#A8D94D" opacity="0.85" />
-                </g>
-              ))}
-            </svg>
-            {/* Winding trail */}
-            <svg viewBox="0 0 600 110" className="absolute inset-x-0 bottom-0 w-full h-[34%]" preserveAspectRatio="none" aria-hidden="true">
-              <path d="M18 110 Q160 55 300 72 T580 58" stroke="#E9D8A6" strokeWidth="36" fill="none" opacity="0.58" strokeLinecap="round" />
-            </svg>
-            {/* Falling leaves */}
-            {!effectiveReducedMotion && (
-              <div className="absolute inset-0 overflow-hidden">
-                <span className="absolute top-12 left-[18%] h-3 w-4 rounded-full bg-[#A8D94D] opacity-75 animate-bounce" style={{ animationDuration: '4.2s' }} />
-                <span className="absolute top-20 left-[74%] h-2.5 w-3.5 rounded-full bg-[#FFD34E] opacity-80 animate-bounce" style={{ animationDuration: '5.1s' }} />
-              </div>
-            )}
-            {/* Animated Lake */}
-            <div className="absolute right-[4%] bottom-[8%] w-[46%] max-w-[260px] h-24">
-              <ForestLakeSvg splashing={lakeSplashing} />
-            </div>
-          </div>
-        )}
-
-        {/* --- SALA FURNITURE (Sofa & Rug) --- */}
-        {world.room === 'living' && (
-          <>
-            <button
-              type="button"
-              onClick={() =>
-                performAction('sofa_sit', 'Que sofá macio! Vou sentar um pouquinho!', {
-                  durationMs: 3600,
-                  moveX: 20,
-                  emotion: 'calm',
-                  sound: 'pillow',
-                })
-              }
-              title="Toque para sentar no sofá"
-              className="absolute left-[6%] bottom-[16%] z-[5] transition-transform hover:scale-105 cursor-pointer"
-            >
-              <SofaSvg className="w-24 h-14 sm:w-32 sm:h-18" />
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                performAction('rug_lie', 'Adoro deitar no tapete quentinho!', {
-                  durationMs: 3600,
-                  moveX: 50,
-                  emotion: 'calm',
-                  sound: 'yawn',
-                })
-              }
-              title="Toque para deitar no tapete"
-              className="absolute left-1/2 -translate-x-1/2 bottom-[8%] z-[3] transition-transform hover:scale-105 cursor-pointer"
-            >
-              <RugSvg className="w-36 h-11 sm:w-44 sm:h-12" />
-            </button>
-          </>
-        )}
-
-        {/* --- KITCHEN BOWL --- */}
-        {world.room === 'kitchen' && (
-          <div className="absolute left-[18%] bottom-[11%] z-[6]">
-            <BowlSvg filled={bowlFilled} className="w-20 h-12 sm:w-24 sm:h-14" />
-          </div>
-        )}
+        {/* Etapa 2: Forest, Living Sofa/Rug e Kitchen Bowl agora vêm de PetRoomScenery */}
 
         {/* --- BATHROOM STYLIZED MESS --- */}
         {world.room === 'bathroom' && world.poopPresent && (
