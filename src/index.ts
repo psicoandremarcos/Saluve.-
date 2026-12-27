@@ -101,8 +101,8 @@ Se a criança travar, ofereça duas opções simples ou uma pista em português.
 Mantenha o conteúdo apropriado para crianças. Não peça endereço, telefone, escola, sobrenome, fotos, senhas ou outros dados pessoais. Não incentive segredo dos responsáveis.
 Responda de forma breve, em até 4 frases curtas. Não dê conselhos médicos, psicológicos ou de segurança fora do ensino de idiomas.`;
 
-async function handleLanguageChat(request: Request, env: Env): Promise<Response> {
-  if (!env.FIREBASE_API_KEY || !env.GEMINI_API_KEY) {
+async function handleLanguageChat(request: CfRequest, env: Env): Promise<Response> {
+  const origin = request.headers.get('Origin');   const requestOrigin = new URL(request.url).origin;   if (origin && origin !== requestOrigin && origin !== 'https://saluve.ai.studio') {     return Response.json({ success: false, error: 'Origem não permitida.' }, { status: 403 });   }   if (!env.FIREBASE_API_KEY || !env.GEMINI_API_KEY) {
     return Response.json(
       { success: false, error: "O tutor de idiomas ainda não está configurado no servidor." },
       { status: 503 }
