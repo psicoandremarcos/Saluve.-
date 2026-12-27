@@ -11,6 +11,16 @@ export interface Env {
   MERCADOPAGO_ACCESS_TOKEN: string;
 }
 
+const INDIVIDUAL_PLAN = {
+  code: "individual_3m",
+  name: "Individual",
+  price_cents: 29700,
+  duration_months: 3,
+  max_users: 1,
+  max_professionals: 1,
+  max_patients: 50,
+};
+
 export default {
   async fetch(request: CfRequest, env: Env): Promise<Response | CfResponse> {
     const url = new URL(request.url);
@@ -35,7 +45,6 @@ export default {
       return fetch(firebaseUrl.toString(), proxyInit);
     }
 
-
     if (url.pathname === "/api/status") {
       return Response.json({
         status: "online",
@@ -49,9 +58,13 @@ export default {
           "SELECT code, name, price_cents, duration_months, max_users, max_professionals, max_patients FROM plans WHERE active = 1"
         ).all();
 
+        const databasePlans = (result.results || []).filter(
+          (plan: Record<string, unknown>) => plan.code !== INDIVIDUAL_PLAN.code
+        );
+
         return Response.json({
           success: true,
-          plans: result.results,
+          plans: [...databasePlans, INDIVIDUAL_PLAN],
         });
       } catch {
         return Response.json(
