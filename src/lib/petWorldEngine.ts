@@ -8,7 +8,8 @@ export type WorldRoomId =
   | 'health'
   | 'closet'
   | 'forest'
-  | 'gameroom';
+  | 'gameroom'
+  | 'shop';
 
 export type PetNeedKey =
   | 'hunger'
@@ -650,6 +651,163 @@ export const FOREST_ITEMS: { id: ForestItemId; label: string; speech: string; co
   { id: 'mushroom', label: 'Cogumelo', speech: 'Uau! Um cogumelo mágico da floresta!', coins: 6, funBoost: 10 },
 ];
 
+export type DifficultyLevel = 'facil' | 'medio' | 'desafiador';
+
+export type ExpandedMiniGameId =
+  | 'stars'
+  | 'memory_seq'
+  | 'languages'
+  | 'memory_pairs'
+  | 'association'
+  | 'colors'
+  | 'shapes'
+  | 'odd_one_out'
+  | 'logic'
+  | 'counting'
+  | 'problem_solving';
+
+export interface MiniGameStatEntry {
+  wins: number;
+  attempts: number;
+  accuracyAvg: number; // 0..100
+}
+
+export interface CoinLedgerEntry {
+  id: string;
+  at: number;
+  delta: number;
+  reason: string;
+}
+
+export interface TherapistSettings {
+  reduceSounds: boolean;
+  reduceAnimations: boolean;
+  lowStimulus: boolean;
+  shortInstructions: boolean;
+  difficultyMode: 'auto' | DifficultyLevel;
+  manualDifficulty: DifficultyLevel;
+}
+
+export const DEFAULT_THERAPIST_SETTINGS: TherapistSettings = {
+  reduceSounds: false,
+  reduceAnimations: false,
+  lowStimulus: false,
+  shortInstructions: false,
+  difficultyMode: 'auto',
+  manualDifficulty: 'facil',
+};
+
+export type ShopCategory = 'food' | 'toy' | 'accessory' | 'outfit' | 'decor' | 'special';
+
+export interface ShopItemDef {
+  id: string;
+  label: string;
+  category: ShopCategory;
+  price: number;
+  requiredLevel: number;
+  description: string;
+  accent: string;
+  firestoreFoodKey?: FoodKey;
+  closetCategory?: keyof ClosetOutfit;
+  closetValue?: string;
+  toyId?: WorldToyId;
+  specialEffect?: 'sparkle_boost' | 'vitality_elixir' | 'joy_charm';
+}
+
+export const SHOP_CATALOG: ShopItemDef[] = [
+  // Alimentos (sincronizam com inventory do Firestore quando têm firestoreFoodKey!)
+  { id: 'shop_food_apple', label: 'Maçã fresca', category: 'food', price: 8, requiredLevel: 1, description: 'Vai direto para a mochila e Cozinha.', accent: '#E11D48', firestoreFoodKey: 'apple' },
+  { id: 'shop_food_banana', label: 'Banana dourada', category: 'food', price: 9, requiredLevel: 1, description: 'Lanche energético para a mochila.', accent: '#CA8A04', firestoreFoodKey: 'banana' },
+  { id: 'shop_food_carrot', label: 'Cenoura crocante', category: 'food', price: 10, requiredLevel: 1, description: 'Reforça saúde e diversão.', accent: '#EA580C', firestoreFoodKey: 'carrot' },
+  { id: 'shop_food_strawberry', label: 'Morango doce', category: 'food', price: 12, requiredLevel: 2, description: 'Ótimo bônus de XP ao servir.', accent: '#FF6F61', firestoreFoodKey: 'strawberry' },
+  { id: 'shop_food_melon', label: 'Melão da ilha', category: 'food', price: 14, requiredLevel: 2, description: 'Hidrata e sacia bastante.', accent: '#16A34A', firestoreFoodKey: 'melon' },
+  { id: 'shop_food_seed', label: 'Sementes mágicas', category: 'food', price: 11, requiredLevel: 1, description: 'Mix nutritivo na mochila.', accent: '#0284C7', firestoreFoodKey: 'seed' },
+  // Brinquedos
+  { id: 'shop_toy_ball_big', label: 'Bola Azulão', category: 'toy', price: 18, requiredLevel: 1, description: 'Quique mais alto e leve.', accent: '#3978F6', toyId: 'ball_big' },
+  { id: 'shop_toy_ball_mini', label: 'Bola Coral', category: 'toy', price: 16, requiredLevel: 1, description: 'Rápida para corridas.', accent: '#FF6F61', toyId: 'ball_mini' },
+  { id: 'shop_toy_blocks', label: 'Blocos Coloridos', category: 'toy', price: 24, requiredLevel: 2, description: 'Empilhe 3+ para comemorar.', accent: '#9670E8', toyId: 'blocks' },
+  { id: 'shop_toy_butterfly', label: 'Borboleta Viva', category: 'toy', price: 28, requiredLevel: 3, description: 'Voa suave para perseguir.', accent: '#FF6F61', toyId: 'butterfly' },
+  // Acessórios (Closet)
+  { id: 'shop_acc_explorer', label: 'Chapéu Explorador', category: 'accessory', price: 22, requiredLevel: 1, description: 'Visual de aventura no Closet.', accent: '#FF9848', closetCategory: 'hat', closetValue: 'explorer' },
+  { id: 'shop_acc_crown', label: 'Coroa Dourada', category: 'accessory', price: 40, requiredLevel: 3, description: 'Brilho especial no topo.', accent: '#FFD34E', closetCategory: 'hat', closetValue: 'crown' },
+  { id: 'shop_acc_flower', label: 'Coroa de Flores', category: 'accessory', price: 26, requiredLevel: 2, description: 'Delicada para passeios.', accent: '#FF6F61', closetCategory: 'hat', closetValue: 'flower_crown' },
+  { id: 'shop_acc_wizard', label: 'Chapéu Mágico', category: 'accessory', price: 48, requiredLevel: 4, description: 'Estrelas para grandes níveis.', accent: '#9670E8', closetCategory: 'hat', closetValue: 'wizard' },
+  { id: 'shop_acc_star_glasses', label: 'Óculos Estrela', category: 'accessory', price: 30, requiredLevel: 2, description: 'Estilo alegre e divertido.', accent: '#FFD34E', closetCategory: 'glasses', closetValue: 'star' },
+  { id: 'shop_acc_medal', label: 'Medalha de Honra', category: 'accessory', price: 35, requiredLevel: 3, description: 'Celebra suas conquistas.', accent: '#3978F6', closetCategory: 'neck', closetValue: 'medal' },
+  // Roupas (Closet)
+  { id: 'shop_out_vest', label: 'Colete Alegre', category: 'outfit', price: 28, requiredLevel: 1, description: 'Confortável em todos os cômodos.', accent: '#FF9848', closetCategory: 'outfit', closetValue: 'vest_cozy' },
+  { id: 'shop_out_cape', label: 'Capa da Floresta', category: 'outfit', price: 38, requiredLevel: 2, description: 'Para explorar o bosque.', accent: '#155B52', closetCategory: 'outfit', closetValue: 'cape_forest' },
+  { id: 'shop_out_poncho', label: 'Poncho do Céu', category: 'outfit', price: 36, requiredLevel: 3, description: 'Azul vibrante e leve.', accent: '#3978F6', closetCategory: 'outfit', closetValue: 'poncho_sky' },
+  { id: 'shop_out_tutu', label: 'Fantasia Estrelas', category: 'outfit', price: 44, requiredLevel: 4, description: 'Para dançar com brilho.', accent: '#9670E8', closetCategory: 'outfit', closetValue: 'tutu_stars' },
+  // Decorações / Papéis de parede
+  { id: 'shop_dec_stars', label: 'Parede Estrelinhas', category: 'decor', price: 20, requiredLevel: 1, description: 'Fundo cintilante nos cômodos.', accent: '#FFD34E', closetCategory: 'wallpaper', closetValue: 'stars' },
+  { id: 'shop_dec_leaves', label: 'Parede Folhagens', category: 'decor', price: 22, requiredLevel: 2, description: 'Clima natural alegre.', accent: '#A8D94D', closetCategory: 'wallpaper', closetValue: 'leaves' },
+  { id: 'shop_dec_rainbow', label: 'Parede Arco-íris', category: 'decor', price: 32, requiredLevel: 3, description: 'Cores vivas em todo espaço.', accent: '#FF6F61', closetCategory: 'wallpaper', closetValue: 'rainbow' },
+  { id: 'shop_dec_banners', label: 'Bandeirinhas Festa', category: 'decor', price: 24, requiredLevel: 2, description: 'Decoração suspensa colorida.', accent: '#21B8A8', closetCategory: 'roomDecor', closetValue: 'banners' },
+  // Itens especiais (só moedas do jogo)
+  { id: 'shop_sp_vitality', label: 'Tônico de Vitalidade', category: 'special', price: 26, requiredLevel: 1, description: 'Recupera energia e saúde gentilmente.', accent: '#21B8A8', specialEffect: 'vitality_elixir' },
+  { id: 'shop_sp_joy', label: 'Amuleto da Alegria', category: 'special', price: 32, requiredLevel: 2, description: 'Aumenta diversão e bem-estar.', accent: '#FF9848', specialEffect: 'joy_charm' },
+  { id: 'shop_sp_sparkle', label: 'Estrela de XP (+25)', category: 'special', price: 36, requiredLevel: 2, description: 'Avança a barra de crescimento.', accent: '#9670E8', specialEffect: 'sparkle_boost' },
+];
+
+export interface AchievementDef {
+  id: string;
+  title: string;
+  description: string;
+  rewardCoins: number;
+  rewardXp: number;
+  accent: string;
+}
+
+export const ACHIEVEMENTS_CATALOG: AchievementDef[] = [
+  { id: 'first_meal', title: 'Primeiro Lanchinho', description: 'Alimente o mascote na cozinha.', rewardCoins: 10, rewardXp: 10, accent: '#FF9848' },
+  { id: 'clean_shine', title: 'Cheiroso e Brilhando', description: 'Complete um banho com sabão e chuveiro.', rewardCoins: 15, rewardXp: 15, accent: '#3978F6' },
+  { id: 'forest_explorer', title: 'Explorador da Floresta', description: 'Descubra os 4 itens da floresta.', rewardCoins: 25, rewardXp: 25, accent: '#A8D94D' },
+  { id: 'game_starter', title: 'Mente Curiosa', description: 'Conclua 3 minijogos na sala Jogos.', rewardCoins: 20, rewardXp: 20, accent: '#21B8A8' },
+  { id: 'game_master', title: 'Campeão da Ilha', description: 'Conclua 10 minijogos na sala Jogos.', rewardCoins: 45, rewardXp: 40, accent: '#9670E8' },
+  { id: 'first_purchase', title: 'Primeira Compra', description: 'Adquira um item na Loja com moedas.', rewardCoins: 12, rewardXp: 12, accent: '#FFD34E' },
+  { id: 'coin_saver', title: 'Cofre Cheio', description: 'Acumule 100 moedas no jogo.', rewardCoins: 20, rewardXp: 15, accent: '#FF6F61' },
+  { id: 'level_three', title: 'Crescendo Feliz', description: 'Alcance o nível 3 de amizade.', rewardCoins: 30, rewardXp: 25, accent: '#155B52' },
+];
+
+export interface PetLevelInfo {
+  level: number;
+  xpInLevel: number;
+  xpForNext: number;
+  progressPct: number;
+  growthScale: number;
+  phaseLabel: string;
+}
+
+export function computePetLevel(totalXp: number): PetLevelInfo {
+  const safeXp = Math.max(0, Math.round(totalXp));
+  const step = 100;
+  const level = Math.floor(safeXp / step) + 1;
+  const xpInLevel = safeXp % step;
+  const progressPct = Math.round((xpInLevel / step) * 100);
+  const growthScale = Math.min(1.12, 0.9 + (level - 1) * 0.03);
+  const phaseLabel =
+    level >= 8 ? 'Companheiro Sábio' : level >= 5 ? 'Grande Explorador' : level >= 3 ? 'Aventureiro' : 'Filhote Curioso';
+  return { level, xpInLevel, xpForNext: step, progressPct, growthScale, phaseLabel };
+}
+
+export function computeNextDifficulty(
+  current: DifficultyLevel,
+  accuracy: number
+): DifficultyLevel {
+  if (accuracy >= 85) {
+    if (current === 'facil') return 'medio';
+    if (current === 'medio') return 'desafiador';
+    return 'desafiador';
+  }
+  if (accuracy < 55) {
+    if (current === 'desafiador') return 'medio';
+    if (current === 'medio') return 'facil';
+    return 'facil';
+  }
+  return current;
+}
+
 export interface PetWorldState {
   version: 2;
   needs: PetNeeds;
@@ -674,12 +832,24 @@ export interface PetWorldState {
   outfit: ClosetOutfit;
   discoveredForest: ForestItemId[];
   voiceReplyEnabled: boolean;
+  ownedShopIds: string[];
+  unlockedAchievements: string[];
+  coinLedger: CoinLedgerEntry[];
+  careCount: number;
+  bathCount: number;
+  feedCount: number;
+  playCount: number;
+  shopPurchases: number;
+  minigameStats: Record<string, MiniGameStatEntry>;
+  adaptiveDifficulty: DifficultyLevel;
+  therapistSettings: TherapistSettings;
   shortHistory: PetHistoryEntry[];
   minigameProgress: PetMiniGameProgress;
   soundVolume: number;
   soundMuted: boolean;
   reducedMotion: boolean;
   lastTickAt: number;
+  lastInteractionAt: number;
   lastMealAt: number;
   mealsSinceToilet: number;
 }
@@ -928,6 +1098,24 @@ export function createDefaultPetWorldState(pet: SaluvePet): PetWorldState {
     outfit: { ...DEFAULT_CLOSET_OUTFIT },
     discoveredForest: [],
     voiceReplyEnabled: false,
+    ownedShopIds: ['shop_toy_ball_big', 'shop_acc_explorer'],
+    unlockedAchievements: [],
+    coinLedger: [
+      {
+        id: `coin_init_${now}`,
+        at: now,
+        delta: Math.max(40, (pet.missionsCompleted || 0) * 20 + (pet.feedsCount || 0) * 5 + 40),
+        reason: 'Moedas iniciais da ilha',
+      },
+    ],
+    careCount: 0,
+    bathCount: 0,
+    feedCount: pet.feedsCount || 0,
+    playCount: 0,
+    shopPurchases: 0,
+    minigameStats: {},
+    adaptiveDifficulty: 'facil',
+    therapistSettings: { ...DEFAULT_THERAPIST_SETTINGS },
     shortHistory: [
       {
         id: `init_${now}`,
@@ -947,6 +1135,7 @@ export function createDefaultPetWorldState(pet: SaluvePet): PetWorldState {
     soundMuted: false,
     reducedMotion: false,
     lastTickAt: now,
+    lastInteractionAt: now,
     lastMealAt: 0,
     mealsSinceToilet: 0,
   };
@@ -987,6 +1176,23 @@ export function loadPetWorldState(patientId: string, pet: SaluvePet): PetWorldSt
       },
       discoveredForest: Array.isArray(parsed.discoveredForest) ? parsed.discoveredForest : [],
       voiceReplyEnabled: Boolean(parsed.voiceReplyEnabled),
+      ownedShopIds: Array.isArray(parsed.ownedShopIds) ? parsed.ownedShopIds : fallback.ownedShopIds,
+      unlockedAchievements: Array.isArray(parsed.unlockedAchievements) ? parsed.unlockedAchievements : [],
+      coinLedger: Array.isArray(parsed.coinLedger) ? parsed.coinLedger.slice(0, 25) : fallback.coinLedger,
+      careCount: Number(parsed.careCount) || 0,
+      bathCount: Number(parsed.bathCount) || 0,
+      feedCount: Number(parsed.feedCount) || 0,
+      playCount: Number(parsed.playCount) || 0,
+      shopPurchases: Number(parsed.shopPurchases) || 0,
+      minigameStats: parsed.minigameStats && typeof parsed.minigameStats === 'object' ? parsed.minigameStats : {},
+      adaptiveDifficulty:
+        parsed.adaptiveDifficulty === 'medio' || parsed.adaptiveDifficulty === 'desafiador'
+          ? parsed.adaptiveDifficulty
+          : 'facil',
+      therapistSettings: {
+        ...DEFAULT_THERAPIST_SETTINGS,
+        ...(parsed.therapistSettings || {}),
+      },
       shortHistory: Array.isArray(parsed.shortHistory) ? parsed.shortHistory.slice(0, 15) : fallback.shortHistory,
       minigameProgress: {
         ...fallback.minigameProgress,
@@ -994,6 +1200,7 @@ export function loadPetWorldState(patientId: string, pet: SaluvePet): PetWorldSt
       },
       poopSpot: parsed.poopSpot || fallback.poopSpot,
       lastTickAt: Number(parsed.lastTickAt) || Date.now(),
+      lastInteractionAt: Number(parsed.lastInteractionAt) || Date.now(),
     };
     return applyElapsedTime(merged, Date.now());
   } catch {

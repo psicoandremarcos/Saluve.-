@@ -22,7 +22,9 @@ import {
   Moon,
   Package,
   Play,
+  ShieldCheck,
   Shirt,
+  ShoppingBag,
   Smile,
   Sparkles,
   Stethoscope,
@@ -38,7 +40,8 @@ import {
 } from 'lucide-react';
 import { AnimatedMascot, type MascotMood } from '../AnimatedMascot';
 import { PetCommandPanel, type PetCommand } from './PetCommandPanel';
-import { FoxMiniGames, type MiniGameId } from './FoxMiniGames';
+import { PetMiniGameHub, type MiniGameResultPayload } from './PetMiniGameHub';
+import { GuardianCarePanel, PetShopPanel } from './PetShopAndProgressPanel';
 import {
   BasketSvg,
   BlanketSvg,
@@ -68,9 +71,12 @@ import {
   ToyBallSvg,
 } from './PetArtAssets';
 import {
+  ACHIEVEMENTS_CATALOG,
   applyElapsedTime,
   canStartAction,
   clamp,
+  computeNextDifficulty,
+  computePetLevel,
   computeWellbeing,
   deriveMoodAndHint,
   EMOTION_LABELS,
@@ -100,6 +106,8 @@ import {
   type PetEmotionMood,
   type PetPhysicalAction,
   type PetWorldState,
+  type ShopItemDef,
+  type TherapistSettings,
   type WorldRoomId,
   type WorldToyId,
 } from '../../lib/petWorldEngine';
@@ -121,6 +129,7 @@ interface Props {
     fun: number;
   }) => Promise<void>;
   onAwardXp?: (xpDelta: number) => Promise<void>;
+  onAddFoodToInventory?: (foodKey: FoodKey, qty?: number) => Promise<void>;
 }
 
 const ROOMS: { id: WorldRoomId; label: string; icon: typeof Home; color: string; bg: string }[] = [
@@ -132,6 +141,7 @@ const ROOMS: { id: WorldRoomId; label: string; icon: typeof Home; color: string;
   { id: 'closet', label: 'Closet', icon: Shirt, color: '#E07A22', bg: 'from-[#123F46] via-[#2863DA] to-[#9670E8]' },
   { id: 'forest', label: 'Floresta', icon: Trees, color: '#5E991D', bg: 'from-[#155B52] via-[#3A8B50] to-[#A8D94D]' },
   { id: 'gameroom', label: 'Jogos', icon: Gamepad2, color: '#FF6F61', bg: 'from-[#3978F6] via-[#9670E8] to-[#FF6F61]' },
+  { id: 'shop', label: 'Loja', icon: ShoppingBag, color: '#155B52', bg: 'from-[#123F46] via-[#21B8A8] to-[#FFD34E]' },
 ];
 
 const CLOSET_TABS: {
@@ -333,12 +343,13 @@ export function UniversalPetWorld({
   onCustomize,
   onSyncCareStats,
   onAwardXp,
+  onAddFoodToInventory,
 }: Props) {
   const [world, setWorld] = useState<PetWorldState>(() => loadPetWorldState(pet.patientId, pet));
   const [speech, setSpeech] = useState<string>(`Oi! Eu sou ${pet.name}. Vamos cuidar e brincar juntos!`);
   const [tempEmotion, setTempEmotion] = useState<PetEmotionMood | null>(null);
   const [kitchenZone, setKitchenZone] = useState<KitchenStorageZone>('fruitbowl');
-  const [activeMiniGame, setActiveMiniGame] = useState<MiniGameId | null>(null);
+  const [guardianOpen, setGuardianOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [toyDrawerOpen, setToyDrawerOpen] = useState(false);
   const [activeClosetTab, setActiveClosetTab] = useState<keyof ClosetOutfit>('hat');
@@ -413,13 +424,19 @@ export function UniversalPetWorld({
     };
   }, []);
 
-  // Configure audio engine whenever species / volume / reducedMotion changes
+  // Configure audio engine whenever species / volume / reducedMotion / therapistSettings changes
+  const effectiveReducedMotion = world.reducedMotion || world.therapistSettings.reduceAnimations || world.therapistSettings.lowStimulus;
+  const effectiveVolume = world.therapistSettings.reduceSounds || world.therapistSettings.lowStimulus ? world.soundVolume * 0.4 : world.soundVolume;
+  const totalXp = (pet.xp || 0) + world.xpBonus;
+  const petLevelInfo = useMemo(() => computePetLevel(totalXp), [totalXp]);
+  const prevLevelRef = useRef<number>(petLevelInfo.level);
+
   useEffect(() => {
     foxAudio.setSpecies(species);
-    foxAudio.setVolume(world.soundVolume);
+    foxAudio.setVolume(effectiveVolume);
     foxAudio.setMuted(world.soundMuted);
-    foxAudio.configure({ calmMode: world.reducedMotion });
-  }, [species, world.soundVolume, world.soundMuted, world.reducedMotion]);
+    foxAudio.configure({ calmMode: effectiveReducedMotion });
+  }, [species, effectiveVolume, world.soundMuted, effectiveReducedMotion]);
 
   // Reload state when patient changes (never when species changes!)
   useEffect(() => {
@@ -593,7 +610,6 @@ export function UniversalPetWorld({
       setPetPosY(null);
       setLakePhase('none');
       setLakeSplashing(false);
-      if (room !== 'gameroom') setActiveMiniGame(null);
       if (room === 'bathroom' && world.soapCoverage >= 35) {
         setBathHint('Agora arraste o chuveirinho para enxaguar toda a espuma!');
       } else if (room === 'bathroom') {
@@ -1032,6 +1048,10 @@ export function UniversalPetWorld({
             ...prev,
             needs: { ...nextNeedsBase, wellbeing: computeWellbeing(nextNeedsBase) },
             coins: prev.coins + 2,
+            feedCount: prev.feedCount + 1,
+            careCount: prev.careCount + 1,
+            lastInteractionAt: Date.now(),
+            coinLedger: [{ id: `c_${Date.now()}`, at: Date.now(), delta: 2, reason: `Lanchinho: ${item.shortLabel}` }, ...prev.coinLedger].slice(0, 25),
             lastMealAt: Date.now(),
             mealsSinceToilet: spawnPoop ? 0 : meals,
             poopPresent: prev.poopPresent || spawnPoop,
@@ -1205,6 +1225,10 @@ export function UniversalPetWorld({
                   rinseCoverage: 0,
                   action: 'bath_shake',
                   coins: prev.coins + 8,
+                  bathCount: prev.bathCount + 1,
+                  careCount: prev.careCount + 1,
+                  lastInteractionAt: Date.now(),
+                  coinLedger: [{ id: `cb_${Date.now()}`, at: Date.now(), delta: 8, reason: 'Banho completo!' }, ...prev.coinLedger].slice(0, 25),
                   needs: { ...nextBase, wellbeing: computeWellbeing(nextBase) },
                   shortHistory: pushHistory(prev, `${pet.name} tomou banho completo e ficou cheiroso!`, 'bathroom'),
                 };
@@ -1592,34 +1616,204 @@ export function UniversalPetWorld({
     }
   };
 
-  // --- MINI-GAME COMPLETION ---
-  const handleMiniGameComplete = (gameId: MiniGameId, bonusFun: number) => {
+  // --- LEVEL-UP CELEBRATION ---
+  useEffect(() => {
+    if (petLevelInfo.level > prevLevelRef.current) {
+      prevLevelRef.current = petLevelInfo.level;
+      foxAudio.play('celebrate');
+      flashEmotion('excited', 4200);
+      say(`Parabéns! Subimos para o Nível ${petLevelInfo.level} — ${petLevelInfo.phaseLabel}!`, 4500, true);
+    }
+  }, [petLevelInfo.level, petLevelInfo.phaseLabel, flashEmotion, say]);
+
+  // --- AUTOMATIC ACHIEVEMENT UNLOCKS ---
+  useEffect(() => {
+    const totalGames = Object.values(world.minigameStats).reduce((acc, s) => acc + s.wins, 0);
+    const checks: { id: string; ok: boolean }[] = [
+      { id: 'first_meal', ok: world.feedCount >= 1 },
+      { id: 'clean_shine', ok: world.bathCount >= 1 },
+      { id: 'forest_explorer', ok: world.discoveredForest.length >= FOREST_ITEMS.length },
+      { id: 'game_starter', ok: totalGames >= 3 },
+      { id: 'game_master', ok: totalGames >= 10 },
+      { id: 'first_purchase', ok: world.shopPurchases >= 1 },
+      { id: 'coin_saver', ok: world.coins >= 100 },
+      { id: 'level_three', ok: petLevelInfo.level >= 3 },
+    ];
+    const newly = checks
+      .filter((c) => c.ok && !world.unlockedAchievements.includes(c.id))
+      .map((c) => ACHIEVEMENTS_CATALOG.find((a) => a.id === c.id))
+      .filter((a): a is NonNullable<typeof a> => Boolean(a));
+    if (newly.length === 0) return;
+
+    const bonusCoins = newly.reduce((acc, a) => acc + a.rewardCoins, 0);
+    const bonusXp = newly.reduce((acc, a) => acc + a.rewardXp, 0);
+    foxAudio.play('celebrate');
+    flashEmotion('excited', 4000);
+    setWorld((prev) => ({
+      ...prev,
+      unlockedAchievements: [...prev.unlockedAchievements, ...newly.map((a) => a.id)],
+      coins: prev.coins + bonusCoins,
+      xpBonus: prev.xpBonus + bonusXp,
+      coinLedger: [
+        ...newly.map((a) => ({
+          id: `ach_${a.id}_${Date.now()}`,
+          at: Date.now(),
+          delta: a.rewardCoins,
+          reason: `Conquista: ${a.title}`,
+        })),
+        ...prev.coinLedger,
+      ].slice(0, 25),
+      shortHistory: pushHistory(prev, `Conquista desbloqueada: ${newly[0].title}!`),
+    }));
+    if (onAwardXp && bonusXp > 0) void onAwardXp(bonusXp).catch(() => {});
+    say(`Nova conquista: ${newly[0].title}! +${bonusCoins} moedas!`, 4200, true);
+  }, [
+    world.feedCount,
+    world.bathCount,
+    world.discoveredForest.length,
+    world.minigameStats,
+    world.shopPurchases,
+    world.coins,
+    world.unlockedAchievements,
+    petLevelInfo.level,
+    flashEmotion,
+    onAwardXp,
+    say,
+  ]);
+
+  // --- MINI-GAME HUB COMPLETION (ALL 11 ADAPTIVE GAMES) ---
+  const activeDifficulty =
+    world.therapistSettings.difficultyMode === 'auto'
+      ? world.adaptiveDifficulty
+      : world.therapistSettings.manualDifficulty;
+
+  const handleExpandedGameComplete = (res: MiniGameResultPayload) => {
     foxAudio.play('celebrate');
     flashEmotion('excited', 4000);
     setWorld((prev) => {
-      const mg = { ...prev.minigameProgress, totalPlayed: prev.minigameProgress.totalPlayed + 1 };
-      if (gameId === 'stars') mg.starsWins += 1;
-      if (gameId === 'memory_seq') mg.memoryWins += 1;
-      if (gameId === 'languages') mg.languagesWins += 1;
+      const oldStat = prev.minigameStats[res.gameId] || { wins: 0, attempts: 0, accuracyAvg: 0 };
+      const nextAttempts = oldStat.attempts + 1;
+      const nextAvg = Math.round((oldStat.accuracyAvg * oldStat.attempts + res.accuracy) / nextAttempts);
+      const nextMg = { ...prev.minigameProgress, totalPlayed: prev.minigameProgress.totalPlayed + 1 };
+      if (res.gameId === 'stars') nextMg.starsWins += 1;
+      if (res.gameId === 'memory_seq') nextMg.memoryWins += 1;
+      if (res.gameId === 'languages') nextMg.languagesWins += 1;
       const nextBase = {
         hunger: prev.needs.hunger,
         hygiene: prev.needs.hygiene,
         health: prev.needs.health,
-        energy: clamp(prev.needs.energy - 3, 20, 100),
-        fun: clamp(prev.needs.fun + bonusFun, 20, 100),
+        energy: clamp(prev.needs.energy - 2, 20, 100),
+        fun: clamp(prev.needs.fun + res.bonusFun, 20, 100),
         bladder: prev.needs.bladder,
       };
       return {
         ...prev,
-        minigameProgress: mg,
-        coins: prev.coins + 12,
-        xpBonus: prev.xpBonus + 10,
+        minigameProgress: nextMg,
+        minigameStats: {
+          ...prev.minigameStats,
+          [res.gameId]: { wins: oldStat.wins + 1, attempts: nextAttempts, accuracyAvg: nextAvg },
+        },
+        adaptiveDifficulty: computeNextDifficulty(prev.adaptiveDifficulty, res.accuracy),
+        playCount: prev.playCount + 1,
+        coins: prev.coins + res.coinsEarned,
+        xpBonus: prev.xpBonus + res.xpEarned,
+        lastInteractionAt: Date.now(),
+        coinLedger: [
+          { id: `mg_${Date.now()}`, at: Date.now(), delta: res.coinsEarned, reason: `Minijogo (${res.accuracy}%)` },
+          ...prev.coinLedger,
+        ].slice(0, 25),
         needs: { ...nextBase, wellbeing: computeWellbeing(nextBase) },
-        shortHistory: pushHistory(prev, `Venceu um minijogo na sala Jogos! +12 moedas.`, 'gameroom'),
+        shortHistory: pushHistory(prev, `Concluiu minijogo! +${res.coinsEarned} moedas.`, 'gameroom'),
       };
     });
-    if (onAwardXp) void onAwardXp(10).catch(() => {});
-    say('Parabéns! Ganhou +12 moedas e muita diversão!', 3800, true);
+    if (onAwardXp) void onAwardXp(res.xpEarned).catch(() => {});
+    say(`Boa jogada! +${res.coinsEarned} moedas e +${res.xpEarned} XP!`, 3600, true);
+  };
+
+  // --- SHOP BUY / EQUIP (real coin debit + Firestore allowed field sync!) ---
+  const handleEquipShopItem = (item: ShopItemDef) => {
+    if (item.closetCategory && item.closetValue) {
+      setOutfitPiece(item.closetCategory, item.closetValue);
+      if (item.closetCategory === 'hat' || item.closetCategory === 'neck') {
+        void onCustomize(item.closetValue.slice(0, 40), decoration).catch(() => {});
+      } else if (item.closetCategory === 'wallpaper') {
+        void onCustomize(selectedAccessory, item.closetValue.slice(0, 40)).catch(() => {});
+      }
+      return;
+    }
+    if (item.toyId) {
+      goToRoom('living', false);
+      handleSelectToy(item.toyId);
+    }
+  };
+
+  const handleBuyShopItem = (item: ShopItemDef) => {
+    if (petLevelInfo.level < item.requiredLevel) {
+      foxAudio.play('refuse');
+      say(`Suba até o Nível ${item.requiredLevel} para desbloquear ${item.label}!`);
+      return;
+    }
+    if (world.coins < item.price) {
+      foxAudio.play('refuse');
+      say(`Faltam ${item.price - world.coins} moedas. Brinque nos minijogos ou cuide do mascote para juntar!`);
+      return;
+    }
+    foxAudio.play('coin');
+    setWorld((prev) => {
+      const nextOwned =
+        item.category === 'food' || item.category === 'special' || prev.ownedShopIds.includes(item.id)
+          ? prev.ownedShopIds
+          : [...prev.ownedShopIds, item.id];
+      let nextNeeds = { ...prev.needs };
+      let nextXpBonus = prev.xpBonus;
+      if (item.specialEffect === 'vitality_elixir') {
+        nextNeeds.health = clamp(nextNeeds.health + 22, 35, 100);
+        nextNeeds.energy = clamp(nextNeeds.energy + 22, 20, 100);
+      } else if (item.specialEffect === 'joy_charm') {
+        nextNeeds.fun = clamp(nextNeeds.fun + 24, 20, 100);
+        nextNeeds.wellbeing = clamp(nextNeeds.wellbeing + 18, 10, 100);
+      } else if (item.specialEffect === 'sparkle_boost') {
+        nextXpBonus += 25;
+      }
+      nextNeeds.wellbeing = computeWellbeing(nextNeeds);
+      return {
+        ...prev,
+        coins: prev.coins - item.price,
+        ownedShopIds: nextOwned,
+        shopPurchases: prev.shopPurchases + 1,
+        xpBonus: nextXpBonus,
+        needs: nextNeeds,
+        lastInteractionAt: Date.now(),
+        coinLedger: [
+          { id: `buy_${Date.now()}`, at: Date.now(), delta: -item.price, reason: `Comprou: ${item.label}` },
+          ...prev.coinLedger,
+        ].slice(0, 25),
+        shortHistory: pushHistory(prev, `Comprou ${item.label} na Loja!`, 'shop'),
+      };
+    });
+
+    if (item.firestoreFoodKey && onAddFoodToInventory) {
+      void onAddFoodToInventory(item.firestoreFoodKey, 1).catch(() => {});
+    }
+    if (item.specialEffect === 'sparkle_boost' && onAwardXp) {
+      void onAwardXp(25).catch(() => {});
+    }
+    if (item.closetCategory && item.closetValue) {
+      setOutfitPiece(item.closetCategory, item.closetValue);
+      if (item.closetCategory === 'hat' || item.closetCategory === 'neck') {
+        void onCustomize(item.closetValue.slice(0, 40), decoration).catch(() => {});
+      } else if (item.closetCategory === 'wallpaper') {
+        void onCustomize(selectedAccessory, item.closetValue.slice(0, 40)).catch(() => {});
+      }
+    }
+    say(`Você adquiriu ${item.label}! Aproveite no mundo dos mascotes!`, 3400, true);
+  };
+
+  const handleUpdateTherapistSettings = (partial: Partial<TherapistSettings>) => {
+    setWorld((prev) => ({
+      ...prev,
+      therapistSettings: { ...prev.therapistSettings, ...partial },
+    }));
   };
 
   // Visible kitchen items by storage zone
@@ -1649,6 +1843,9 @@ export function UniversalPetWorld({
             >
               {emotionMeta.label}
             </span>
+            <span className="inline-flex items-center gap-1 rounded-xl bg-[#E4F8F5] border border-[#21B8A8] px-2 py-0.5 text-[11px] font-extrabold text-[#155B52] tabular-nums">
+              Nív. {petLevelInfo.level}
+            </span>
           </div>
 
           <div className="flex items-center gap-1.5">
@@ -1660,32 +1857,46 @@ export function UniversalPetWorld({
               type="button"
               onClick={() => setWorld((p) => ({ ...p, soundMuted: !p.soundMuted }))}
               aria-label={world.soundMuted ? 'Ativar sons' : 'Silenciar sons'}
-              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-xl border border-[#CFE0DC] bg-[#F3F6F4] text-[#123F46] cursor-pointer"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-[#CFE0DC] bg-[#F3F6F4] text-[#123F46] cursor-pointer"
             >
               {world.soundMuted ? <VolumeX className="w-4 h-4 text-[#FF6F61]" /> : <Volume2 className="w-4 h-4 text-[#155B52]" />}
             </button>
             <button
               type="button"
-              onClick={() => setWorld((p) => ({ ...p, reducedMotion: !p.reducedMotion }))}
-              aria-label="Alternar movimento reduzido"
-              title={world.reducedMotion ? 'Movimento reduzido ativo' : 'Ativar movimento reduzido'}
-              className={`min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-xl border cursor-pointer ${
-                world.reducedMotion
+              onClick={() => setGuardianOpen((v) => !v)}
+              aria-label="Painel do responsável e terapeuta"
+              title="Acessibilidade e ajustes do responsável/terapeuta"
+              className={`min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border cursor-pointer ${
+                guardianOpen
                   ? 'border-[#123F46] bg-[#123F46] text-[#FFD34E]'
-                  : 'border-[#CFE0DC] bg-[#F3F6F4] text-[#123F46]'
+                  : 'border-[#CFE0DC] bg-[#F3F6F4] text-[#155B52]'
               }`}
             >
-              <Wind className="w-4 h-4" />
+              <ShieldCheck className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={() => setHistoryOpen((v) => !v)}
               aria-label="Histórico recente"
-              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-xl border border-[#CFE0DC] bg-[#F3F6F4] text-[#123F46] cursor-pointer"
+              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-[#CFE0DC] bg-[#F3F6F4] text-[#123F46] cursor-pointer"
             >
               <History className="w-4 h-4" />
             </button>
           </div>
+        </div>
+
+        {/* Gradual XP Growth Bar */}
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] font-bold text-[#155B52] shrink-0">{petLevelInfo.phaseLabel}</span>
+          <div className="h-1.5 flex-1 rounded-full bg-[#DCE8E6] overflow-hidden">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[#21B8A8] to-[#FFD34E] transition-all duration-500"
+              style={{ width: `${petLevelInfo.progressPct}%` }}
+            />
+          </div>
+          <span className="text-[10px] font-bold text-[#123F46] tabular-nums shrink-0">
+            {petLevelInfo.xpInLevel}/{petLevelInfo.xpForNext} XP
+          </span>
         </div>
 
         {/* 7 Compact Need Bars */}
@@ -1887,7 +2098,7 @@ export function UniversalPetWorld({
               <path d="M18 110 Q160 55 300 72 T580 58" stroke="#E9D8A6" strokeWidth="36" fill="none" opacity="0.58" strokeLinecap="round" />
             </svg>
             {/* Falling leaves */}
-            {!world.reducedMotion && (
+            {!effectiveReducedMotion && (
               <div className="absolute inset-0 overflow-hidden">
                 <span className="absolute top-12 left-[18%] h-3 w-4 rounded-full bg-[#A8D94D] opacity-75 animate-bounce" style={{ animationDuration: '4.2s' }} />
                 <span className="absolute top-20 left-[74%] h-2.5 w-3.5 rounded-full bg-[#FFD34E] opacity-80 animate-bounce" style={{ animationDuration: '5.1s' }} />
@@ -2121,89 +2332,38 @@ export function UniversalPetWorld({
           </div>
         )}
 
-        {/* --- GAMEROOM OVERLAY --- */}
+        {/* --- GAMEROOM OVERLAY (ALL 11 ADAPTIVE MINI-GAMES) --- */}
         {world.room === 'gameroom' ? (
-          <div className="relative z-10 p-4 pt-14">
-            {activeMiniGame ? (
-              <FoxMiniGames
-                game={activeMiniGame}
-                petName={pet.name}
-                species={species}
-                calmMode={world.reducedMotion}
-                onFoxReact={(_act, text) => say(text, 2800)}
-                onComplete={handleMiniGameComplete}
-                onClose={() => setActiveMiniGame(null)}
-              />
-            ) : (
-              <div className="rounded-2xl bg-white/95 p-4 border-2 border-[#123F46]/15 space-y-3 shadow-md">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <h3 className="font-display font-bold text-base text-[#123F46]">
-                      Sala de Jogos
-                    </h3>
-                    <p className="text-xs text-[#385558]">
-                      Partidas concluídas: {world.minigameProgress.totalPlayed}
-                    </p>
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  {[
-                    {
-                      id: 'stars' as const,
-                      label: 'Pegue as Estrelas',
-                      desc: 'Atenção e coordenação',
-                      wins: world.minigameProgress.starsWins,
-                      color: '#FF9848',
-                    },
-                    {
-                      id: 'memory_seq' as const,
-                      label: 'Memória da Ilha',
-                      desc: 'Sequência visual e sonora',
-                      wins: world.minigameProgress.memoryWins,
-                      color: '#3978F6',
-                    },
-                    {
-                      id: 'languages' as const,
-                      label: 'Brincando com Palavras',
-                      desc: 'Vocabulário e idiomas',
-                      wins: world.minigameProgress.languagesWins,
-                      color: '#21B8A8',
-                    },
-                  ].map((g) => (
-                    <button
-                      key={g.id}
-                      type="button"
-                      onClick={() => setActiveMiniGame(g.id)}
-                      className="rounded-2xl border-2 border-[#CFE0DC] bg-[#F7FAF9] hover:border-[#123F46] p-3 text-left flex flex-col justify-between gap-2 cursor-pointer"
-                    >
-                      <div>
-                        <span
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-white mb-1.5"
-                          style={{ backgroundColor: g.color }}
-                        >
-                          <Play className="w-4 h-4" />
-                        </span>
-                        <p className="font-display font-bold text-sm text-[#123F46]">{g.label}</p>
-                        <p className="text-[11px] text-[#385558]">{g.desc}</p>
-                      </div>
-                      <span className="text-[11px] font-bold text-[#155B52]">{g.wins} vitória(s)</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+          <div className="relative z-10 p-3 pt-14">
+            <PetMiniGameHub
+              petName={pet.name}
+              species={species}
+              difficulty={activeDifficulty}
+              difficultyMode={world.therapistSettings.difficultyMode}
+              onChangeDifficultyMode={(m) =>
+                handleUpdateTherapistSettings({
+                  difficultyMode: m,
+                  ...(m !== 'auto' ? { manualDifficulty: m } : {}),
+                })
+              }
+              shortInstructions={world.therapistSettings.shortInstructions}
+              calmMode={effectiveReducedMotion}
+              stats={world.minigameStats}
+              onReact={(text) => say(text, 2800)}
+              onCompleteGame={handleExpandedGameComplete}
+            />
           </div>
         ) : (
-          /* --- OFFICIAL MASCOT ACTOR (with layered Outfit + Dirt + Foam) --- */
+          /* --- OFFICIAL MASCOT ACTOR (with gradual growth scale + Outfit + Dirt + Foam) --- */
           <div
             ref={mascotRef}
             onPointerMove={handleMascotPointerMove}
             style={{
               left: mascotLeft,
               top: mascotTop,
-              transform: `translate(-50%, ${mascotTop ? '-50%' : '0'}) scaleX(${petFacing}) ${
-                lakePhase === 'crouch' ? 'scaleY(0.84)' : ''
-              }`,
+              transform: `translate(-50%, ${mascotTop ? '-50%' : '0'}) scaleX(${petFacing * petLevelInfo.growthScale}) scaleY(${
+                (lakePhase === 'crouch' ? 0.84 : 1) * petLevelInfo.growthScale
+              })`,
             }}
             className={`absolute ${mascotTop ? '' : 'bottom-[13%]'} z-10 w-44 h-44 sm:w-52 sm:h-52 transition-all duration-500 ease-out touch-none cursor-pointer`}
           >
@@ -2215,7 +2375,7 @@ export function UniversalPetWorld({
                 mood={mascotMood}
                 accessory={selectedAccessory}
                 sizeClass="w-full h-full"
-                allowAutonomous={!world.reducedMotion}
+                allowAutonomous={!effectiveReducedMotion}
                 interactive={!dragKind}
                 onTap={() => {
                   foxAudio.play('vocal');
@@ -2558,6 +2718,25 @@ export function UniversalPetWorld({
             </div>
           </div>
         </div>
+      )}
+
+      {world.room === 'shop' && (
+        <PetShopPanel
+          world={world}
+          level={petLevelInfo.level}
+          onBuy={handleBuyShopItem}
+          onEquip={handleEquipShopItem}
+        />
+      )}
+
+      {guardianOpen && (
+        <GuardianCarePanel
+          world={world}
+          level={petLevelInfo.level}
+          onUpdateSettings={handleUpdateTherapistSettings}
+          onUpdateVolume={(v) => setWorld((p) => ({ ...p, soundVolume: v }))}
+          onClose={() => setGuardianOpen(false)}
+        />
       )}
 
       {/* --- VOICE / TEXT COMMAND PANEL (Etapa 5) --- */}

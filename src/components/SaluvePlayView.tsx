@@ -433,6 +433,21 @@ export function SaluvePlayView({
     [petPatientId, petCurrentXp]
   );
 
+  const petInventoryRef = useRef(pet?.inventory);
+  petInventoryRef.current = pet?.inventory;
+
+  const handleAddFoodToInventory = useCallback(
+    async (foodKey: FoodKey, qty = 1) => {
+      if (!petPatientId) return;
+      const current = { ...(petInventoryRef.current || {}) } as Record<FoodKey, number>;
+      if (!(foodKey in current) && Object.keys(current).length >= 12) return;
+      current[foodKey] = Math.max(0, (current[foodKey] || 0) + Math.max(1, Math.round(qty)));
+      await updatePetState(petPatientId, { inventory: current });
+      await onRefresh().catch(() => {});
+    },
+    [petPatientId, onRefresh]
+  );
+
   if (patients.length === 0) {
     return (
       <div className="space-y-6 animate-soft-pop">
@@ -1359,7 +1374,7 @@ export function SaluvePlayView({
         </div>
       )}
 
-      {/* SANCTUARY: experiência padronizada — as seis espécies têm os mesmos oito cômodos e funções */}
+      {/* SANCTUARY: experiência padronizada — as seis espécies têm os mesmos nove cômodos e funções */}
       {subTab === 'sanctuary' && (
         <UniversalPetWorld
           pet={pet}
@@ -1370,6 +1385,7 @@ export function SaluvePlayView({
           onCustomize={handleCustomize}
           onSyncCareStats={handleSyncCareStats}
           onAwardXp={handleAwardXp}
+          onAddFoodToInventory={handleAddFoodToInventory}
         />
       )}
 
