@@ -115,6 +115,11 @@ async function handleLanguageChat(request: Request, env: Env): Promise<Response>
     return Response.json({ success: false, error: "Sessão não autorizada." }, { status: 401 });
   }
 
+  const contentLength = Number(request.headers.get("Content-Length") || 0);
+  if (contentLength > 16000) {
+    return Response.json({ success: false, error: "A conversa ficou muito longa. Envie uma mensagem menor." }, { status: 413 });
+  }
+
   try {
     const identityResponse = await fetch(
       `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(env.FIREBASE_API_KEY)}`,
@@ -151,7 +156,7 @@ async function handleLanguageChat(request: Request, env: Env): Promise<Response>
       messages?: unknown;
     };
     const language = body.language === "en" ? "inglês" : body.language === "es" ? "espanhol" : "";
-    if (!language || !Array.isArray(body.messages) || body.messages.length === 0) {
+    if (!language || !Array.isArray(body.messages) || body.messages.length === 0 || body.messages.length > 12) {
       return Response.json({ success: false, error: "Envie o idioma e a mensagem para iniciar a conversa." }, { status: 400 });
     }
     const age = typeof body.age === "number" && Number.isFinite(body.age)
