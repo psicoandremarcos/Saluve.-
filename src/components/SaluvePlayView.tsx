@@ -73,8 +73,6 @@ import {
 import { ArticulatedMascot } from './mascots/ArticulatedMascot';
 import type { ArticulatedAction, FoxHitZone } from './mascots/rigManifests';
 import { FoxCareOverlay, type BathStep } from './play/FoxCareOverlay';
-import { FoxPetHome } from './play/FoxPetHome';
-import { RabbitPetHome } from './play/RabbitPetHome';
 import { UniversalPetWorld } from './play/UniversalPetWorld';
 import type {
   FoodKey,
