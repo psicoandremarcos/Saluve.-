@@ -8,9 +8,6 @@ name: Backup D1 (saluve-assinaturas)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [feature/producao-seguranca-backups]
-    paths: [.github/workflows/backup-d1.yml]
   schedule:
     - cron: "17 6 * * *"
 
