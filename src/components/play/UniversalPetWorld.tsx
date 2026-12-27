@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ChefHat, Gamepad2, Heart, Palette, Shirt, Star, Trees, Utensils, Wind } from 'lucide-react';
 import { AnimatedMascot, SPECIES_ACTIONS, type MascotMood } from '../AnimatedMascot';
 import { FOOD_CATALOG, PET_ACCESSORIES, PET_DECORATIONS, PET_SPECIES_LIST } from '../../lib/missionsCatalog';
@@ -81,6 +81,18 @@ export function UniversalPetWorld({ pet, species, image, accessory, onFeedPet, o
   const [toyCount, setToyCount] = useState(0);
   const actions = useMemo(() => SPECIES_ACTIONS[species], [species]);
 
+  useEffect(() => {
+    setSelectedAccessory(accessory);
+  }, [accessory]);
+
+  useEffect(() => {
+    if (mood === 'idle' || mood === 'rest' || mood === 'sleep') return;
+    const action = actions.find((item) => item.id === mood);
+    const duration = action?.durationMs ?? 2800;
+    const timer = window.setTimeout(() => setMood('idle'), duration);
+    return () => window.clearTimeout(timer);
+  }, [mood, actions]);
+
   const react = (nextMood: MascotMood, line: string) => {
     setMood(nextMood);
     setSpeech(line);
@@ -93,6 +105,8 @@ export function UniversalPetWorld({ pet, species, image, accessory, onFeedPet, o
       await onFeedPet(food);
       react('eating', `Nhac nhac! ${FOOD_CATALOG[food].label} estava uma delícia!`);
       window.setTimeout(() => setMood('happy'), 1400);
+    } catch {
+      react('sniff', 'Não consegui pegar esse alimento agora. Vamos tentar novamente?');
     } finally {
       setBusy(false);
     }
