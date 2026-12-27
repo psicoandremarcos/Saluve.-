@@ -1027,12 +1027,7 @@ export function SaluvePlayView({
                 { id: 'island' as const, label: 'Ilha & Missões' },
                 {
                   id: 'sanctuary' as const,
-                  label:
-                    petDef.id === 'fox'
-                      ? 'Casa da Raposa'
-                      : petDef.id === 'rabbit'
-                        ? 'Casa do Coelho'
-                        : 'Cuidar e alimentar',
+                  label: 'Mundo dos mascotes',
                 },
                 ...(!isChildLocked ? [{ id: 'history' as const, label: 'Histórico clínico' }] : []),
               ].map((t) => (
@@ -1127,11 +1122,7 @@ export function SaluvePlayView({
                   onClick={() => setSubTab('sanctuary')}
                   className="saluve-play-btn min-h-[42px] px-5 py-2 rounded-xl bg-white text-[#FF6F61] text-xs font-bold hover:bg-[#FFF0EB] cursor-pointer"
                 >
-                  {petDef.id === 'fox'
-                    ? 'Visitar Casa da Raposa'
-                    : petDef.id === 'rabbit'
-                      ? 'Visitar Casa do Coelho'
-                      : `Cuidar de ${pet.name}`}
+                  'Entrar no mundo'
                 </button>
               </div>
             </div>
