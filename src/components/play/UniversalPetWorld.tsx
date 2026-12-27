@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChefHat, Gamepad2, Heart, Palette, Shirt, Star, Trees, Utensils, Wind } from 'lucide-react';
+import { ChefHat, Gamepad2, Heart, Package, Palette, Shirt, Star, Trees, Utensils, Wind } from 'lucide-react';
 import { AnimatedMascot, SPECIES_ACTIONS, type MascotMood } from '../AnimatedMascot';
 import { PetCommandPanel, type PetCommand } from './PetCommandPanel';
 import { FOOD_CATALOG, PET_ACCESSORIES, PET_DECORATIONS, PET_SPECIES_LIST } from '../../lib/missionsCatalog';
@@ -82,6 +82,8 @@ export function UniversalPetWorld({ pet, species, image, accessory, onFeedPet, o
   const [selectedAccessory, setSelectedAccessory] = useState(accessory);
   const [toyCount, setToyCount] = useState(0);
   const [sceneAction, setSceneAction] = useState<PetCommand | null>(null);
+  const [inventoryOpen, setInventoryOpen] = useState(false);
+  const [draggingObject, setDraggingObject] = useState<'ball' | 'basket' | 'pillow' | null>(null);
   const actions = useMemo(() => SPECIES_ACTIONS[species], [species]);
 
   useEffect(() => {
@@ -177,6 +179,15 @@ export function UniversalPetWorld({ pet, species, image, accessory, onFeedPet, o
     window.setTimeout(() => { setSceneAction(null); if (command !== 'rest') setMood('idle'); }, command === 'rest' ? 5000 : command === 'fetch-ball' ? 3900 : 3200);
   };
 
+  const dropObject = () => {
+    if (!draggingObject) return;
+    const dropped = draggingObject;
+    setDraggingObject(null); setInventoryOpen(false);
+    if (dropped === 'ball') { executeCommand('fetch-ball'); return; }
+    if (dropped === 'pillow') { foxAudio.setSpecies(species); foxAudio.play('sleep'); setRoom('play'); setSceneAction('rest'); setMood('rest'); setSpeech(`${pet.name} vai até o travesseiro, ajeita-o e se deita para descansar.`); window.setTimeout(() => setSceneAction(null), 2600); return; }
+    setRoom('play'); setMood('sniff'); setSpeech(`${pet.name} se aproxima do cesto, fareja e procura um brinquedo.`); foxAudio.setSpecies(species); foxAudio.play('discover');
+  };
+
   const objectAction = (label: string, action: MascotMood, line: string) => {
     setToyCount((n) => n + 1);
     react(action, line || `Interagi com ${label}!`);
@@ -189,7 +200,7 @@ export function UniversalPetWorld({ pet, species, image, accessory, onFeedPet, o
       {ROOMS.map(({ id, label, icon: Icon, color }) => <button key={id} type="button" onClick={() => changeRoom(id)} className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-extrabold transition ${room === id ? 'border-[#174D45] bg-[#174D45] text-white shadow-md' : 'border-[#D5E2DB] bg-white text-[#244A43] hover:bg-[#EEF6F0]'}`}><Icon className="h-4 w-4" />{label}</button>)}
     </div>
 
-    <div className="relative isolate min-h-[420px] overflow-hidden rounded-[2rem] border border-[#8A9C7B]/40 shadow-[0_18px_45px_-25px_rgba(25,55,40,.65)]">
+    <div onPointerUp={dropObject} className={`relative isolate min-h-[420px] overflow-hidden rounded-[2rem] border border-[#8A9C7B]/40 shadow-[0_18px_45px_-25px_rgba(25,55,40,.65)] ${draggingObject ? "ring-4 ring-[#4C9B78]/50" : ""}`}>
       <RoomBackdrop room={room} />
       <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4">
         <span className="rounded-full border border-white/50 bg-white/75 px-3 py-1.5 text-xs font-extrabold text-[#28463B] shadow-sm">{ROOMS.find((r) => r.id === room)?.label}</span>
@@ -204,10 +215,16 @@ export function UniversalPetWorld({ pet, species, image, accessory, onFeedPet, o
       {sceneAction === "fetch-ball" && <div aria-hidden="true" className="saluve-ball-motion absolute left-[38%] top-[48%] z-20 h-12 w-12 rounded-full border-4 border-white/80 bg-[radial-gradient(circle_at_30%_25%,#fff_0%,#F7D36B_18%,#E99A43_58%,#A95431_100%)] shadow-xl" />}
       {sceneAction === "jump-water" && <div aria-hidden="true" className="absolute bottom-[22%] left-1/2 z-20 h-20 w-32 -translate-x-1/2 rounded-full border-4 border-white/80 bg-[#70C9E8]/75 shadow-[0_0_30px_rgba(75,180,220,.6)] animate-ping" />}
       <div className="absolute bottom-4 left-4 z-20 max-w-[52%] rounded-2xl border border-white/70 bg-white/90 px-3 py-2 text-xs font-semibold text-[#29483F] shadow-lg">{speech}</div>
-      <div className="absolute bottom-4 right-4 z-20 rounded-xl bg-[#173F35]/80 px-3 py-2 text-[10px] font-bold text-white">Interações: {toyCount}</div>
+      <div className="absolute bottom-4 right-4 z-20 flex items-center gap-2"><button type="button" onClick={() => setInventoryOpen((open) => !open)} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white/95 px-3 py-2 text-xs font-extrabold text-[#244A43] shadow-lg"><Package className="h-4 w-4" />Brinquedos</button><span className="rounded-xl bg-[#173F35]/80 px-3 py-2 text-[10px] font-bold text-white">{toyCount}</span></div>
+      {inventoryOpen && room === 'play' && <div className="absolute bottom-16 right-3 z-30 flex max-w-[94%] gap-2 rounded-2xl border border-white/80 bg-white/95 p-2 shadow-xl" onPointerUp={(event) => event.stopPropagation()}>
+        <div onPointerDown={() => setDraggingObject('ball')} className="touch-none flex flex-col items-center"><RealObject kind="ball" label="Bola" onClick={() => {}} /><span className="text-[10px] font-semibold text-[#47665C]">Arraste para jogar</span></div>
+        <div onPointerDown={() => setDraggingObject('basket')} className="touch-none flex flex-col items-center"><RealObject kind="basket" label="Cesto" onClick={() => {}} /><span className="text-[10px] font-semibold text-[#47665C]">Arraste para explorar</span></div>
+        <div onPointerDown={() => setDraggingObject('pillow')} className="touch-none flex flex-col items-center"><RealObject kind="bed" label="Travesseiro" onClick={() => {} } /><span className="text-[10px] font-semibold text-[#47665C]">Arraste para deitar</span></div>
+      </div>}
+      {draggingObject && <div className="absolute inset-x-0 bottom-20 z-20 text-center text-xs font-extrabold text-[#174D45]">Solte o objeto no cenário</div>}
 
       {room === 'closet' && <div className="absolute inset-x-0 top-20 z-10 flex justify-around px-3"><RealObject kind="wardrobe" label="Armário" onClick={() => objectAction('armário', 'sniff', 'Vamos experimentar uma peça nova!')} /><RealObject kind="mirror" label="Espelho" onClick={() => objectAction('espelho', 'happy', 'Adorei me ver com esse visual!')} /><RealObject kind="basket" label="Cesto" onClick={() => objectAction('cesto', 'sniff', 'O que será que tem aqui?')} /></div>}
-      {room === 'play' && <div className="absolute inset-x-0 top-24 z-10 flex justify-around px-3"><RealObject kind="ball" label="Bola" onClick={() => objectAction('bola', 'play', 'Peguei a bola! Vamos jogar de novo?')} /><RealObject kind="basket" label="Cesto de brinquedos" onClick={() => objectAction('cesto', 'sniff', 'Escolha um brinquedo para mim.')} /><RealObject kind="bed" label="Almofada" onClick={() => objectAction('almofada', 'rest', 'Uma pausa gostosa antes da próxima brincadeira.')} /></div>}
+
       {room === 'forest' && <div className="absolute inset-x-0 top-20 z-10 flex justify-around px-3"><RealObject kind="tree" label="Árvore" onClick={() => objectAction('árvore', 'sniff', 'Senti o cheirinho da mata!')} /><RealObject kind="stream" label="Riacho" onClick={() => objectAction('riacho', 'happy', 'A água está fresquinha e brilhante.')} /><RealObject kind="basket" label="Folhas" onClick={() => objectAction('folhas', 'sniff', 'Vamos observar as folhas e descobrir suas formas.')} /></div>}
       {room === 'kitchen' && <div className="absolute inset-x-0 top-20 z-10 flex justify-around px-3"><RealObject kind="bowl" label="Tigela" onClick={() => objectAction('tigela', 'sniff', 'A tigela está pronta para o lanche.')} /><RealObject kind="basket" label="Fruteira" onClick={() => objectAction('fruteira', 'sniff', 'Qual fruta vamos escolher?')} /><RealObject kind="bowl" label="Água fresca" onClick={() => objectAction('água', 'happy', 'Glup glup… água fresquinha!')} /></div>}
       {room === 'actions' && <div className="absolute inset-x-0 top-24 z-10 flex justify-center"><div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{actions.map((action) => <button key={action.id} type="button" onClick={() => react(action.id as MascotMood, action.speech)} className="rounded-xl border border-white/70 bg-white/85 px-3 py-3 text-xs font-bold text-[#244A43] shadow-md hover:bg-white">{action.label}</button>)}</div></div>}
@@ -222,7 +239,7 @@ export function UniversalPetWorld({ pet, species, image, accessory, onFeedPet, o
 
     {room === 'kitchen' && <div className="rounded-2xl border border-[#E7D7C2] bg-white p-4"><h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-[#6B482D]"><Utensils className="h-4 w-4" />Escolher alimento</h3><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{(Object.keys(FOOD_CATALOG) as FoodKey[]).map((food) => <button key={food} type="button" disabled={busy || (pet.inventory?.[food] || 0) < 1} onClick={() => void feed(food)} className="flex min-h-12 items-center justify-between rounded-xl border border-[#E8DCCB] bg-[#FFF9EF] px-3 py-2 text-left text-xs font-bold text-[#62472E] disabled:opacity-40"><span>{FOOD_CATALOG[food].label}</span><span className="rounded-full bg-white px-2 py-1">{pet.inventory?.[food] || 0}</span></button>)}</div></div>}
 
-    {room === 'play' && <div className="rounded-2xl border border-[#DDD5EE] bg-white p-4 text-xs text-[#55466F]"><p className="font-extrabold">Brincadeiras com resposta</p><p className="mt-1">A bola rola, o cesto guarda brinquedos e a almofada convida ao descanso. Cada toque provoca uma reação diferente.</p></div>}
+    {room === 'play' && <p className="px-1 text-xs text-[#55466F]">Os brinquedos ficam guardados. Abra “Brinquedos”, arraste um objeto até o cenário e veja o mascote interagir.</p>}
     {room === 'forest' && <div className="rounded-2xl border border-[#D6E5D1] bg-white p-4 text-xs text-[#365C3B]"><p className="font-extrabold">Exploração sem pressa</p><p className="mt-1">Observe árvores, água, folhas e sons da floresta. Cada objeto responde ao toque e convida à descoberta.</p></div>}
   </section>;
 }
