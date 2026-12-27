@@ -48,6 +48,10 @@ function CatchStarsGame({
   onComplete,
 }: Omit<FoxMiniGamesProps, 'game' | 'onClose'>) {
   const isRabbit = species === 'rabbit';
+  const isTurtle = species === 'turtle';
+  const isBird = species === 'bird';
+  const isCapybara = species === 'capybara';
+  const isHedgehog = species === 'hedgehog';
   const TARGET = 6;
   const nextId = useRef(1);
   const [stars, setStars] = useState<StarBubble[]>([]);
@@ -68,6 +72,16 @@ function CatchStarsGame({
     setStars([spawnStar(), spawnStar(), spawnStar()]);
   }, []);
 
+  const reactAction: ArticulatedAction = isRabbit
+    ? 'binky'
+    : isBird
+      ? 'jump'
+      : isTurtle || isCapybara
+        ? 'tail_wag'
+        : isHedgehog
+          ? 'curious'
+          : 'celebrate';
+
   const handlePop = (id: number) => {
     if (finished) return;
     foxAudio.play('star_pop');
@@ -78,7 +92,7 @@ function CatchStarsGame({
       setStars([]);
       foxAudio.play('celebrate');
       onFoxReact(
-        isRabbit ? 'binky' : 'celebrate',
+        reactAction,
         isRabbit
           ? `Uhuu! Colhemos todas as ${TARGET} cenouras e estrelas do jardim!`
           : `Uhuu! Pegamos todas as ${TARGET} estrelas juntos!`,
@@ -290,6 +304,7 @@ function MemorySequenceGame({ petName, calmMode, onFoxReact, onComplete }: Omit<
                 color: isLit ? '#FFFFFF' : text,
                 transform: isLit ? 'scale(1.04)' : undefined,
               }}
+              aria-label={`Símbolo ${label}`}
               className="min-h-[68px] rounded-2xl border-2 border-white shadow-sm flex flex-col items-center justify-center gap-1 font-bold text-xs transition-all cursor-pointer disabled:opacity-75 disabled:cursor-default"
             >
               <Icon className="w-6 h-6" />

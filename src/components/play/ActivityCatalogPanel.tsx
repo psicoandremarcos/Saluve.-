@@ -7,6 +7,7 @@ import {
   ClipboardList,
   Edit3,
   Layers,
+  Play,
   Plus,
   Power,
   RefreshCw,
@@ -26,7 +27,16 @@ import type {
   MissionAssignment,
   MissionAssignmentStatus,
   Patient,
+  PetSpecies,
 } from '../../types/saluve';
+import {
+  fromSavedActivity,
+  fromSeedTemplate,
+  GAME_KIND_META,
+  resolveGameKind,
+  type PlayableActivity,
+} from '../../lib/activityGameEngine';
+import { ActivityGameRunner } from './ActivityGameRunner';
 import {
   ACTIVITY_CATEGORIES,
   ACTIVITY_SEED_TEMPLATES,
@@ -51,6 +61,10 @@ import {
 interface ActivityCatalogPanelProps {
   ownerUid: string;
   patient: Patient | null;
+  petName?: string;
+  species?: PetSpecies;
+  mascotImage?: string;
+  onAwardReward?: (xpDelta: number, foodKey: FoodKey) => void;
 }
 
 type CatalogSubView = 'catalog' | 'assignments' | 'results' | 'progress';
@@ -172,7 +186,14 @@ function formatDate(ts: { toDate?: () => Date } | null): string {
   }
 }
 
-export function ActivityCatalogPanel({ ownerUid, patient }: ActivityCatalogPanelProps) {
+export function ActivityCatalogPanel({
+  ownerUid,
+  patient,
+  petName,
+  species,
+  mascotImage,
+  onAwardReward,
+}: ActivityCatalogPanelProps) {
   const [subView, setSubView] = useState<CatalogSubView>('catalog');
   const [activities, setActivities] = useState<ActivityItem[]>([]);
   const [assignments, setAssignments] = useState<MissionAssignment[]>([]);
@@ -194,6 +215,12 @@ export function ActivityCatalogPanel({ ownerUid, patient }: ActivityCatalogPanel
   const [editorOpen, setEditorOpen] = useState(false);
   const [savingForm, setSavingForm] = useState(false);
   const [form, setForm] = useState<FormState>(() => emptyForm());
+
+  // Playable activity runner (Etapa 4)
+  const [playingItem, setPlayingItem] = useState<{
+    activity: PlayableActivity;
+    assignment?: MissionAssignment | null;
+  } | null>(null);
 
   const flash = (type: 'ok' | 'err', text: string) => {
     setNotice({ type, text });
@@ -812,6 +839,9 @@ export function ActivityCatalogPanel({ ownerUid, patient }: ActivityCatalogPanel
                           <span className="px-2 py-0.5 rounded bg-[#EEF4F2]">{a.ageRange}</span>
                           <span className="px-2 py-0.5 rounded bg-[#EEF4F2]">{a.theme}</span>
                           <span className="px-2 py-0.5 rounded bg-[#EEF4F2]">
+                            {GAME_KIND_META[resolveGameKind(fromSavedActivity(a))].shortLabel}
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-[#EEF4F2]">
                             {FORMAT_LABELS[a.content?.format || 'choice']}
                           </span>
                           {!a.active && (
@@ -843,25 +873,40 @@ export function ActivityCatalogPanel({ ownerUid, patient }: ActivityCatalogPanel
                           </button>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => handleAssignActivity(a)}
-                          disabled={!a.active || busyId === `assign_${a.id}`}
-                          className={`min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50 ${
-                            isAssigned
-                              ? 'bg-[#E4F8F5] text-[#155B52] border border-[#21B8A8]'
-                              : 'bg-[#123F46] text-white hover:bg-[#1A5861]'
-                          }`}
-                        >
-                          {isAssigned ? (
-                            <>
-                              <Check className="w-3.5 h-3.5" />
-                              <span>Selecionar novamente</span>
-                            </>
-                          ) : (
-                            <span>Selecionar p/ paciente</span>
+                        <div className="flex items-center gap-1.5">
+                          {a.active && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPlayingItem({ activity: fromSavedActivity(a), assignment: null })
+                              }
+                              aria-label={`Jogar ${a.title}`}
+                              className="min-h-[34px] inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#21B8A8] hover:bg-[#1AA193] text-white text-xs font-bold cursor-pointer"
+                            >
+                              <Play className="w-3.5 h-3.5 fill-current" />
+                              <span>Jogar</span>
+                            </button>
                           )}
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() => handleAssignActivity(a)}
+                            disabled={!a.active || busyId === `assign_${a.id}`}
+                            className={`min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50 ${
+                              isAssigned
+                                ? 'bg-[#E4F8F5] text-[#155B52] border border-[#21B8A8]'
+                                : 'bg-[#123F46] text-white hover:bg-[#1A5861]'
+                            }`}
+                          >
+                            {isAssigned ? (
+                              <>
+                                <Check className="w-3.5 h-3.5" />
+                                <span>Selecionar</span>
+                              </>
+                            ) : (
+                              <span>Selecionar</span>
+                            )}
+                          </button>
+                        </div>
                       </div>
                     </div>
                   );
@@ -917,6 +962,9 @@ export function ActivityCatalogPanel({ ownerUid, patient }: ActivityCatalogPanel
                           <span className="px-2 py-0.5 rounded bg-white text-[#385558] border border-[#CFE0DC]">
                             {tpl.ageRange}
                           </span>
+                          <span className="px-2 py-0.5 rounded bg-white text-[#123F46] border border-[#CFE0DC]">
+                            {GAME_KIND_META[resolveGameKind(fromSeedTemplate(tpl))].shortLabel}
+                          </span>
                           <span className="px-2 py-0.5 rounded bg-white text-[#385558] border border-[#CFE0DC]">
                             {tpl.theme}
                           </span>
@@ -926,11 +974,22 @@ export function ActivityCatalogPanel({ ownerUid, patient }: ActivityCatalogPanel
                       <div className="pt-3 border-t border-[#CFE0DC] flex flex-wrap items-center gap-2">
                         <button
                           type="button"
+                          onClick={() =>
+                            setPlayingItem({ activity: fromSeedTemplate(tpl), assignment: null })
+                          }
+                          aria-label={`Jogar modelo ${tpl.title}`}
+                          className="min-h-[34px] inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#123F46] hover:bg-[#1A5861] text-white text-xs font-bold cursor-pointer"
+                        >
+                          <Play className="w-3.5 h-3.5 fill-current" />
+                          <span>Jogar</span>
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => handleImportTemplate(tpl)}
                           disabled={busyId === tpl.templateId}
                           className="flex-1 min-h-[34px] px-3 py-1.5 rounded-xl bg-[#21B8A8] hover:bg-[#1AA193] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
                         >
-                          {busyId === tpl.templateId ? 'Salvando...' : 'Salvar no catálogo'}
+                          {busyId === tpl.templateId ? 'Salvando...' : 'Salvar'}
                         </button>
                         <button
                           type="button"
@@ -966,8 +1025,8 @@ export function ActivityCatalogPanel({ ownerUid, patient }: ActivityCatalogPanel
               Atividades selecionadas — {patient?.name || 'Selecione um paciente'}
             </h3>
             <p className="text-xs text-[#385558]">
-              Planejamento individual separado do catálogo geral. A execução interativa integrada
-              dessas atividades será adicionada na próxima etapa.
+              Planejamento individual separado do catálogo geral. Clique em <strong>Jogar</strong>{' '}
+              para executar a atividade com o mascote e gravar o resultado real.
             </p>
           </div>
 
@@ -1025,7 +1084,50 @@ export function ActivityCatalogPanel({ ownerUid, patient }: ActivityCatalogPanel
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const saved = activities.find((a) => a.id === asg.activityId);
+                          const tpl = ACTIVITY_SEED_TEMPLATES.find(
+                            (t) => t.templateId === asg.activityId
+                          );
+                          const playable: PlayableActivity = saved
+                            ? fromSavedActivity(saved, asg.id)
+                            : tpl
+                              ? fromSeedTemplate(tpl, asg.id)
+                              : {
+                                  id: asg.activityId,
+                                  title: asg.activityTitle,
+                                  category: asg.category,
+                                  skillArea: asg.skillArea,
+                                  difficulty: asg.difficulty,
+                                  ageRange: 'Livre',
+                                  theme: 'Sala',
+                                  objective: asg.notes || 'Atividade selecionada para o paciente.',
+                                  instructions: 'Complete a atividade com calma e atenção!',
+                                  content: {
+                                    format: 'choice',
+                                    prompt: asg.activityTitle,
+                                    items: ['Continuar', 'Revisar', 'Concluir'],
+                                  },
+                                  sensoryProfile: {
+                                    lowStimulus: false,
+                                    reduceSounds: false,
+                                    visualSupport: true,
+                                    shortInstructions: true,
+                                  },
+                                  targetConditions: [],
+                                  assignmentId: asg.id,
+                                };
+                          setPlayingItem({ activity: playable, assignment: asg });
+                        }}
+                        aria-label={`Jogar atividade selecionada: ${asg.activityTitle}`}
+                        className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#21B8A8] hover:bg-[#1AA193] text-white text-xs font-bold cursor-pointer"
+                      >
+                        <Play className="w-3.5 h-3.5 fill-current" />
+                        <span>Jogar</span>
+                      </button>
                       <select
                         value={asg.status}
                         onChange={(e) =>
@@ -1096,9 +1198,8 @@ export function ActivityCatalogPanel({ ownerUid, patient }: ActivityCatalogPanel
                 Nenhuma execução registrada ainda para este paciente.
               </p>
               <p className="text-xs text-[#385558] max-w-md mx-auto">
-                Os modelos do catálogo são apenas conteúdo estruturado. A gravação automática de
-                resultados reais acontece quando as atividades forem executadas no modo jogável
-                (Etapa 4).
+                Clique em <strong>Jogar</strong> em qualquer atividade do Catálogo ou de
+                Selecionadas para executar com o mascote e gravar o resultado real aqui.
               </p>
             </div>
           ) : (
@@ -1503,6 +1604,23 @@ export function ActivityCatalogPanel({ ownerUid, patient }: ActivityCatalogPanel
             </form>
           </div>
         </div>
+      )}
+      {/* Playable Game Runner Modal (Etapa 4) */}
+      {playingItem && (
+        <ActivityGameRunner
+          ownerUid={ownerUid}
+          patient={patient}
+          activity={playingItem.activity}
+          assignment={playingItem.assignment}
+          petName={petName || 'Companheiro'}
+          species={species || 'fox'}
+          mascotImage={mascotImage || '/mascots/fox.png'}
+          onAwardReward={onAwardReward}
+          onResultSaved={() => {
+            void loadData();
+          }}
+          onClose={() => setPlayingItem(null)}
+        />
       )}
     </div>
   );

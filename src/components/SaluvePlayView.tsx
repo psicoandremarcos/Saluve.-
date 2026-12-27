@@ -1423,7 +1423,17 @@ export function SaluvePlayView({
 
       {/* EXPANDABLE ACTIVITY CATALOG (PROFESSIONAL ONLY) */}
       {subTab === 'catalog' && !isChildLocked && (
-        <ActivityCatalogPanel ownerUid={ownerUid} patient={activePatient || null} />
+        <ActivityCatalogPanel
+          ownerUid={ownerUid}
+          patient={activePatient || null}
+          petName={pet.name}
+          species={petDef.id}
+          mascotImage={petDef.image}
+          onAwardReward={(xpDelta, foodKey) => {
+            void handleAwardXp(xpDelta);
+            void handleAddFoodToInventory(foodKey, 1);
+          }}
+        />
       )}
 
       {/* HISTORY FOR PROFESSIONAL */}

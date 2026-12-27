@@ -314,6 +314,27 @@ export async function updateMissionAssignmentStatus(
   }
 }
 
+export async function recordAssignmentRun(
+  id: string,
+  currentCompletedCount: number | undefined,
+  targetTrials: number | undefined,
+  isPartial: boolean
+): Promise<void> {
+  const nextCount = clampInt((currentCompletedCount ?? 0) + (isPartial ? 0 : 1), 0, 10000, 0);
+  const goal = typeof targetTrials === 'number' && targetTrials > 0 ? targetTrials : 1;
+  const nextStatus: MissionAssignmentStatus =
+    !isPartial && nextCount >= goal ? 'completed' : 'in_progress';
+  try {
+    await updateDoc(doc(db, 'mission_assignments', id), {
+      completedCount: nextCount,
+      status: nextStatus,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `mission_assignments/${id}`);
+  }
+}
+
 export async function deleteMissionAssignment(id: string): Promise<void> {
   try {
     await deleteDoc(doc(db, 'mission_assignments', id));
