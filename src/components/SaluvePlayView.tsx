@@ -239,7 +239,6 @@ export function SaluvePlayView({
   const [tapCounter, setTapCounter] = useState(0);
   const [petMessage, setPetMessage] = useState<string | null>(null);
   const [subTab, setSubTab] = useState<'island' | 'sanctuary' | 'history'>('island');
-  const [sanctuaryMode, setSanctuaryMode] = useState<'home' | 'expanded'>('home');
   const [careMode, setCareMode] = useState<'none' | 'bath' | 'play'>('none');
   const [bathStep, setBathStep] = useState<BathStep>('wet');
   const [calmMode, setCalmMode] = useState(false);
@@ -1327,53 +1326,8 @@ export function SaluvePlayView({
         </div>
       )}
 
-      {/* SANCTUARY: mundos originais preservados + seis ambientes expandidos para todas as espécies */}
-      {subTab === 'sanctuary' && (petDef.id === 'fox' || petDef.id === 'rabbit') && (
-        <div className="mb-4 flex flex-wrap gap-2 rounded-2xl border border-[#CFE0DC] bg-white p-2">
-          <button
-            type="button"
-            onClick={() => setSanctuaryMode('home')}
-            className={`min-h-11 rounded-xl px-4 py-2 text-xs font-extrabold transition ${sanctuaryMode === 'home' ? 'bg-[#174D45] text-white shadow-md' : 'bg-[#EEF4F2] text-[#244A43] hover:bg-[#E1EEE7]'}`}
-          >
-            Casa completa
-          </button>
-          <button
-            type="button"
-            onClick={() => setSanctuaryMode('expanded')}
-            className={`min-h-11 rounded-xl px-4 py-2 text-xs font-extrabold transition ${sanctuaryMode === 'expanded' ? 'bg-[#174D45] text-white shadow-md' : 'bg-[#EEF4F2] text-[#244A43] hover:bg-[#E1EEE7]'}`}
-          >
-            Mundo expandido · 6 áreas
-          </button>
-        </div>
-      )}
-
-      {subTab === 'sanctuary' && petDef.id === 'fox' && sanctuaryMode === 'home' && (
-        <FoxPetHome
-          ownerUid={ownerUid}
-          pet={pet}
-          currentAccessory={cleanAccessoryId}
-          onFeedPet={handleFeedPet}
-          onCustomize={handleCustomize}
-          onGoToIsland={() => setSubTab('island')}
-          onStartMission={(mission) => setActiveMission(mission)}
-          onCalmModeChange={setCalmMode}
-        />
-      )}
-
-      {subTab === 'sanctuary' && petDef.id === 'rabbit' && sanctuaryMode === 'home' && (
-        <RabbitPetHome
-          ownerUid={ownerUid}
-          pet={pet}
-          currentAccessory={cleanAccessoryId}
-          onFeedPet={handleFeedPet}
-          onCustomize={handleCustomize}
-          onGoToIsland={() => setSubTab('island')}
-          onStartMission={(mission) => setActiveMission(mission)}
-          onCalmModeChange={setCalmMode}
-        />
-      )}
-
-      {subTab === 'sanctuary' && (petDef.id !== 'fox' && petDef.id !== 'rabbit' || sanctuaryMode === 'expanded') && (
+      {/* SANCTUARY: experiência padronizada — as seis espécies têm as mesmas seis áreas e funções */}
+      {subTab === 'sanctuary' && (
         <UniversalPetWorld
           pet={pet}
           species={petDef.id}
