@@ -1122,7 +1122,7 @@ export function SaluvePlayView({
                   onClick={() => setSubTab('sanctuary')}
                   className="saluve-play-btn min-h-[42px] px-5 py-2 rounded-xl bg-white text-[#FF6F61] text-xs font-bold hover:bg-[#FFF0EB] cursor-pointer"
                 >
-                  'Entrar no mundo'
+                  Entrar no mundo
                 </button>
               </div>
             </div>
