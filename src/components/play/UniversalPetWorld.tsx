@@ -3,6 +3,7 @@ import { ChefHat, Gamepad2, Heart, Palette, Shirt, Star, Trees, Utensils, Wind }
 import { AnimatedMascot, SPECIES_ACTIONS, type MascotMood } from '../AnimatedMascot';
 import { PetCommandPanel, type PetCommand } from './PetCommandPanel';
 import { FOOD_CATALOG, PET_ACCESSORIES, PET_DECORATIONS, PET_SPECIES_LIST } from '../../lib/missionsCatalog';
+import { foxAudio } from '../../lib/foxAudio';
 import type { FoodKey, PetSpecies, SaluvePet } from '../../types/saluve';
 
 type WorldRoom = 'closet' | 'actions' | 'emotions' | 'play' | 'kitchen' | 'forest';
@@ -145,6 +146,18 @@ export function UniversalPetWorld({ pet, species, image, accessory, onFeedPet, o
   };
 
   const executeCommand = (command: PetCommand) => {
+    foxAudio.setSpecies(species);
+    if (command === 'fetch-ball') {
+      window.setTimeout(() => foxAudio.play('discover'), 1050);
+      window.setTimeout(() => foxAudio.play('run'), 2050);
+      window.setTimeout(() => foxAudio.play('celebrate'), 3400);
+    } else if (command === 'jump-water') {
+      window.setTimeout(() => foxAudio.play('water'), 850);
+      window.setTimeout(() => foxAudio.play('shake'), 1900);
+    } else if (command === 'jump') foxAudio.play('jump');
+    else if (command === 'dance') foxAudio.play('celebrate');
+    else if (command === 'rest') foxAudio.play('sleep');
+    else foxAudio.play('step');
     setToyCount((n) => n + 1);
     if (command === 'fetch-ball') { setRoom('play'); setSceneAction(command); setMood('play'); setSpeech('A bola vai rolar! Estou correndo para buscar e trazer de volta.'); }
     else if (command === 'jump-water') { setRoom('forest'); setSceneAction(command); setMood('jump'); setSpeech('Salto no lago… splash!'); }
