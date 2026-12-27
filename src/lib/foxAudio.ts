@@ -32,7 +32,23 @@ export type FoxSoundKind =
   | 'closet'
   | 'star_pop'
   | 'memory_tone'
-  | 'click';
+  | 'click'
+  | 'yawn'
+  | 'breathe'
+  | 'laugh'
+  | 'surprise'
+  | 'sneeze'
+  | 'sad'
+  | 'scoop'
+  | 'potion'
+  | 'compress'
+  | 'blanket'
+  | 'pillow'
+  | 'refuse'
+  | 'coin'
+  | 'clean_sparkle'
+  | 'toilet_done'
+  | 'vocal';
 
 interface AudioSettings {
   enabled: boolean;
@@ -50,7 +66,7 @@ class FoxAudioEngine {
   private settings: AudioSettings = {
     enabled: true,
     ambientEnabled: false,
-    volume: 0.45,
+    volume: 0.55,
     calmMode: false,
   };
 
@@ -58,8 +74,26 @@ class FoxAudioEngine {
     this.species = species;
   }
 
+  public getSpecies(): PetSpecies {
+    return this.species;
+  }
+
   public configure(partial: Partial<AudioSettings>) {
     this.settings = { ...this.settings, ...partial };
+    this.syncAmbient();
+  }
+
+  public setMuted(muted: boolean) {
+    this.settings = { ...this.settings, enabled: !muted };
+    this.syncAmbient();
+  }
+
+  public isMuted(): boolean {
+    return !this.settings.enabled;
+  }
+
+  public setVolume(volume: number) {
+    this.settings = { ...this.settings, volume: Math.max(0, Math.min(1, volume)) };
     this.syncAmbient();
   }
 
@@ -408,6 +442,101 @@ class FoxAudioEngine {
         break;
       case 'memory_tone':
         this.tone(ctx, 523, 523, 0.16, vol * 0.13, 'sine', 0);
+        break;
+      case 'yawn':
+        this.tone(ctx, isBird ? 680 : isTurtle ? 280 : 420, isBird ? 440 : isTurtle ? 190 : 250, 0.55, vol * 0.11, 'sine', 0);
+        this.noiseBurst(ctx, 520, 1.4, 0.42, vol * 0.08, 'bandpass', 0.06);
+        break;
+      case 'breathe':
+        this.noiseBurst(ctx, 380, 0.8, 0.48, vol * 0.065, 'lowpass', 0);
+        this.noiseBurst(ctx, 310, 0.8, 0.56, vol * 0.05, 'lowpass', 0.58);
+        break;
+      case 'laugh':
+        if (isBird) {
+          this.tone(ctx, 980, 1280 * soft, 0.08, vol * 0.13, 'sine', 0);
+          this.tone(ctx, 1120, 1480 * soft, 0.08, vol * 0.12, 'sine', 0.09);
+          this.tone(ctx, 1280, 1680 * soft, 0.11, vol * 0.13, 'triangle', 0.18);
+        } else if (isTurtle) {
+          this.tone(ctx, 320, 410 * soft, 0.11, vol * 0.11, 'sine', 0);
+          this.tone(ctx, 360, 460 * soft, 0.12, vol * 0.1, 'sine', 0.13);
+        } else {
+          this.tone(ctx, isRabbit ? 680 : 520, isRabbit ? 920 : 720, 0.08, vol * 0.12, 'triangle', 0);
+          this.tone(ctx, isRabbit ? 740 : 580, isRabbit ? 980 : 780, 0.08, vol * 0.12, 'triangle', 0.1);
+          this.tone(ctx, isRabbit ? 820 : 640, isRabbit ? 1100 : 880, 0.1, vol * 0.12, 'sine', 0.2);
+        }
+        break;
+      case 'surprise':
+        this.tone(ctx, isBird ? 780 : 420, isBird ? 1560 : 960, 0.16, vol * 0.14, 'sine', 0);
+        this.tone(ctx, isBird ? 1120 : 680, isBird ? 1760 : 1120, 0.12, vol * 0.09, 'triangle', 0.09);
+        break;
+      case 'sneeze':
+        this.tone(ctx, 480, 820 * soft, 0.11, vol * 0.1, 'sine', 0);
+        this.noiseBurst(ctx, 2100, 1.3, 0.13, vol * 0.22, 'bandpass', 0.12);
+        this.tone(ctx, 340, 220, 0.09, vol * 0.07, 'sine', 0.24);
+        break;
+      case 'sad':
+        this.tone(ctx, isBird ? 760 : 440, isBird ? 500 : 280, 0.28, vol * 0.11, 'sine', 0);
+        this.tone(ctx, isBird ? 620 : 350, isBird ? 420 : 230, 0.34, vol * 0.09, 'sine', 0.2);
+        break;
+      case 'scoop':
+        this.noiseBurst(ctx, 640, 1.5, 0.14, vol * 0.18, 'bandpass', 0);
+        this.tone(ctx, 290, 540 * soft, 0.14, vol * 0.12, 'triangle', 0.08);
+        break;
+      case 'potion':
+        this.tone(ctx, 523, 784 * soft, 0.12, vol * 0.11, 'sine', 0);
+        this.tone(ctx, 659, 988 * soft, 0.14, vol * 0.1, 'sine', 0.09);
+        this.tone(ctx, 784, 1175 * soft, 0.18, vol * 0.11, 'triangle', 0.18);
+        break;
+      case 'compress':
+        this.noiseBurst(ctx, 880, 0.9, 0.18, vol * 0.11, 'lowpass', 0);
+        this.tone(ctx, 380, 490 * soft, 0.16, vol * 0.09, 'sine', 0.04);
+        break;
+      case 'blanket':
+        this.noiseBurst(ctx, 480, 0.7, 0.22, vol * 0.14, 'lowpass', 0);
+        this.tone(ctx, 290, 220, 0.2, vol * 0.07, 'sine', 0.05);
+        break;
+      case 'pillow':
+        this.noiseBurst(ctx, 360, 1.0, 0.11, vol * 0.15, 'lowpass', 0);
+        this.tone(ctx, 210, 150, 0.09, vol * 0.11, 'sine', 0);
+        break;
+      case 'refuse':
+        this.tone(ctx, 340, 260, 0.12, vol * 0.12, 'triangle', 0);
+        this.tone(ctx, 290, 220, 0.15, vol * 0.1, 'triangle', 0.14);
+        break;
+      case 'coin':
+        this.tone(ctx, 988, 988, 0.09, vol * 0.12, 'sine', 0);
+        this.tone(ctx, 1319, 1319, 0.22, vol * 0.13, 'triangle', 0.08);
+        break;
+      case 'clean_sparkle':
+        this.tone(ctx, 659, 988 * soft, 0.1, vol * 0.1, 'sine', 0);
+        this.tone(ctx, 880, 1319 * soft, 0.12, vol * 0.1, 'sine', 0.08);
+        this.tone(ctx, 1047, 1568 * soft, 0.22, vol * 0.11, 'triangle', 0.16);
+        break;
+      case 'toilet_done':
+        this.tone(ctx, 523, 659 * soft, 0.11, vol * 0.11, 'sine', 0);
+        this.tone(ctx, 659, 784 * soft, 0.15, vol * 0.11, 'sine', 0.11);
+        break;
+      case 'vocal':
+        if (isBird) {
+          this.tone(ctx, 920, 1460 * soft, 0.11, vol * 0.14, 'sine', 0);
+          this.tone(ctx, 1180, 1680 * soft, 0.14, vol * 0.12, 'triangle', 0.12);
+        } else if (isTurtle) {
+          this.tone(ctx, 280, 360 * soft, 0.2, vol * 0.11, 'sine', 0);
+          this.tone(ctx, 340, 410 * soft, 0.22, vol * 0.09, 'sine', 0.18);
+        } else if (isCapybara) {
+          this.tone(ctx, 360, 470 * soft, 0.18, vol * 0.11, 'sine', 0);
+          this.tone(ctx, 430, 520 * soft, 0.2, vol * 0.09, 'sine', 0.16);
+        } else if (isHedgehog) {
+          this.noiseBurst(ctx, 1500, 3.0, 0.05, vol * 0.1, 'bandpass', 0);
+          this.tone(ctx, 760, 1040 * soft, 0.09, vol * 0.11, 'triangle', 0.06);
+        } else if (isRabbit) {
+          this.tone(ctx, 640, 990 * soft, 0.1, vol * 0.12, 'sine', 0);
+          this.tone(ctx, 880, 1220 * soft, 0.09, vol * 0.1, 'sine', 0.09);
+        } else {
+          // Raposa: yip-yip brilhante e curioso
+          this.tone(ctx, 560, 980 * soft, 0.11, vol * 0.14, 'sine', 0);
+          this.tone(ctx, 680, 1120 * soft, 0.12, vol * 0.11, 'triangle', 0.11);
+        }
         break;
       case 'click':
       default:

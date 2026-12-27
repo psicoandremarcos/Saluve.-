@@ -571,6 +571,33 @@ export function SaluvePlayView({
     await onRefresh();
   };
 
+  const handleSyncCareStats = async (stats: {
+    feeding: number;
+    hygiene: number;
+    rest: number;
+    fun: number;
+  }) => {
+    if (!pet) return;
+    await updatePetState(pet.patientId, {
+      careStats: {
+        feeding: Math.max(0, Math.min(100, Math.round(stats.feeding))),
+        hygiene: Math.max(0, Math.min(100, Math.round(stats.hygiene))),
+        rest: Math.max(0, Math.min(100, Math.round(stats.rest))),
+        fun: Math.max(0, Math.min(100, Math.round(stats.fun))),
+      },
+    });
+  };
+
+  const handleAwardXp = async (xpDelta: number) => {
+    if (!pet || xpDelta <= 0) return;
+    const nextXp = (pet.xp || 0) + Math.round(xpDelta);
+    const nextStage = computePetStage(nextXp);
+    await updatePetState(pet.patientId, {
+      xp: nextXp,
+      stage: nextStage,
+    });
+  };
+
   // FIRST-TIME ONBOARDING: Create Persistent Virtual Companion
   if (!pet) {
     const selectedDef = PET_SPECIES_LIST.find((s) => s.id === draftSpecies) || PET_SPECIES_LIST[0];
@@ -1315,7 +1342,7 @@ export function SaluvePlayView({
         </div>
       )}
 
-      {/* SANCTUARY: experiência padronizada — as seis espécies têm as mesmas seis áreas e funções */}
+      {/* SANCTUARY: experiência padronizada — as seis espécies têm os mesmos oito cômodos e funções */}
       {subTab === 'sanctuary' && (
         <UniversalPetWorld
           pet={pet}
@@ -1324,6 +1351,8 @@ export function SaluvePlayView({
           accessory={cleanAccessoryId}
           onFeedPet={handleFeedPet}
           onCustomize={handleCustomize}
+          onSyncCareStats={handleSyncCareStats}
+          onAwardXp={handleAwardXp}
         />
       )}
 
