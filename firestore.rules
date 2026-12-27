@@ -53,7 +53,7 @@ service cloud.firestore {
         get(/databases/$(database)/documents/patients/$(patientId)).data.ownerId == request.auth.uid
       );
     }
-    function financialPatientOk(data) { return !('patientId' in data) || data.patientId == '' || ownsPatient(data.patientId); } function optStr(data, key, maxLen) { function optStr(data, key, maxLen) {
+    function financialPatientOk(data) { return !('patientId' in data) || data.patientId == '' || ownsPatient(data.patientId); } function optStr(data, key, maxLen) {
       return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
     }
 
