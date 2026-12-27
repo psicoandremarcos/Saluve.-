@@ -120,7 +120,7 @@ export function LanguageConversationTutor({ language, age, mascotName, onBack }:
 
   const finishAttempt = async (transcript: string) => {
     if (!plan) return;
-    const result = evaluateAttempt(transcript, plan.expression);
+    setError(''); const result = evaluateAttempt(transcript, plan.expression);
     setEvaluation(result);
     setAttemptsThisPlan((value) => value + 1);
     const updated = recordAttempt(progress, plan.expression, result.verdict, plan.titlePt);
@@ -169,7 +169,7 @@ export function LanguageConversationTutor({ language, age, mascotName, onBack }:
       onError: (message: string) => {
         setListening(false);
         setStage('repeat');
-        setError(message); }, onEnd: () => setListening(false) });
+        setError(message === 'not-allowed' || message === 'service-not-allowed' ? 'O navegador não permitiu o microfone. Autorize o microfone nas permissões do site ou use a alternativa "Sem microfone".' : message === 'no-speech' ? 'Não ouvi nenhuma fala. Tente de novo, bem pertinho do microfone.' : 'Não foi possível escutar agora. Tente de novo ou use a alternativa "Sem microfone".'); }, onEnd: () => setListening(false) });
   };
 
   const mood: TutorMood = speaking ? 'speaking'
