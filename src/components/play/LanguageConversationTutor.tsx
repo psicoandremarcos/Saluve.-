@@ -164,15 +164,12 @@ export function LanguageConversationTutor({ language, age, mascotName, onBack }:
     stopSpeaking();
     setListening(true);
     setStage('listening');
-    stopRecognitionRef.current = startOralRecognition(
-      locale,
-      (transcript) => { setListening(false); void finishAttempt(transcript); },
-      (message) => {
+    stopRecognitionRef.current = startOralRecognition(language, {, {
+      onResult: (transcript: string) => { setListening(false); void finishAttempt(transcript); },
+      onError: (message: string) => {
         setListening(false);
         setStage('repeat');
-        setError(message);
-      },
-    );
+        setError(message); }, onEnd: () => setListening(false) });
   };
 
   const mood: TutorMood = speaking ? 'speaking'
