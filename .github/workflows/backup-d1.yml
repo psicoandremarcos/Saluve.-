@@ -1,0 +1,88 @@
+# Backup do D1 (assinaturas/planos) para bucket R2 PRIVADO, com teste de
+# restauracao em SQLite local efemero do runner (nao toca producao).
+# Agendamento so passa a valer apos merge na main (regra do GitHub Actions).
+# Nenhum comando destrutivo: apenas export (leitura), import local e upload.
+# Tokens dedicados: D1 somente leitura + R2 leitura/gravacao apenas no bucket
+# saluve-backups-privados (nao reutiliza o token de deploy).
+name: Backup D1 (saluve-assinaturas)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-d1
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Exportar, testar restauracao local e enviar ao R2 privado
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      R2_ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar Wrangler
+        run: npm install --global wrangler@4
+
+      - name: Exportar D1 (somente leitura)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_BACKUP_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+          echo "STAMP=$STAMP" >> "$GITHUB_ENV"
+          wrangler d1 export saluve-assinaturas --remote --output "d1-saluve-assinaturas-$STAMP.sql"
+          test -s "d1-saluve-assinaturas-$STAMP.sql"
+          sha256sum "d1-saluve-assinaturas-$STAMP.sql" | tee "d1-saluve-assinaturas-$STAMP.sql.sha256"
+          ls -l "d1-saluve-assinaturas-$STAMP.sql"
+
+      - name: Teste de restauracao em SQLite local efemero (sem tocar producao)
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq sqlite3 > /dev/null
+          sqlite3 restore-test.db < "d1-saluve-assinaturas-$STAMP.sql"
+          echo "Tabelas restauradas (so nomes e contagens agregadas):"
+          sqlite3 restore-test.db "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name;" > tables.txt
+          cat tables.txt
+          while read -r t; do
+            n="$(sqlite3 restore-test.db "SELECT COUNT(*) FROM \"$t\";")"
+            echo "  $t: $n linha(s)"
+          done < tables.txt
+          sqlite3 restore-test.db "PRAGMA integrity_check;" | grep -qx "ok"
+          echo "integrity_check: ok"
+
+      - name: Enviar para bucket R2 privado saluve-backups-privados
+        run: |
+          set -euo pipefail
+          ARQ="d1-saluve-assinaturas-$STAMP.sql"
+          aws s3 cp "$ARQ" "s3://saluve-backups-privados/d1/$ARQ" --endpoint-url "$R2_ENDPOINT"
+          aws s3 cp "$ARQ.sha256" "s3://saluve-backups-privados/d1/$ARQ.sha256" --endpoint-url "$R2_ENDPOINT"
+          echo "Upload concluido: d1/$ARQ (+ .sha256)"
+
+      - name: Conferir copia externa (download e comparacao byte a byte)
+        run: |
+          set -euo pipefail
+          ARQ="d1-saluve-assinaturas-$STAMP.sql"
+          aws s3 cp "s3://saluve-backups-privados/d1/$ARQ" "conferencia-$ARQ" --endpoint-url "$R2_ENDPOINT"
+          cmp "$ARQ" "conferencia-$ARQ"
+          sha256sum -c "$ARQ.sha256"
+          echo "Conferencia byte a byte e SHA-256: OK"
