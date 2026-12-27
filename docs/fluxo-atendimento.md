@@ -1,5 +1,8 @@
 # Fluxo obrigatório de abertura/encerramento de atendimento
 
+## Estado nesta release
+O fluxo do PR #29 está integrado, mas **desligado por padrão** via `VITE_ATENDIMENTO_ENABLED=false` (veja `.env.example`). Desligado, o app preserva o comportamento anterior da `main`: ficha clínica abre normalmente, não mostra controles de sessão e não monta o componente que consulta `atendimento_sessoes`. Ligado com valor exato `true`, aplica-se o fluxo abaixo.
+
 ## Comportamento
 - Tela inicial (`dashboard`): painel/agenda/resumo/módulos/indicadores agregados. Nenhuma ficha é restaurada: `focusedPatientId` e a sessão nascem `null` a cada carregamento e não há persistência da última ficha.
 - Abertura: em Pacientes ou em módulo clínico, selecionar paciente e clicar **INICIAR ATENDIMENTO**. Só então a ficha/módulos clínicos (anamnese, avaliações, intervenções, ABA, triagens, evoluções, pareceres/relatórios) são renderizados, sempre com o paciente da sessão.
@@ -10,15 +13,16 @@
 - Segurança: troca de paciente bloqueada durante a sessão; logout limpa a interface clínica; bloqueio de tela após 15 min de inatividade (sem encerrar); regras Firestore exigem aprovação, `ownerId == uid`, paciente do próprio profissional (`ownsPatient`), vínculo imutável e conclusão irreversível.
 - Integração: agenda/pacientes que navegam com paciente apenas pré-selecionam (não abrem ficha); financeiro e demais módulos administrativos não foram alterados nem expõem clínica.
 
-## Antes de testar na prévia (obrigatório)
-As regras novas de `firestore.rules` estão versionadas, mas não foram publicadas. Nenhum workflow do repositório publica regras Firebase automaticamente no merge para `main`; os workflows de validação e deploy Cloudflare não fazem esse deploy. O preview atual usa o Firestore de produção, portanto não publicar regras para produção apenas para habilitar um teste de preview.
+## Antes de ativar/testar (obrigatório)
+As regras novas de `firestore.rules` estão versionadas, mas não foram publicadas. Nenhum workflow do repositório publica regras Firebase automaticamente no merge para `main`; os workflows de validação e deploy Cloudflare não fazem esse deploy. O teste do PR #30 identificou que o domínio de preview não está autorizado no Firebase Authentication. O preview atual usa o Firestore de produção; não publicar regras nem autorizar domínio em produção apenas para habilitar o teste.
 
-Procedimento manual seguro:
-1. Provisionar/selecionar projeto Firebase e banco Firestore isolados de produção e apontar o ambiente de teste para essa configuração.
-2. No Firebase Console, selecionar esse projeto de teste → **Firestore Database** → **Rules**; revisar o `firestore.rules` da branch release e clicar em **Publish** somente no banco de teste selecionado.
-3. Entrar com conta de teste aprovada e executar o roteiro abaixo usando apenas paciente fictício. A publicação de regras no projeto/banco de produção é uma ação separada, requer aprovação expressa do André e não foi feita nesta release.
+Ordem para a próxima versão:
+1. Obter aprovação expressa do André e publicar manualmente as regras em ambiente autorizado: Firebase Console → selecionar projeto de teste → **Firestore Database** → **Rules** → revisar `firestore.rules` da release → **Publish**. Não publicar em produção sem autorização expressa do André.
+2. Autorizar o domínio de preview no Firebase Authentication do projeto de teste (**Authentication → Settings → Authorized domains**), sem alterar a configuração de produção.
+3. Apontar o ambiente de teste ao Firebase isolado, usar conta aprovada e paciente fictício, e executar o roteiro abaixo. O domínio não autorizado atualmente bloqueia login na prévia.
+4. Somente depois dos passos anteriores, configurar `VITE_ATENDIMENTO_ENABLED=true` no build de teste e validar o fluxo. Manter a flag desligada na v1.0.0.
 
-Até regras compatíveis serem publicadas no ambiente de teste, a criação de `atendimento_sessoes` é negada: o app mostra erro controlado, não inicia a sessão e não abre a ficha clínica.
+Com a flag desligada, não há chamadas a `atendimento_sessoes` e a clínica mantém o comportamento da `main`. Com a flag ligada, até regras compatíveis serem publicadas no ambiente isolado, a criação da sessão é negada e nenhuma ficha abre.
 
 ## Roteiro de teste manual (dados de teste identificados)
 1. Entrar: painel limpo, sem ficha, mesmo após atualizar a página.
@@ -30,6 +34,6 @@ Até regras compatíveis serem publicadas no ambiente de teste, a criação de `
 7. Tentar trocar de paciente durante a sessão: bloqueado. Logout durante sessão: interface limpa; ao reentrar, aviso de interrompido.
 
 ## Pendências honestas
-- Teste logado na prévia com paciente de teste ainda não executado: depende de configurar Firebase isolado de produção, publicar manualmente nele as regras da release e obter acesso logado (não usar pacientes reais). Build/tsc executados localmente (ver PR).
+- Teste logado ainda não executado: login na prévia falha porque o domínio não está autorizado no Firebase Authentication, e as regras de atendimento não foram publicadas. Depende das quatro etapas acima, em ambiente isolado e sem pacientes reais.
 - Autosave garantido para as anotações da sessão; formulários internos dos módulos existentes mantêm seus salvamentos atuais (não foram recriados).
 - Rascunho local fica no aparelho até sincronizar/encerrar confirmado; avaliar política de retenção em aparelho compartilhado.

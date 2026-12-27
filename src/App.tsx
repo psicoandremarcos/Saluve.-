@@ -61,6 +61,11 @@ import {
 import { listScopedCollection } from './lib/firestoreService';
 import { downloadJsonBackup } from './lib/backupExport';
 import { foxAudio } from './lib/foxAudio';
+import {
+  getAtendimentoFeatureState,
+  isAtendimentoFeatureEnabled,
+  resolvePatientSelection,
+} from './lib/atendimentoFeature';
 import type {
   AbaProgram,
   AbaSession,
@@ -125,6 +130,10 @@ const GROUP_META: { key: NavItemDef['group']; label: string }[] = [
   { key: 'admin', label: 'Conta & Sistema' },
 ];
 
+const ATENDIMENTO_ENABLED = isAtendimentoFeatureEnabled(
+  import.meta.env.VITE_ATENDIMENTO_ENABLED
+);
+
 function SaluveWorkspace() {
   const { firebaseUser, profile, isAdmin, isApproved, signOut } = useAuth();
   const [activeModule, setActiveModule] = useState<NavModule>('dashboard');
@@ -174,6 +183,11 @@ function SaluveWorkspace() {
   const [dataError, setDataError] = useState<string | null>(null);
 
   const uid = firebaseUser?.uid || '';
+  const atendimentoFeatureState = getAtendimentoFeatureState(
+    ATENDIMENTO_ENABLED,
+    atendimentoSession?.patientId ?? null,
+    focusedPatientId
+  );
 
   const refreshAll = useCallback(async () => {
     if (!uid || !isApproved) return;
@@ -269,16 +283,24 @@ function SaluveWorkspace() {
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
 
+  const applyPatientSelection = (patientId: string | null) => {
+    const selection = resolvePatientSelection(
+      ATENDIMENTO_ENABLED,
+      atendimentoSession?.patientId ?? null,
+      focusedPatientId,
+      pendingPatientId,
+      patientId
+    );
+    setFocusedPatientId(selection.focusedPatientId);
+    setPendingPatientId(selection.pendingPatientId);
+  };
+
   const handleNavigate = (module: NavModule, patientId?: string) => {
     setActiveModule(module);
     if (module !== 'saluve_play') {
       setChildLockActive(false);
     }
-    if (patientId !== undefined) {
-      if (atendimentoSession && patientId && atendimentoSession.patientId !== patientId) { /* bloqueia troca de paciente em atendimento */ }
-      else if (atendimentoSession) setFocusedPatientId(patientId);
-      else { setPendingPatientId(patientId); setFocusedPatientId(null); }
-    }
+    if (patientId !== undefined) applyPatientSelection(patientId);
     setMobileMenuOpen(false);
     setNotificationsOpen(false);
     setProfileMenuOpen(false);
@@ -892,7 +914,7 @@ function SaluveWorkspace() {
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
               >
-                {uid && <AtendimentoSessionBar uid={uid} email={firebaseUser?.email || ''} professionalName={displayName} patients={patients} session={atendimentoSession} showStart={['patients','anamnesis','evaluations','interventions','aba','screenings','evolutions','reports_generator','documents'].includes(activeModule) || !!pendingPatientId} pendingPatientId={pendingPatientId} onPendingChange={setPendingPatientId} onActivated={(sess) => { setAtendimentoSession(sess); setFocusedPatientId(sess.patientId); setPendingPatientId(null); setActiveModule('patients'); }} onClosed={() => { setAtendimentoSession(null); setFocusedPatientId(null); setPendingPatientId(null); setActiveModule('dashboard'); }} />}
+                {atendimentoFeatureState.showSessionControls && uid && <AtendimentoSessionBar uid={uid} email={firebaseUser?.email || ''} professionalName={displayName} patients={patients} session={atendimentoSession} showStart={['patients','anamnesis','evaluations','interventions','aba','screenings','evolutions','reports_generator','documents'].includes(activeModule) || !!pendingPatientId} pendingPatientId={pendingPatientId} onPendingChange={setPendingPatientId} onActivated={(sess) => { setAtendimentoSession(sess); setFocusedPatientId(sess.patientId); setPendingPatientId(null); setActiveModule('patients'); }} onClosed={() => { setAtendimentoSession(null); setFocusedPatientId(null); setPendingPatientId(null); setActiveModule('dashboard'); }} />}
           {activeModule === 'dashboard' && (
                   <DashboardView
                     userName={displayName}
@@ -929,47 +951,47 @@ function SaluveWorkspace() {
                     evolutions={evolutions}
                     appointments={appointments}
                     financialEntries={financialEntries}
-                    selectedPatientId={atendimentoSession ? atendimentoSession.patientId : null}
-                    onSelectPatient={(id: string | null) => { if (atendimentoSession) { if (!id || id === atendimentoSession.patientId) setFocusedPatientId(id); } else { setPendingPatientId(id); setFocusedPatientId(null); } }}
+                    selectedPatientId={atendimentoFeatureState.clinicalPatientId}
+                    onSelectPatient={applyPatientSelection}
                     onNavigateModule={(mod, patId) => handleNavigate(mod, patId)}
                     onRefresh={refreshAll}
                   />
                 )}
-                {activeModule === 'anamnesis' && atendimentoSession && (
+                {activeModule === 'anamnesis' && atendimentoFeatureState.canOpenClinicalModules && (
                   <AnamnesisView
                     ownerUid={uid}
                     patients={patients}
                     anamneses={anamneses}
-                    initialPatientId={atendimentoSession ? atendimentoSession.patientId : null}
+                    initialPatientId={atendimentoFeatureState.clinicalPatientId}
                     onRefresh={refreshAll}
                   />
                 )}
-                {activeModule === 'evaluations' && atendimentoSession && (
+                {activeModule === 'evaluations' && atendimentoFeatureState.canOpenClinicalModules && (
                   <EvaluationsView
                     ownerUid={uid}
                     patients={patients}
                     evaluations={evaluations}
-                    initialPatientId={atendimentoSession ? atendimentoSession.patientId : null}
+                    initialPatientId={atendimentoFeatureState.clinicalPatientId}
                     onRefresh={refreshAll}
                   />
                 )}
-                {activeModule === 'interventions' && atendimentoSession && (
+                {activeModule === 'interventions' && atendimentoFeatureState.canOpenClinicalModules && (
                   <InterventionsView
                     ownerUid={uid}
                     patients={patients}
                     interventions={interventions}
-                    initialPatientId={atendimentoSession ? atendimentoSession.patientId : null}
+                    initialPatientId={atendimentoFeatureState.clinicalPatientId}
                     onOpenPlay={(patId) => handleNavigate('saluve_play', patId)}
                     onRefresh={refreshAll}
                   />
                 )}
-                {activeModule === 'aba' && atendimentoSession && (
+                {activeModule === 'aba' && atendimentoFeatureState.canOpenClinicalModules && (
                   <AbaView
                     ownerUid={uid}
                     patients={patients}
                     programs={abaPrograms}
                     sessions={abaSessions}
-                    initialPatientId={atendimentoSession ? atendimentoSession.patientId : null}
+                    initialPatientId={atendimentoFeatureState.clinicalPatientId}
                     onRefresh={refreshAll}
                   />
                 )}
@@ -981,7 +1003,7 @@ function SaluveWorkspace() {
                     pets={pets}
                     missionLogs={missionLogs}
                     petFeeds={petFeeds}
-                    initialPatientId={atendimentoSession ? atendimentoSession.patientId : null}
+                    initialPatientId={atendimentoFeatureState.clinicalPatientId}
                     isChildLocked={isChildProtected}
                     onToggleChildLock={() =>
                       isChildProtected ? handleRequestAdultUnlock() : handleEnableChildLock()
@@ -989,26 +1011,26 @@ function SaluveWorkspace() {
                     onRefresh={refreshAll}
                   />
                 )}
-                {activeModule === 'screenings' && atendimentoSession && (
+                {activeModule === 'screenings' && atendimentoFeatureState.canOpenClinicalModules && (
                   <ScreeningsView
                     ownerUid={uid}
                     patients={patients}
                     screenings={screenings}
-                    initialPatientId={atendimentoSession ? atendimentoSession.patientId : null}
+                    initialPatientId={atendimentoFeatureState.clinicalPatientId}
                     onRefresh={refreshAll}
                   />
                 )}
-                {activeModule === 'evolutions' && atendimentoSession && (
+                {activeModule === 'evolutions' && atendimentoFeatureState.canOpenClinicalModules && (
                   <EvolutionsView
                     ownerUid={uid}
                     patients={patients}
                     evolutions={evolutions}
-                    initialPatientId={atendimentoSession ? atendimentoSession.patientId : null}
+                    initialPatientId={atendimentoFeatureState.clinicalPatientId}
                     onOpenReportGenerator={(patId) => handleNavigate('reports_generator', patId)}
                     onRefresh={refreshAll}
                   />
                 )}
-                {activeModule === 'reports_generator' && atendimentoSession && (
+                {activeModule === 'reports_generator' && atendimentoFeatureState.canOpenClinicalModules && (
                   <ReportGeneratorView
                     ownerUid={uid}
                     professionalName={displayName}
@@ -1022,7 +1044,7 @@ function SaluveWorkspace() {
                     missionLogs={missionLogs}
                     screenings={screenings}
                     evolutions={evolutions}
-                    initialPatientId={atendimentoSession ? atendimentoSession.patientId : null}
+                    initialPatientId={atendimentoFeatureState.clinicalPatientId}
                     onRefresh={refreshAll}
                   />
                 )}

@@ -60,9 +60,10 @@ Riscos e correções propostas nesta branch/PR:
 
 - **Preview compartilha o D1 de produção**: em `wrangler.jsonc`, `env.preview` usa o mesmo `database_id` de produção. Testes/preview podem alterar assinaturas reais. Correção: criar D1 separado de preview e trocar o `preview_database_id`/binding do ambiente preview (requer decisão/ação na Cloudflare; não feito automaticamente para não quebrar o preview atual).
 - **Preview lê o Firestore de produção**: `saluve-preview` usa a mesma configuração Firebase. Até existir projeto/banco de testes separado, preview deve ser tratado como produção (somente leitura); não testar atendimento nem gravar dados nele.
+- **Login na prévia não validado**: o teste do PR #30 falhou porque o domínio da prévia não está autorizado no Firebase Authentication. Autorizar esse domínio é pré-requisito manual; nenhuma configuração foi alterada nesta release.
 - **`audit_logs` só admin criava**: profissionais não conseguiam registrar operações (lacuna de LGPD). Correção nas regras: profissional aprovado pode criar log imutável apenas em seu próprio nome (`actorId == uid`), sem ler/editar/apagar logs.
 - **Financeiro sem vínculo verificado**: `financial_records` aceitava `patientId` arbitrário. Correção: exigir paciente do próprio profissional quando `patientId` estiver presente.
-- **Regras do atendimento ainda não publicadas**: `firestore.rules` da release contém regras para sessões e anotações, preservando as proteções de #27. Não há workflow que publique `firestore.rules` no merge da `main`; validação e deploy Cloudflare não publicam regras Firebase. As regras foram adicionadas ao código, mas não aplicadas a nenhum projeto.
+- **Regras do atendimento ainda não publicadas**: `firestore.rules` da release contém regras para sessões e anotações, preservando as proteções de #27. Não há workflow que publique `firestore.rules` no merge da `main`; validação e deploy Cloudflare não publicam regras Firebase. As regras foram adicionadas ao código, mas não aplicadas a nenhum projeto. `VITE_ATENDIMENTO_ENABLED` mantém o fluxo dormente por padrão.
 - **Exclusões clínicas permitidas ao dono** (paciente, anamnese, relatório etc. via `deleteDoc`): risco de perda irreversível sem backup. Recomendação faseada: exclusão lógica (`deletedAt`/`archivedAt`) + retenção, e só depois restringir `delete` nas regras. Não restringido de imediato para não quebrar a interface atual.
 - **Repositório público**: a `apiKey` web do Firebase em `firebase-applet-config.json` é identificador público (não é segredo), mas deve ter restrições de referenciador HTTP e de APIs no Google Cloud. Varredura por chaves privadas/tokens no código: nenhum segredo encontrado (apenas nomes de variáveis). Não rotacionar nada sem aprovação.
 - **Worker**: sem rate-limit na rota de IA (custo por usuário aprovado) e sem cabeçalhos de segurança explícitos nos assets. Recomendado: rate limiting da Cloudflare e `Content-Security-Policy`/`X-Content-Type-Options`/`Referrer-Policy` testados em preview.
@@ -83,12 +84,12 @@ Riscos e correções propostas nesta branch/PR:
 | Ambiente | Código | Firestore | D1 | Uso |
 |---|---|---|---|---|
 | Produção | `main` → Worker `saluve` | banco nomeado de produção | `saluve-assinaturas` | dados reais |
-| Preview | branch → `saluve-preview` | **hoje o mesmo de produção** | **hoje o mesmo de produção** | somente leitura até separar |
+| Preview | branch → `saluve-preview` | **hoje o mesmo de produção**; domínio não autorizado no Firebase Auth | **hoje o mesmo de produção** | atendimento desligado; somente leitura até separar |
 | Testes | emulador local/CI | emulador | SQLite local | dados fictícios |
 
-Separação completa (projeto Firebase de testes + D1 de preview) é gratuita nos planos atuais e recomendada antes de testes com escrita.
+Separação completa (projeto Firebase de testes + D1 de preview) é gratuita nos planos atuais e recomendada antes de testes com escrita. `VITE_ATENDIMENTO_ENABLED` é uma flag de build definida no `.env`/ambiente de build; ausente ou diferente de `true`, preserva o fluxo legado e não monta o componente de atendimento.
 
-O preview atualmente usa o Firestore de produção. Para validar o atendimento, primeiro provisionar/selecionar projeto Firebase e banco Firestore isolados, apontar a configuração do ambiente de teste para esse projeto e usar somente uma conta aprovada e paciente fictício. No Firebase Console, selecionar **o projeto de teste** → **Firestore Database** → **Rules** → revisar/publicar o conteúdo de `firestore.rules` desta branch release no banco de teste selecionado. Em seguida executar o roteiro em [Fluxo de atendimento](fluxo-atendimento.md). Não publicar regras de teste no projeto de produção para habilitar o preview compartilhado. A publicação de regras de produção requer revisão e autorização expressa do André; é uma ação manual no mesmo caminho do Console, selecionando explicitamente o projeto e banco de produção e conferindo o diff antes de clicar em **Publish**.
+O preview atualmente usa o Firestore de produção e seu domínio ainda não está autorizado no Firebase Authentication. Para validar o atendimento, primeiro autorizar o domínio no Firebase Auth do ambiente isolado, provisionar/selecionar projeto Firebase e banco Firestore de teste, apontar o build para eles e usar somente conta aprovada e paciente fictício. No Firebase Console, selecionar **o projeto de teste** → **Firestore Database** → **Rules** → revisar/publicar o conteúdo de `firestore.rules` desta branch release no banco selecionado. Depois configurar `VITE_ATENDIMENTO_ENABLED=true` somente nesse build e executar o roteiro em [Fluxo de atendimento](fluxo-atendimento.md). Não publicar regras de teste no projeto de produção para habilitar o preview compartilhado. A publicação de regras de produção requer revisão e autorização expressa do André.
 
 ## 7. Registro de alterações de estrutura
 
@@ -98,6 +99,7 @@ O preview atualmente usa o Firestore de produção. Para validar o atendimento, 
 
 - [ ] `validate.yml` verde no PR (regras de segurança, testes/smoke, audit de dependências, typecheck e build).
 - [ ] Regras testadas no emulador: isolamento entre profissionais, não aprovado sem acesso, admin, `audit_logs`, financeiro vinculado.
+- [ ] Manter `VITE_ATENDIMENTO_ENABLED=false` até aprovação/publicação das regras, autorização do domínio no Firebase Auth e teste logado isolado com paciente fictício.
 - [ ] Projeto/banco Firestore de teste isolado configurado; publicar nele manualmente as regras da release e executar o teste logado do atendimento com paciente fictício. Nenhum workflow publica regras automaticamente.
 - [ ] Backup do D1 executado, objeto no R2 conferido e restauração local íntegra.
 - [ ] Backup do Firestore definido/aprovado (custo) e restauração testada em banco separado.
@@ -112,7 +114,7 @@ O preview atualmente usa o Firestore de produção. Para validar o atendimento, 
 - **Clínica:** pacientes, anamnese, avaliação/pareceres, intervenções, ABA (programas e sessões), rastreamentos e evoluções/relatórios.
 - **Operação:** agenda, financeiro e biblioteca.
 - **Saluve Play:** atividades/catálogo, jogos/missões, resultados, seis mascotes, habitats e tutor de idiomas Lumi.
-- **Sessões/atendimento:** fluxo entregue no PR #29: iniciar, retomar, encerrar, anotações com autosave/rascunho local e auditoria sem conteúdo clínico. As regras exigem profissional aprovado, paciente pertencente ao profissional, vínculo imutável e proíbem apagar sessão/anotações. Teste logado com paciente fictício ainda pendente; as regras estão versionadas, não publicadas. Sem permissão de Firestore, a criação da sessão falha controladamente e a ficha clínica não abre.
+- **Sessões/atendimento:** fluxo do PR #29 integrado, mas dormente na v1.0.0 (`VITE_ATENDIMENTO_ENABLED=false` por padrão). Desligado, mantém a clínica como na `main`, sem controles de sessão e sem consultas a `atendimento_sessoes`. Ligado, exige regras publicadas e aplica o fluxo de iniciar/retomar/encerrar; as regras exigem profissional aprovado, paciente próprio, vínculo imutável e proíbem apagar sessão/anotações. Login e teste com paciente fictício pendentes: o domínio da prévia não está autorizado no Firebase Auth e as regras estão versionadas, não publicadas.
 
 ## 10. Worker — rotas integradas
 
@@ -127,14 +129,14 @@ O preview atualmente usa o Firestore de produção. Para validar o atendimento, 
 | Ambiente | Aplicação | Dados | Uso seguro |
 |---|---|---|---|
 | Desenvolvimento | Vite/Worker local | Firebase e D1 locais ou mocks | dados fictícios; não apontar Wrangler para D1 de produção em testes de escrita |
-| Homologação/Preview | Workers/preview | atualmente compartilha Firebase e D1 de produção | somente leitura até separar projeto Firebase e D1; testes de cobrança só com sandbox isolado |
+| Homologação/Preview | Workers/preview | atualmente compartilha Firebase e D1 de produção; domínio não autorizado no Firebase Auth | somente leitura até separar projeto Firebase e D1; testes de cobrança só com sandbox isolado |
 | Produção | `main` → Worker `saluve` | Firebase/Firestore e D1 reais | deploy somente após revisão e aprovação do André |
 
 Fluxo rastreável: branch → PR com `npm test`, `npm run lint`, `npm run build`, auditoria de dependências e validação de regras → revisão/aprovação → merge na `main` → workflow de publicação Cloudflare → verificação do bundle por commit. Os workflows existentes de deploy Cloudflare, Android e backup são mantidos. O deploy é automatizado na `main`; não foi executado por esta PR.
 
 Rollback de código: reverter o merge/commit ou republicar a versão anterior do Worker pelo histórico de deployments, sem alterar bancos. Se uma migração for autorizada no futuro, interromper billing primeiro e restaurar apenas conforme o procedimento de backup verificado; não reverter banco com `DROP`, limpeza ou sobrescrita.
 
-**Publicação de regras Firestore:** não é automática em nenhum workflow deste repositório. Para teste, selecionar um projeto e banco de teste isolados no Firebase Console → **Firestore Database** → **Rules**, revisar/publicar o `firestore.rules` da branch release e executar o roteiro manual com paciente fictício. O preview atual usa Firestore de produção e não é um ambiente seguro para esse teste. Até que regras compatíveis sejam publicadas no ambiente de teste, o Firestore nega a criação da sessão e o app mantém a tela clínica fechada, exibindo falha de início sem abrir a ficha. Não publicar regras na produção sem autorização expressa do André.
+**Publicação/ativação do atendimento:** nenhum workflow publica regras Firestore. A ativação depende, nesta ordem, de aprovação expressa do André e publicação das regras em ambiente autorizado; autorização do domínio de preview no Firebase Authentication; teste logado com paciente fictício em projeto/banco isolados; e só então definir `VITE_ATENDIMENTO_ENABLED=true` no build de teste. A v1.0.0 mantém a flag `false`: ficha clínica funciona como na `main`, sem controles de sessão ou chamadas a `atendimento_sessoes`. O preview atual compartilha dados Firestore de produção e não é seguro para teste com escrita. Nenhuma regra foi publicada ou flag ativada nesta release.
 
 ## 12. Android e PWA/web
 

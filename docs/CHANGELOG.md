@@ -8,7 +8,7 @@
 - Tutor de idiomas Lumi (inglês/espanhol), com conteúdo adaptado por idade, áudio, consentimento para reconhecimento de fala e avaliação limitada à transcrição.
 - Catálogo de planos Individual, Profissional, Clínica e Municipal; trial único de 5 dias; backend Mercado Pago, webhook assinado, auditoria e controle de acesso versionados, porém dormentes com `BILLING_ENABLED` e `BILLING_ENFORCEMENT` desligados.
 - Segurança de regras Firestore, workflow de backup D1, página de privacidade/termos e atualização manual sem reload automático.
-- Fluxo de atendimento clínico por sessão: iniciar, retomar e encerrar atendimento, anotações com autosave e rascunho local, auditoria sem conteúdo clínico e bloqueio de abertura de ficha antes da sessão.
+- Fluxo de atendimento clínico do PR #29 integrado, com iniciar/retomar/encerrar, autosave de anotações, rascunho local e auditoria sem conteúdo clínico; fica **dormente** por `VITE_ATENDIMENTO_ENABLED=false` por padrão. Com a flag desligada, a clínica preserva o comportamento da `main` (ficha abre sem sessão e não há chamadas à coleção `atendimento_sessoes`).
 - Preservadas as seis mascotes, habitats e funcionalidades existentes.
 
 ### Correções e segurança
@@ -16,7 +16,7 @@
 - Mantido o fluxo de arraste com captura de `pointerup` na implementação atual de `UniversalPetWorld`. A branch antiga de PR #22 altera uma implementação anterior do componente e causa conflito amplo; o comportamento equivalente já existe na implementação atual e a branch não foi aplicada por cima.
 - Billing desligado não consulta tabelas D1 nem chama Mercado Pago; portal/checkout ficam indisponíveis com estado “Em breve”, e falhas D1 retornam resposta controlada.
 - Aviso “Nova versão disponível” não força atualização; a pessoa escolhe quando recarregar.
-- Regras Firestore para `atendimento_sessoes` e `anotacoes` adicionadas junto às proteções existentes de #27. Nenhum workflow publica regras automaticamente; a prévia atual compartilha o Firestore de produção, então as regras não foram publicadas.
+- Regras Firestore para `atendimento_sessoes` e `anotacoes` adicionadas junto às proteções existentes de #27. Nenhum workflow publica regras automaticamente; a prévia compartilha o Firestore de produção e o domínio da prévia ainda não está autorizado no Firebase Authentication. As regras não foram publicadas e a flag permanece desligada.
 
 ### Dados e banco de dados
 
@@ -33,7 +33,7 @@
 
 ### Pendências para a próxima versão
 
-1. Executar teste logado do atendimento na prévia com paciente de teste, após configurar Firebase/Firestore isolado de produção e publicar nele as regras de `firestore.rules`. Nenhum workflow publica regras automaticamente. Até lá, a gravação inicial é negada e a ficha não abre; não publicar em produção sem autorização expressa do André.
+1. Ativar atendimento somente na próxima versão, nesta ordem: (a) aprovação expressa do André e publicação das regras em ambiente aprovado; (b) autorizar o domínio da prévia no Firebase Authentication; (c) teste logado com paciente fictício em Firebase/Firestore isolado; (d) configurar `VITE_ATENDIMENTO_ENABLED=true` no build de teste e validar o fluxo. Até então manter `false`; com a flag desligada, o comportamento clínico continua igual ao da `main`. Nenhuma regra foi publicada nesta release.
 2. Antes de ativar billing: novo backup verificado → reconciliar/aplicar a migração D1 com autorização → configurar webhook no painel → homologar em sandbox isolado → habilitar `BILLING_ENABLED`; só depois validar e deliberar sobre `BILLING_ENFORCEMENT`. Nenhuma cobrança real nesta versão.
 3. André: decidir proteção obrigatória da `main`, configuração/código de e-mail, autorização do Blaze para backup Firestore e ativação futura do billing (migração D1 e webhook); publicar regras de produção somente após revisão e aprovação.
 4. Separar Firebase e D1 de Preview antes de testes com escrita; testar restauração Firestore e plano de backup contínuo.
