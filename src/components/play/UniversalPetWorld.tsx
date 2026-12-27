@@ -1,8 +1,5 @@
 import { useMemo, useState } from 'react';
-import {
-  Apple, BedDouble, Brush, Camera, Check, ChefHat, Heart, Leaf, Lock,
-  Palette, Shirt, Sparkles, Star, Trees, Utensils, Waves, Wind, Gamepad2,
-} from 'lucide-react';
+import { ChefHat, Gamepad2, Heart, Palette, Shirt, Star, Trees, Utensils, Wind } from 'lucide-react';
 import { AnimatedMascot, SPECIES_ACTIONS, type MascotMood } from '../AnimatedMascot';
 import { FOOD_CATALOG, PET_ACCESSORIES, PET_DECORATIONS } from '../../lib/missionsCatalog';
 import type { FoodKey, PetSpecies, SaluvePet } from '../../types/saluve';
