@@ -200,7 +200,7 @@ async function verifyFirebaseIdToken(idToken: string): Promise<string | null> {
       }
     );
     if (!aiResponse.ok) {
-      return Response.json({ success: false, error: "O tutor não conseguiu responder agora. Tente novamente." }, { status: 502 });
+      return Response.json({ success: false, error: `O tutor não conseguiu responder agora (Gemini ${aiResponse.status}). Tente novamente.` }, { status: 502 });
     }
     const aiData = await aiResponse.json() as {
       candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
