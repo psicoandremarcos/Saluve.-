@@ -49,7 +49,7 @@ import {
   assignActivityToPatient,
   createActivity,
   deleteMissionAssignment,
-  listActivities,
+  listActivities, ensureSeedCatalog,
   listActivityResults,
   listMissionAssignments,
   setActivityActive,
@@ -230,8 +230,10 @@ export function ActivityCatalogPanel({
     if (!ownerUid) return;
     setLoading(true);
     try {
-      const [acts, asgs, res] = await Promise.all([
-        listActivities(ownerUid),
+      let acts = await listActivities(ownerUid);
+        const seeded = await ensureSeedCatalog(ownerUid, ACTIVITY_SEED_TEMPLATES, acts).catch(() => 0);
+        if (seeded > 0) acts = await listActivities(ownerUid);
+        const [asgs, res] = await Promise.all([
         listMissionAssignments(ownerUid, patient?.id),
         listActivityResults(ownerUid, patient?.id),
       ]);

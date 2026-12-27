@@ -505,3 +505,19 @@ export async function ensureSeedCatalog(
   }
   return created;
 }
+
+/** Repõe missões automáticas persistidas em mission_assignments até o lote
+ *  ativo alvo. Chamado ao abrir as missões e após concluir uma missão;
+ *  quando o catálogo é esgotado, um novo ciclo recomeça (sem fim definitivo). */
+export async function ensureContinuousMissions(input: {
+  ownerUid: string; patientId: string; patientAge?: number;
+  activities: ActivityItem[]; assignments: MissionAssignment[]; results: ActivityResult[];
+}): Promise<number> {
+  const { selectContinuousMissions } = await import('./continuousMissions');
+  const picks = selectContinuousMissions(input);
+  const cycle = Math.floor(input.assignments.filter((m) => m.status === 'completed').length / Math.max(1, input.activities.length)) + 1;
+  for (const activity of picks) {
+    await assignActivityToPatient(input.ownerUid, { patientId: input.patientId, activityId: activity.id, activityTitle: activity.title, category: activity.category, skillArea: activity.skillArea, difficulty: activity.difficulty, notes: `auto:missao-continua:ciclo-${cycle}`, targetTrials: 3 });
+  }
+  return picks.length;
+}
