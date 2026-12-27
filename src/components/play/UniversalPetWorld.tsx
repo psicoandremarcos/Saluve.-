@@ -98,6 +98,22 @@ export function UniversalPetWorld({ pet, species, image, accessory, onFeedPet, o
     setSpeech(line);
   };
 
+  const customize = async (nextAccessory: string, nextDecoration: string, nextSpecies?: PetSpecies) => {
+    try {
+      await onCustomize(nextAccessory, nextDecoration, nextSpecies);
+      setSelectedAccessory(nextAccessory);
+      setDecoration(nextDecoration);
+      if (nextSpecies) {
+        setMood('idle');
+        setSpeech('Seu novo mascote está pronto para explorar o mundo!');
+      } else {
+        setSpeech('Prontinho! Seu visual foi atualizado.');
+      }
+    } catch {
+      setSpeech('Não consegui salvar essa mudança agora. Tente novamente.');
+    }
+  };
+
   const feed = async (food: FoodKey) => {
     if (busy) return;
     setBusy(true);
@@ -160,9 +176,9 @@ export function UniversalPetWorld({ pet, species, image, accessory, onFeedPet, o
     </div>
 
     {room === 'closet' && <div className="grid gap-3 rounded-2xl border border-[#D9E5DC] bg-white p-4 sm:grid-cols-2">
-      <div><h3 className="mb-2 flex items-center gap-2 text-sm font-extrabold text-[#244A43]"><Palette className="h-4 w-4" />Acessórios</h3><div className="flex flex-wrap gap-2">{PET_ACCESSORIES.map((item) => <button key={item.id} type="button" onClick={() => { setSelectedAccessory(item.id); void onCustomize(item.id, decoration); }} className={`rounded-lg border px-3 py-2 text-xs font-bold ${selectedAccessory === item.id ? 'border-[#245D4E] bg-[#E5F3E8] text-[#245D4E]' : 'border-[#D8E3DC] text-[#48635A]'}`}>{item.label}</button>)}</div></div>
-      <div><h3 className="mb-2 flex items-center gap-2 text-sm font-extrabold text-[#244A43]"><Star className="h-4 w-4" />Cantinho</h3><div className="flex flex-wrap gap-2">{PET_DECORATIONS.map((item) => <button key={item.id} type="button" onClick={() => { setDecoration(item.id); void onCustomize(selectedAccessory, item.id); }} className={`rounded-lg border px-3 py-2 text-xs font-bold ${decoration === item.id ? 'border-[#245D4E] bg-[#E5F3E8] text-[#245D4E]' : 'border-[#D8E3DC] text-[#48635A]'}`}>{item.label}</button>)}</div></div>
-      <div className="sm:col-span-2"><h3 className="mb-2 text-sm font-extrabold text-[#244A43]">Escolher mascote</h3><div className="grid grid-cols-3 gap-2 sm:grid-cols-6">{PET_SPECIES_LIST.map((item) => <button key={item.id} type="button" onClick={() => void onCustomize(selectedAccessory, decoration, item.id)} className={`rounded-xl border p-2 text-center text-[10px] font-bold ${species === item.id ? 'border-[#245D4E] bg-[#E5F3E8] text-[#245D4E]' : 'border-[#D8E3DC] bg-white text-[#48635A]'}`}><img src={item.image} alt="" className="mx-auto mb-1 h-12 w-12 object-contain" />{item.label}</button>)}</div></div>
+      <div><h3 className="mb-2 flex items-center gap-2 text-sm font-extrabold text-[#244A43]"><Palette className="h-4 w-4" />Acessórios</h3><div className="flex flex-wrap gap-2">{PET_ACCESSORIES.map((item) => <button key={item.id} type="button" onClick={() => void customize(item.id, decoration)} className={`rounded-lg border px-3 py-2 text-xs font-bold ${selectedAccessory === item.id ? 'border-[#245D4E] bg-[#E5F3E8] text-[#245D4E]' : 'border-[#D8E3DC] text-[#48635A]'}`}>{item.label}</button>)}</div></div>
+      <div><h3 className="mb-2 flex items-center gap-2 text-sm font-extrabold text-[#244A43]"><Star className="h-4 w-4" />Cantinho</h3><div className="flex flex-wrap gap-2">{PET_DECORATIONS.map((item) => <button key={item.id} type="button" onClick={() => void customize(selectedAccessory, item.id)} className={`rounded-lg border px-3 py-2 text-xs font-bold ${decoration === item.id ? 'border-[#245D4E] bg-[#E5F3E8] text-[#245D4E]' : 'border-[#D8E3DC] text-[#48635A]'}`}>{item.label}</button>)}</div></div>
+      <div className="sm:col-span-2"><h3 className="mb-2 text-sm font-extrabold text-[#244A43]">Escolher mascote</h3><div className="grid grid-cols-3 gap-2 sm:grid-cols-6">{PET_SPECIES_LIST.map((item) => <button key={item.id} type="button" onClick={() => void customize(selectedAccessory, decoration, item.id)} className={`rounded-xl border p-2 text-center text-[10px] font-bold ${species === item.id ? 'border-[#245D4E] bg-[#E5F3E8] text-[#245D4E]' : 'border-[#D8E3DC] bg-white text-[#48635A]'}`}><img src={item.image} alt="" className="mx-auto mb-1 h-12 w-12 object-contain" />{item.label}</button>)}</div></div>
     </div>}
 
     {room === 'kitchen' && <div className="rounded-2xl border border-[#E7D7C2] bg-white p-4"><h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-[#6B482D]"><Utensils className="h-4 w-4" />Escolher alimento</h3><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{(Object.keys(FOOD_CATALOG) as FoodKey[]).map((food) => <button key={food} type="button" disabled={busy || (pet.inventory?.[food] || 0) < 1} onClick={() => void feed(food)} className="flex min-h-12 items-center justify-between rounded-xl border border-[#E8DCCB] bg-[#FFF9EF] px-3 py-2 text-left text-xs font-bold text-[#62472E] disabled:opacity-40"><span>{FOOD_CATALOG[food].label}</span><span className="rounded-full bg-white px-2 py-1">{pet.inventory?.[food] || 0}</span></button>)}</div></div>}
