@@ -388,3 +388,98 @@ export interface LibraryItem {
   createdAt: Timestamp | null;
   updatedAt: Timestamp | null;
 }
+
+/* ============================================================================
+ * ETAPA 3 — Catálogo expansível de atividades, atribuições e resultados
+ * ============================================================================ */
+
+export type ActivityCategoryId =
+  | 'linguagem_alfabetizacao'
+  | 'matematica'
+  | 'raciocinio_logico'
+  | 'atencao_memoria'
+  | 'percepcao_visual'
+  | 'jogos_palavras'
+  | 'socioemocional_funcional';
+
+export type ActivityDifficulty = 'facil' | 'medio' | 'desafiador';
+
+export interface ActivitySensoryProfile {
+  lowStimulus: boolean;
+  reduceSounds: boolean;
+  visualSupport: boolean;
+  shortInstructions: boolean;
+}
+
+export interface ActivityContent {
+  format: 'choice' | 'pair' | 'sequence' | 'build' | 'guided';
+  prompt: string;
+  items: string[];
+  answer?: string;
+  rewardCoins?: number;
+  rewardFood?: FoodKey;
+}
+
+export interface ActivityItem {
+  id: string;
+  ownerId: string;
+  title: string;
+  category: ActivityCategoryId;
+  skillArea: string;
+  difficulty: ActivityDifficulty;
+  ageRange: string;
+  theme: string;
+  objective: string;
+  instructions: string;
+  content: ActivityContent;
+  sensoryProfile: ActivitySensoryProfile;
+  targetConditions: string[];
+  active: boolean;
+  sourceTemplateId?: string;
+  notes?: string;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
+export type MissionAssignmentStatus = 'assigned' | 'in_progress' | 'completed' | 'paused';
+
+export interface MissionAssignment {
+  id: string;
+  ownerId: string;
+  patientId: string;
+  activityId: string;
+  activityTitle: string;
+  category: ActivityCategoryId;
+  skillArea: string;
+  difficulty: ActivityDifficulty;
+  status: MissionAssignmentStatus;
+  dueDate?: string;
+  notes?: string;
+  targetTrials?: number;
+  completedCount?: number;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
+export type ActivityExecutionMode = 'guided' | 'independent' | 'play';
+
+export interface ActivityResult {
+  id: string;
+  ownerId: string;
+  patientId: string;
+  activityId: string;
+  activityTitle: string;
+  category: ActivityCategoryId;
+  assignmentId?: string;
+  executionMode: ActivityExecutionMode;
+  score: number;
+  attempts: number;
+  promptLevel: string;
+  durationSec: number;
+  points: number;
+  stars: number; // 0..3
+  status: 'completed' | 'partial';
+  metadata?: Record<string, string | number | boolean>;
+  createdAt: Timestamp | null;
+}
+

@@ -1,0 +1,404 @@
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  limit,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  type Timestamp,
+} from 'firebase/firestore';
+import { db, generateSafeId, handleFirestoreError, OperationType } from './firebase';
+import type {
+  ActivityCategoryId,
+  ActivityContent,
+  ActivityDifficulty,
+  ActivityExecutionMode,
+  ActivityItem,
+  ActivityResult,
+  ActivitySensoryProfile,
+  FoodKey,
+  MissionAssignment,
+  MissionAssignmentStatus,
+} from '../types/saluve';
+
+const VALID_CATEGORIES = new Set<ActivityCategoryId>([
+  'linguagem_alfabetizacao',
+  'matematica',
+  'raciocinio_logico',
+  'atencao_memoria',
+  'percepcao_visual',
+  'jogos_palavras',
+  'socioemocional_funcional',
+]);
+
+const VALID_DIFFICULTIES = new Set<ActivityDifficulty>(['facil', 'medio', 'desafiador']);
+const VALID_ASSIGNMENT_STATUS = new Set<MissionAssignmentStatus>([
+  'assigned',
+  'in_progress',
+  'completed',
+  'paused',
+]);
+const VALID_EXECUTION_MODES = new Set<ActivityExecutionMode>(['guided', 'independent', 'play']);
+const VALID_FORMATS = new Set<ActivityContent['format']>([
+  'choice',
+  'pair',
+  'sequence',
+  'build',
+  'guided',
+]);
+const VALID_FOODS = new Set<FoodKey>(['apple', 'banana', 'carrot', 'melon', 'strawberry', 'seed']);
+
+function clampInt(value: number | undefined, min: number, max: number, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.max(min, Math.min(max, Math.round(value)));
+}
+
+function cleanStr(value: string | undefined, maxLen: number, fallback = ''): string {
+  const s = (value ?? fallback).trim();
+  return s.slice(0, maxLen);
+}
+
+function safeId(value: string | undefined, prefix: string): string {
+  const raw = (value || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
+  return raw || generateSafeId(prefix);
+}
+
+function sanitizeCategory(cat: ActivityCategoryId): ActivityCategoryId {
+  return VALID_CATEGORIES.has(cat) ? cat : 'linguagem_alfabetizacao';
+}
+
+function sanitizeDifficulty(d: ActivityDifficulty): ActivityDifficulty {
+  return VALID_DIFFICULTIES.has(d) ? d : 'facil';
+}
+
+function sanitizeContent(content: ActivityContent): Record<string, unknown> {
+  const out: Record<string, unknown> = {
+    format: VALID_FORMATS.has(content.format) ? content.format : 'choice',
+    prompt: cleanStr(content.prompt, 400, 'Complete a atividade'),
+    items: (Array.isArray(content.items) ? content.items : [])
+      .map((i) => cleanStr(String(i), 80))
+      .filter(Boolean)
+      .slice(0, 16),
+  };
+  const answer = cleanStr(content.answer, 120);
+  if (answer) out.answer = answer;
+  if (typeof content.rewardCoins === 'number' && Number.isFinite(content.rewardCoins)) {
+    out.rewardCoins = clampInt(content.rewardCoins, 0, 500, 5);
+  }
+  if (content.rewardFood && VALID_FOODS.has(content.rewardFood)) {
+    out.rewardFood = content.rewardFood;
+  }
+  return out;
+}
+
+function sanitizeSensory(profile?: Partial<ActivitySensoryProfile>): ActivitySensoryProfile {
+  return {
+    lowStimulus: Boolean(profile?.lowStimulus),
+    reduceSounds: Boolean(profile?.reduceSounds),
+    visualSupport: profile?.visualSupport !== false,
+    shortInstructions: profile?.shortInstructions !== false,
+  };
+}
+
+function sanitizeConditions(list?: string[]): string[] {
+  if (!Array.isArray(list)) return [];
+  return list
+    .map((s) => cleanStr(String(s), 48))
+    .filter(Boolean)
+    .slice(0, 16);
+}
+
+function tsMillis(t?: Timestamp | null): number {
+  if (!t || typeof t.toMillis !== 'function') return 0;
+  try {
+    return t.toMillis();
+  } catch {
+    return 0;
+  }
+}
+
+export interface ActivityInput {
+  title: string;
+  category: ActivityCategoryId;
+  skillArea: string;
+  difficulty: ActivityDifficulty;
+  ageRange: string;
+  theme: string;
+  objective: string;
+  instructions: string;
+  content: ActivityContent;
+  sensoryProfile?: Partial<ActivitySensoryProfile>;
+  targetConditions?: string[];
+  active?: boolean;
+  sourceTemplateId?: string;
+  notes?: string;
+}
+
+export async function listActivities(ownerUid: string): Promise<ActivityItem[]> {
+  try {
+    const q = query(
+      collection(db, 'activities'),
+      where('ownerId', '==', ownerUid),
+      limit(150)
+    );
+    const snap = await getDocs(q);
+    const items = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ActivityItem, 'id'>) }));
+    return items.sort((a, b) => tsMillis(b.updatedAt) - tsMillis(a.updatedAt));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'activities');
+  }
+}
+
+export async function createActivity(ownerUid: string, input: ActivityInput): Promise<string> {
+  const id = generateSafeId('act');
+  const payload: Record<string, unknown> = {
+    ownerId: ownerUid,
+    title: cleanStr(input.title, 120, 'Nova atividade'),
+    category: sanitizeCategory(input.category),
+    skillArea: cleanStr(input.skillArea, 80, 'Geral'),
+    difficulty: sanitizeDifficulty(input.difficulty),
+    ageRange: cleanStr(input.ageRange, 40, 'Livre'),
+    theme: cleanStr(input.theme, 60, 'Sala'),
+    objective: cleanStr(input.objective, 600, 'Desenvolver habilidade alvo com apoio positivo.'),
+    instructions: cleanStr(input.instructions, 800, 'Siga o comando com calma.'),
+    content: sanitizeContent(input.content),
+    sensoryProfile: sanitizeSensory(input.sensoryProfile),
+    targetConditions: sanitizeConditions(input.targetConditions),
+    active: input.active !== false,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  const srcTpl = cleanStr(input.sourceTemplateId, 80);
+  if (srcTpl) payload.sourceTemplateId = srcTpl;
+  const notes = cleanStr(input.notes, 600);
+  if (notes) payload.notes = notes;
+
+  try {
+    await setDoc(doc(db, 'activities', id), payload);
+    return id;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `activities/${id}`);
+  }
+}
+
+export async function updateActivity(
+  id: string,
+  input: Partial<ActivityInput>
+): Promise<void> {
+  const patch: Record<string, unknown> = {
+    updatedAt: serverTimestamp(),
+  };
+  if (input.title !== undefined) patch.title = cleanStr(input.title, 120, 'Atividade');
+  if (input.category !== undefined) patch.category = sanitizeCategory(input.category);
+  if (input.skillArea !== undefined) patch.skillArea = cleanStr(input.skillArea, 80, 'Geral');
+  if (input.difficulty !== undefined) patch.difficulty = sanitizeDifficulty(input.difficulty);
+  if (input.ageRange !== undefined) patch.ageRange = cleanStr(input.ageRange, 40, 'Livre');
+  if (input.theme !== undefined) patch.theme = cleanStr(input.theme, 60, 'Sala');
+  if (input.objective !== undefined) patch.objective = cleanStr(input.objective, 600, 'Objetivo');
+  if (input.instructions !== undefined) {
+    patch.instructions = cleanStr(input.instructions, 800, 'Instruções');
+  }
+  if (input.content !== undefined) patch.content = sanitizeContent(input.content);
+  if (input.sensoryProfile !== undefined) {
+    patch.sensoryProfile = sanitizeSensory(input.sensoryProfile);
+  }
+  if (input.targetConditions !== undefined) {
+    patch.targetConditions = sanitizeConditions(input.targetConditions);
+  }
+  if (input.active !== undefined) patch.active = Boolean(input.active);
+  if (input.notes !== undefined) patch.notes = cleanStr(input.notes, 600);
+
+  try {
+    await updateDoc(doc(db, 'activities', id), patch);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `activities/${id}`);
+  }
+}
+
+export async function setActivityActive(id: string, active: boolean): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'activities', id), {
+      active: Boolean(active),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `activities/${id}`);
+  }
+}
+
+export async function listMissionAssignments(
+  ownerUid: string,
+  patientId?: string
+): Promise<MissionAssignment[]> {
+  try {
+    const constraints = [where('ownerId', '==', ownerUid)];
+    if (patientId) {
+      constraints.push(where('patientId', '==', patientId));
+    }
+    const q = query(collection(db, 'mission_assignments'), ...constraints, limit(150));
+    const snap = await getDocs(q);
+    const items = snap.docs.map((d) => ({
+      id: d.id,
+      ...(d.data() as Omit<MissionAssignment, 'id'>),
+    }));
+    return items.sort((a, b) => tsMillis(b.updatedAt) - tsMillis(a.updatedAt));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'mission_assignments');
+  }
+}
+
+export interface AssignActivityInput {
+  patientId: string;
+  activityId: string;
+  activityTitle: string;
+  category: ActivityCategoryId;
+  skillArea: string;
+  difficulty: ActivityDifficulty;
+  dueDate?: string;
+  notes?: string;
+  targetTrials?: number;
+}
+
+export async function assignActivityToPatient(
+  ownerUid: string,
+  input: AssignActivityInput
+): Promise<string> {
+  const id = generateSafeId('asg');
+  const payload: Record<string, unknown> = {
+    ownerId: ownerUid,
+    patientId: safeId(input.patientId, 'patient'),
+    activityId: safeId(input.activityId, 'act'),
+    activityTitle: cleanStr(input.activityTitle, 120, 'Atividade'),
+    category: sanitizeCategory(input.category),
+    skillArea: cleanStr(input.skillArea, 80, 'Geral'),
+    difficulty: sanitizeDifficulty(input.difficulty),
+    status: 'assigned' as MissionAssignmentStatus,
+    completedCount: 0,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  const dueDate = cleanStr(input.dueDate, 20);
+  if (dueDate) payload.dueDate = dueDate;
+  const notes = cleanStr(input.notes, 500);
+  if (notes) payload.notes = notes;
+  if (typeof input.targetTrials === 'number' && Number.isFinite(input.targetTrials)) {
+    payload.targetTrials = clampInt(input.targetTrials, 0, 1000, 1);
+  }
+
+  try {
+    await setDoc(doc(db, 'mission_assignments', id), payload);
+    return id;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `mission_assignments/${id}`);
+  }
+}
+
+export async function updateMissionAssignmentStatus(
+  id: string,
+  status: MissionAssignmentStatus,
+  notes?: string
+): Promise<void> {
+  const patch: Record<string, unknown> = {
+    status: VALID_ASSIGNMENT_STATUS.has(status) ? status : 'assigned',
+    updatedAt: serverTimestamp(),
+  };
+  if (notes !== undefined) patch.notes = cleanStr(notes, 500);
+  try {
+    await updateDoc(doc(db, 'mission_assignments', id), patch);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `mission_assignments/${id}`);
+  }
+}
+
+export async function deleteMissionAssignment(id: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'mission_assignments', id));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `mission_assignments/${id}`);
+  }
+}
+
+export async function listActivityResults(
+  ownerUid: string,
+  patientId?: string
+): Promise<ActivityResult[]> {
+  try {
+    const constraints = [where('ownerId', '==', ownerUid)];
+    if (patientId) {
+      constraints.push(where('patientId', '==', patientId));
+    }
+    const q = query(collection(db, 'activity_results'), ...constraints, limit(200));
+    const snap = await getDocs(q);
+    const items = snap.docs.map((d) => ({
+      id: d.id,
+      ...(d.data() as Omit<ActivityResult, 'id'>),
+    }));
+    return items.sort((a, b) => tsMillis(b.createdAt) - tsMillis(a.createdAt));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'activity_results');
+  }
+}
+
+export interface RecordActivityResultInput {
+  patientId: string;
+  activityId: string;
+  activityTitle: string;
+  category: ActivityCategoryId;
+  assignmentId?: string;
+  executionMode: ActivityExecutionMode;
+  score: number;
+  attempts: number;
+  promptLevel: string;
+  durationSec: number;
+  points: number;
+  stars: number;
+  status: 'completed' | 'partial';
+  metadata?: Record<string, string | number | boolean>;
+}
+
+export async function recordActivityResult(
+  ownerUid: string,
+  input: RecordActivityResultInput
+): Promise<string> {
+  const id = generateSafeId('res');
+  const payload: Record<string, unknown> = {
+    ownerId: ownerUid,
+    patientId: safeId(input.patientId, 'patient'),
+    activityId: safeId(input.activityId, 'act'),
+    activityTitle: cleanStr(input.activityTitle, 120, 'Atividade'),
+    category: sanitizeCategory(input.category),
+    executionMode: VALID_EXECUTION_MODES.has(input.executionMode) ? input.executionMode : 'guided',
+    score: clampInt(input.score, 0, 1000, 0),
+    attempts: clampInt(input.attempts, 0, 500, 1),
+    promptLevel: cleanStr(input.promptLevel, 60, 'Independente'),
+    durationSec: clampInt(input.durationSec, 0, 7200, 0),
+    points: clampInt(input.points, 0, 10000, 0),
+    stars: clampInt(input.stars, 0, 3, 0),
+    status: input.status === 'partial' ? 'partial' : 'completed',
+    createdAt: serverTimestamp(),
+  };
+  const assignmentId = cleanStr(input.assignmentId, 128).replace(/[^a-zA-Z0-9_-]/g, '');
+  if (assignmentId) payload.assignmentId = assignmentId;
+  if (input.metadata && typeof input.metadata === 'object') {
+    const cleanMeta: Record<string, string | number | boolean> = {};
+    for (const [k, v] of Object.entries(input.metadata).slice(0, 12)) {
+      const ck = cleanStr(k, 40);
+      if (!ck) continue;
+      if (typeof v === 'string') cleanMeta[ck] = v.slice(0, 120);
+      else if (typeof v === 'number' && Number.isFinite(v)) cleanMeta[ck] = v;
+      else if (typeof v === 'boolean') cleanMeta[ck] = v;
+    }
+    if (Object.keys(cleanMeta).length > 0) payload.metadata = cleanMeta;
+  }
+
+  try {
+    await setDoc(doc(db, 'activity_results', id), payload);
+    return id;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `activity_results/${id}`);
+  }
+}

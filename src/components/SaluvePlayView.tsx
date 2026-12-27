@@ -78,6 +78,7 @@ import {
 import { ArticulatedMascot } from './mascots/ArticulatedMascot';
 import type { ArticulatedAction, FoxHitZone } from './mascots/rigManifests';
 import { FoxCareOverlay, type BathStep } from './play/FoxCareOverlay';
+import { ActivityCatalogPanel } from './play/ActivityCatalogPanel';
 import { UniversalPetWorld } from './play/UniversalPetWorld';
 import type {
   FoodKey,
@@ -242,7 +243,7 @@ export function SaluvePlayView({
   const [tapSpeech, setTapSpeech] = useState<string | null>(null);
   const [tapCounter, setTapCounter] = useState(0);
   const [petMessage, setPetMessage] = useState<string | null>(null);
-  const [subTab, setSubTab] = useState<'island' | 'sanctuary' | 'history'>('island');
+  const [subTab, setSubTab] = useState<'island' | 'sanctuary' | 'catalog' | 'history'>('island');
   const [careMode, setCareMode] = useState<'none' | 'bath' | 'play'>('none');
   const [bathStep, setBathStep] = useState<BathStep>('wet');
   const [calmMode, setCalmMode] = useState(false);
@@ -1112,7 +1113,12 @@ export function SaluvePlayView({
                   id: 'sanctuary' as const,
                   label: 'Mundo dos mascotes',
                 },
-                ...(!isChildLocked ? [{ id: 'history' as const, label: 'Histórico clínico' }] : []),
+                ...(!isChildLocked
+                  ? [
+                      { id: 'catalog' as const, label: 'Catálogo' },
+                      { id: 'history' as const, label: 'Histórico clínico' },
+                    ]
+                  : []),
               ].map((t) => (
                 <button
                   key={t.id}
@@ -1413,6 +1419,11 @@ export function SaluvePlayView({
           onFetchPetDoc={handleFetchPetDoc}
           onSyncPetWorld={handleSyncPetWorld}
         />
+      )}
+
+      {/* EXPANDABLE ACTIVITY CATALOG (PROFESSIONAL ONLY) */}
+      {subTab === 'catalog' && !isChildLocked && (
+        <ActivityCatalogPanel ownerUid={ownerUid} patient={activePatient || null} />
       )}
 
       {/* HISTORY FOR PROFESSIONAL */}

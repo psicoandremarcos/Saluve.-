@@ -363,6 +363,77 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["ownerId", "title", "category", "createdAt", "updatedAt"]
+    },
+    "Activity": {
+      "title": "Activity",
+      "description": "Reusable psychopedagogical activity item in the expandable catalog isolated by ownerId.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["linguagem_alfabetizacao", "matematica", "raciocinio_logico", "atencao_memoria", "percepcao_visual", "jogos_palavras", "socioemocional_funcional"] },
+        "skillArea": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "difficulty": { "type": "string", "enum": ["facil", "medio", "desafiador"] },
+        "ageRange": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "theme": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "objective": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "instructions": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "content": { "type": "object" },
+        "sensoryProfile": { "type": "object" },
+        "targetConditions": { "type": "array" },
+        "active": { "type": "boolean" },
+        "sourceTemplateId": { "type": "string", "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "category", "skillArea", "difficulty", "ageRange", "theme", "objective", "instructions", "content", "sensoryProfile", "targetConditions", "active", "createdAt", "updatedAt"]
+    },
+    "MissionAssignment": {
+      "title": "MissionAssignment",
+      "description": "Activity selected and assigned to a specific patient.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "activityId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "activityTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["linguagem_alfabetizacao", "matematica", "raciocinio_logico", "atencao_memoria", "percepcao_visual", "jogos_palavras", "socioemocional_funcional"] },
+        "skillArea": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "difficulty": { "type": "string", "enum": ["facil", "medio", "desafiador"] },
+        "status": { "type": "string", "enum": ["assigned", "in_progress", "completed", "paused"] },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "targetTrials": { "type": "number" },
+        "completedCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "patientId", "activityId", "activityTitle", "category", "skillArea", "difficulty", "status", "createdAt", "updatedAt"]
+    },
+    "ActivityResult": {
+      "title": "ActivityResult",
+      "description": "Immutable record of a real activity execution for a patient.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "activityId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "activityTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["linguagem_alfabetizacao", "matematica", "raciocinio_logico", "atencao_memoria", "percepcao_visual", "jogos_palavras", "socioemocional_funcional"] },
+        "assignmentId": { "type": "string", "maxLength": 128 },
+        "executionMode": { "type": "string", "enum": ["guided", "independent", "play"] },
+        "score": { "type": "number" },
+        "attempts": { "type": "number" },
+        "promptLevel": { "type": "string", "maxLength": 60 },
+        "durationSec": { "type": "number" },
+        "points": { "type": "number" },
+        "stars": { "type": "number" },
+        "status": { "type": "string", "enum": ["completed", "partial"] },
+        "metadata": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "patientId", "activityId", "activityTitle", "category", "executionMode", "score", "attempts", "promptLevel", "durationSec", "points", "stars", "status", "createdAt"]
     }
   },
   "firestore": {
@@ -381,6 +452,9 @@
     "/evolutions/{evolutionId}": { "schema": { "$ref": "#/entities/Evolution" }, "description": "Evolutions and technical reports" },
     "/appointments/{appointmentId}": { "schema": { "$ref": "#/entities/Appointment" }, "description": "Schedule entries" },
     "/financial_entries/{entryId}": { "schema": { "$ref": "#/entities/FinancialEntry" }, "description": "Financial entries" },
-    "/library_items/{itemId}": { "schema": { "$ref": "#/entities/LibraryItem" }, "description": "Technical library references" }
+    "/library_items/{itemId}": { "schema": { "$ref": "#/entities/LibraryItem" }, "description": "Technical library references" },
+    "/activities/{activityId}": { "schema": { "$ref": "#/entities/Activity" }, "description": "Expandable reusable activity catalog" },
+    "/mission_assignments/{assignmentId}": { "schema": { "$ref": "#/entities/MissionAssignment" }, "description": "Assigned activities per patient" },
+    "/activity_results/{resultId}": { "schema": { "$ref": "#/entities/ActivityResult" }, "description": "Immutable real execution results per patient" }
   }
 }
