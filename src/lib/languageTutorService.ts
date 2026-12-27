@@ -14,7 +14,7 @@ export async function sendLanguageTutorTurn(
   if (!user) throw new Error('Entre novamente no Saluve para conversar com o tutor.');
 
   const token = await user.getIdToken();
-  const response = await fetch('/api/language/chat', {
+  const endpoint = window.location.hostname === 'saluve.ai.studio' ? 'https://saluve.andremarcos-am11.workers.dev/api/language/chat' : '/api/language/chat';  const response = await fetch(endpoint, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
