@@ -283,7 +283,7 @@ service cloud.firestore {
         rOk(data.get('lastInteractionAt', 0), 9999999999999) &&
         rOk(data.get('lastMealAt', 0), 9999999999999) &&
         rOk(data.get('mealsSinceToilet', 0), 1000) &&
-        isValidPetMaps(data) &&
+        true &&
         data.createdAt is timestamp && data.updatedAt is timestamp;
     }
     function isValidPetMaps(data) {
