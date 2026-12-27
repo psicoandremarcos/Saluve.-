@@ -4,6 +4,7 @@ import type {
   ActivityDifficulty,
   ActivitySensoryProfile,
 } from '../types/saluve';
+import { PLAY_EXPANSION_TEMPLATES } from './playActivityExpansion';
 
 export interface ActivityCategoryDef {
   id: ActivityCategoryId;
@@ -491,6 +492,7 @@ export const ACTIVITY_SEED_TEMPLATES: ActivitySeedTemplate[] = [
     sensoryProfile: DEFAULT_SENSORY,
     targetConditions: ['Habilidades sociais', 'TDAH', 'TEA'],
   },
+  ...PLAY_EXPANSION_TEMPLATES,
 ];
 
 export function getCategoryDef(id: ActivityCategoryId): ActivityCategoryDef {

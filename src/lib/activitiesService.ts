@@ -5,7 +5,7 @@ import {
   getDocs,
   limit,
   query,
-  serverTimestamp,
+  serverTimestamp, writeBatch,
   setDoc,
   updateDoc,
   where,
@@ -92,6 +92,11 @@ function sanitizeContent(content: ActivityContent): Record<string, unknown> {
   if (content.rewardFood && VALID_FOODS.has(content.rewardFood)) {
     out.rewardFood = content.rewardFood;
   }
+  if (content.mechanic) out.mechanic = content.mechanic;
+  if (Array.isArray(content.rounds)) out.rounds = content.rounds.slice(0,12).map((r)=>({prompt:cleanStr(r?.prompt,240,'Escolha a resposta certa.'),options:Array.isArray(r?.options)?r.options.map((o)=>cleanStr(o,80)).filter(Boolean).slice(0,12):[],answer:cleanStr(r?.answer,80),...(Array.isArray(r?.sequence)?{sequence:r.sequence.map((o)=>cleanStr(o,80)).filter(Boolean).slice(0,12)}:{}),...(Array.isArray(r?.pairs)?{pairs:r.pairs.slice(0,8).map((pr)=>({left:cleanStr(pr?.left,80),right:cleanStr(pr?.right,80)}))}:{})}));
+  if (content.feedback) out.feedback = cleanStr(content.feedback,400);
+  if (content.completionCriteria) out.completionCriteria = cleanStr(content.completionCriteria,400);
+  if (Array.isArray(content.skillTags)) out.skillTags = content.skillTags.map((t)=>cleanStr(t,60)).filter(Boolean).slice(0,10);
   return out;
 }
 
@@ -143,7 +148,7 @@ export async function listActivities(ownerUid: string): Promise<ActivityItem[]> 
     const q = query(
       collection(db, 'activities'),
       where('ownerId', '==', ownerUid),
-      limit(150)
+      limit(1000)
     );
     const snap = await getDocs(q);
     const items = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ActivityItem, 'id'>) }));
@@ -457,4 +462,46 @@ export async function recordActivityResult(
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `activity_results/${id}`);
   }
+}
+
+
+/** Seed idempotente do catálogo: cria apenas modelos ainda não cadastrados
+ *  para este profissional (por sourceTemplateId), em lotes, com IDs
+ *  determinísticos. Retorna quantas atividades foram persistidas agora.
+ *  Modelos-semente nunca são contados como cadastrados. */
+export async function ensureSeedCatalog(
+  ownerUid: string,
+  templates: Array<ActivityInput & { templateId: string }>,
+  existing: ActivityItem[],
+): Promise<number> {
+  const have = new Set(existing.map((a) => a.sourceTemplateId).filter(Boolean));
+  const missing = templates.filter((t) => !have.has(t.templateId));
+  let created = 0;
+  for (let i = 0; i < missing.length; i += 400) {
+    const batch = writeBatch(db);
+    for (const t of missing.slice(i, i + 400)) {
+      const id = `seed_${ownerUid}_${t.templateId}`.replace(/[^A-Za-z0-9_]/g, '_');
+      batch.set(doc(db, 'activities', id), {
+        ownerId: ownerUid,
+        title: cleanStr(t.title, 120, 'Nova atividade'),
+        category: sanitizeCategory(t.category),
+        skillArea: cleanStr(t.skillArea, 80, 'Geral'),
+        difficulty: sanitizeDifficulty(t.difficulty),
+        ageRange: cleanStr(t.ageRange, 40, 'Livre'),
+        theme: cleanStr(t.theme, 60, 'Sala'),
+        objective: cleanStr(t.objective, 600, 'Desenvolver habilidade alvo com apoio positivo.'),
+        instructions: cleanStr(t.instructions, 800, 'Siga o comando com calma.'),
+        content: sanitizeContent(t.content),
+        sensoryProfile: sanitizeSensory(t.sensoryProfile),
+        targetConditions: sanitizeConditions(t.targetConditions),
+        active: true,
+        sourceTemplateId: cleanStr(t.templateId, 80),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      created += 1;
+    }
+    await batch.commit();
+  }
+  return created;
 }

@@ -411,6 +411,8 @@ export interface ActivitySensoryProfile {
   shortInstructions: boolean;
 }
 
+export type ActivityMechanic = 'tap_select'|'drag_drop'|'match_pairs'|'sequence_order'|'pattern_complete'|'word_build'|'memory'|'classify'|'count_build'|'guided_story';
+export interface ActivityRound { prompt: string; options: string[]; answer: string; sequence?: string[]; pairs?: Array<{left:string;right:string}>; }
 export interface ActivityContent {
   format: 'choice' | 'pair' | 'sequence' | 'build' | 'guided';
   prompt: string;
@@ -418,6 +420,11 @@ export interface ActivityContent {
   answer?: string;
   rewardCoins?: number;
   rewardFood?: FoodKey;
+  mechanic?: ActivityMechanic;
+  rounds?: ActivityRound[];
+  feedback?: string;
+  completionCriteria?: string;
+  skillTags?: string[];
 }
 
 export interface ActivityItem {
