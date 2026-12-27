@@ -10,7 +10,7 @@ Preservação dos dados dos pacientes acima de tudo. Proibido sem aprovação ex
 
 - Frontend React/Vite + Capacitor; Worker Cloudflare `saluve` serve `dist/` e rotas `/api/*`, `/__/auth/*`, `/__/firebase/*` (proxy para o Firebase Auth).
 - Firebase: projeto `quadratic-infinity-zskhn`; Firestore em banco NOMEADO `ai-studio-00310001-4a99-4660-ba34-a302c66dfd24` (não é o `(default)`). Qualquer exportação/restauração precisa nomear esse banco explicitamente.
-- Coleções Firestore (por `firestore.rules` e código; sem conteúdo clínico): `users` (profissionais, papel e aprovação), `patients`, `anamneses`, `reports` (pareceres/relatórios), `appointments` (agenda), `financial_records`, `history`, `activities`, `activity_results`, `mission_assignments`, `pets`, `play_progress`, `settings`, `audit_logs`, `notifications`, `support_messages`, `language_progress`, `language_sessions`, `language_vocabulary`.
+- Coleções Firestore (por `firestore.rules` e código; sem conteúdo clínico): `users` (profissionais, papel e aprovação), `patients`, `anamneses`, `evolutions`, `evaluations`, `interventions`, `appointments` (agenda), `financial_entries`, `activities`, `activity_results`, `mission_assignments`, `mission_logs`, `pets`, `pet_feeds`, `aba_programs`, `aba_sessions`, `aba_trials`, `screenings`, `library_items`, `audit_logs`. Coleções sem regra correspondente são negadas por padrão.
 - D1 Cloudflare `saluve-assinaturas` EXISTE e É usado pela aplicação, mas só para planos/assinaturas: o Worker lê `plans` em `GET /api/plans`. Não guarda dados clínicos. Tamanho observado: ~53 kB.
 - R2: `saluve-fox-assets` (assets) e, criado nesta preparação, `saluve-backups-privados` (privado, sem acesso público, destino de backups).
 - Segredos do Worker (presença, sem valores): `GEMINI_API_KEY`, `MERCADOPAGO_ACCESS_TOKEN`, `FIREBASE_API_KEY`. No GitHub Actions: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
@@ -23,7 +23,7 @@ Preservação dos dados dos pacientes acima de tudo. Proibido sem aprovação ex
 - Workflow `.github/workflows/backup-d1.yml`: exportação somente-leitura (`wrangler d1 export --remote`), SHA-256, teste de restauração em SQLite local efêmero do runner (import + `PRAGMA integrity_check` + contagens agregadas por tabela), upload para `saluve-backups-privados/d1/` e conferência byte a byte do objeto baixado.
 - Agendamento diário 06:17 UTC só entra em vigor após o merge na `main` (regra do GitHub Actions). Antes disso, o gatilho temporário de push restrito a esta branch serve para o backup inicial e deve ser removido antes do merge.
 - Retenção proposta: manter diários por 90 dias e um mensal por 12 meses. A expiração automática (lifecycle do R2) só deve ser ativada por decisão do André, pois apaga cópias antigas.
-- Além disso, o D1 tem Time Travel nativo (restauração pontual dos últimos 7 dias no plano atual), que não substitui a cópia externa no R2.
+- BLOQUEIO em 27/12/2026: a primeira execução falhou porque o token atual do GitHub Actions não tem permissão D1/R2 (erro de autenticação 10000). É necessário token Cloudflare dedicado de backup (D1 leitura + R2 escrita apenas no bucket de backups) criado e guardado como segredo pelo André; não ampliar o token de deploy sem decisão dele. Além disso, o D1 tem Time Travel nativo (restauração pontual dos últimos 7 dias no plano atual), que não substitui a cópia externa no R2.
 
 ### Firestore (dados clínicos — depende de aprovação de custo)
 
