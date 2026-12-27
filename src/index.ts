@@ -1,3 +1,4 @@
+
 import type {
   D1Database,
   Fetcher,
@@ -203,3 +204,6 @@ async function handleLanguageChat(request: CfRequest, env: Env): Promise<Respons
     return Response.json({ success: false, error: "Falha temporária ao conversar com o tutor." }, { status: 500 });
   }
 }
+
+// Tutor de idiomas: FIREBASE_API_KEY e GEMINI_API_KEY são secrets do Worker (produção e prévia), nunca do frontend.
+
