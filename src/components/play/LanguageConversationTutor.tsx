@@ -164,7 +164,7 @@ export function LanguageConversationTutor({ language, age, mascotName, onBack }:
     stopSpeaking();
     setListening(true);
     setStage('listening');
-    stopRecognitionRef.current = startOralRecognition(language, {, {
+    stopRecognitionRef.current = startOralRecognition(language, {
       onResult: (transcript: string) => { setListening(false); void finishAttempt(transcript); },
       onError: (message: string) => {
         setListening(false);
