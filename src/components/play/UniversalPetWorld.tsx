@@ -10,7 +10,6 @@ import type { FoodKey, PetSpecies, SaluvePet } from '../../types/saluve';
 type WorldRoom = 'closet' | 'actions' | 'emotions' | 'play' | 'kitchen' | 'forest';
 
 interface Props {
-  ownerUid: string;
   pet: SaluvePet;
   species: PetSpecies;
   image: string;
@@ -30,7 +29,7 @@ const ROOMS: { id: WorldRoom; label: string; icon: typeof Shirt; color: string }
 
 const EMOTIONS: { id: string; label: string; speech: string; mood: MascotMood }[] = [
   { id: 'happy', label: 'Feliz', speech: 'Estou feliz por estar com você!', mood: 'happy' },
-  { id: 'curious', label: 'Curioso', speech: 'O que será que tem ali?', mood: 'sniff' },
+  { id: 'sniff', label: 'Curioso', speech: 'O que será que tem ali?', mood: 'sniff' },
   { id: 'calm', label: 'Tranquilo', speech: 'Vamos respirar devagarinho.', mood: 'rest' },
   { id: 'love', label: 'Carinhoso', speech: 'Gosto muito de receber seu carinho.', mood: 'pet' },
   { id: 'surprise', label: 'Surpreso', speech: 'Uau! Que descoberta!', mood: 'celebrate' },
@@ -136,10 +135,10 @@ export function UniversalPetWorld({ pet, species, image, accessory, onFeedPet, o
       <div className="absolute bottom-4 left-4 z-20 max-w-[52%] rounded-2xl border border-white/70 bg-white/90 px-3 py-2 text-xs font-semibold text-[#29483F] shadow-lg">{speech}</div>
       <div className="absolute bottom-4 right-4 z-20 rounded-xl bg-[#173F35]/80 px-3 py-2 text-[10px] font-bold text-white">Interações: {toyCount}</div>
 
-      {room === 'closet' && <div className="absolute inset-x-0 top-20 z-10 flex justify-around px-3"><RealObject kind="wardrobe" label="Armário" onClick={() => objectAction('armário', 'curious', 'Vamos experimentar uma peça nova!')} /><RealObject kind="mirror" label="Espelho" onClick={() => objectAction('espelho', 'happy', 'Adorei me ver com esse visual!')} /><RealObject kind="basket" label="Cesto" onClick={() => objectAction('cesto', 'sniff', 'O que será que tem aqui?')} /></div>}
-      {room === 'play' && <div className="absolute inset-x-0 top-24 z-10 flex justify-around px-3"><RealObject kind="ball" label="Bola" onClick={() => objectAction('bola', 'play', 'Peguei a bola! Vamos jogar de novo?')} /><RealObject kind="basket" label="Cesto de brinquedos" onClick={() => objectAction('cesto', 'curious', 'Escolha um brinquedo para mim.')} /><RealObject kind="bed" label="Almofada" onClick={() => objectAction('almofada', 'rest', 'Uma pausa gostosa antes da próxima brincadeira.')} /></div>}
-      {room === 'forest' && <div className="absolute inset-x-0 top-20 z-10 flex justify-around px-3"><RealObject kind="tree" label="Árvore" onClick={() => objectAction('árvore', 'sniff', 'Senti o cheirinho da mata!')} /><RealObject kind="stream" label="Riacho" onClick={() => objectAction('riacho', 'happy', 'A água está fresquinha e brilhante.')} /><RealObject kind="basket" label="Folhas" onClick={() => objectAction('folhas', 'curious', 'Vamos observar as folhas e descobrir suas formas.')} /></div>}
-      {room === 'kitchen' && <div className="absolute inset-x-0 top-20 z-10 flex justify-around px-3"><RealObject kind="bowl" label="Tigela" onClick={() => objectAction('tigela', 'sniff', 'A tigela está pronta para o lanche.')} /><RealObject kind="basket" label="Fruteira" onClick={() => objectAction('fruteira', 'curious', 'Qual fruta vamos escolher?')} /><RealObject kind="bowl" label="Água fresca" onClick={() => objectAction('água', 'happy', 'Glup glup… água fresquinha!')} /></div>}
+      {room === 'closet' && <div className="absolute inset-x-0 top-20 z-10 flex justify-around px-3"><RealObject kind="wardrobe" label="Armário" onClick={() => objectAction('armário', 'sniff', 'Vamos experimentar uma peça nova!')} /><RealObject kind="mirror" label="Espelho" onClick={() => objectAction('espelho', 'happy', 'Adorei me ver com esse visual!')} /><RealObject kind="basket" label="Cesto" onClick={() => objectAction('cesto', 'sniff', 'O que será que tem aqui?')} /></div>}
+      {room === 'play' && <div className="absolute inset-x-0 top-24 z-10 flex justify-around px-3"><RealObject kind="ball" label="Bola" onClick={() => objectAction('bola', 'play', 'Peguei a bola! Vamos jogar de novo?')} /><RealObject kind="basket" label="Cesto de brinquedos" onClick={() => objectAction('cesto', 'sniff', 'Escolha um brinquedo para mim.')} /><RealObject kind="bed" label="Almofada" onClick={() => objectAction('almofada', 'rest', 'Uma pausa gostosa antes da próxima brincadeira.')} /></div>}
+      {room === 'forest' && <div className="absolute inset-x-0 top-20 z-10 flex justify-around px-3"><RealObject kind="tree" label="Árvore" onClick={() => objectAction('árvore', 'sniff', 'Senti o cheirinho da mata!')} /><RealObject kind="stream" label="Riacho" onClick={() => objectAction('riacho', 'happy', 'A água está fresquinha e brilhante.')} /><RealObject kind="basket" label="Folhas" onClick={() => objectAction('folhas', 'sniff', 'Vamos observar as folhas e descobrir suas formas.')} /></div>}
+      {room === 'kitchen' && <div className="absolute inset-x-0 top-20 z-10 flex justify-around px-3"><RealObject kind="bowl" label="Tigela" onClick={() => objectAction('tigela', 'sniff', 'A tigela está pronta para o lanche.')} /><RealObject kind="basket" label="Fruteira" onClick={() => objectAction('fruteira', 'sniff', 'Qual fruta vamos escolher?')} /><RealObject kind="bowl" label="Água fresca" onClick={() => objectAction('água', 'happy', 'Glup glup… água fresquinha!')} /></div>}
       {room === 'actions' && <div className="absolute inset-x-0 top-24 z-10 flex justify-center"><div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{actions.map((action) => <button key={action.id} type="button" onClick={() => react(action.id as MascotMood, action.speech)} className="rounded-xl border border-white/70 bg-white/85 px-3 py-3 text-xs font-bold text-[#244A43] shadow-md hover:bg-white">{action.label}</button>)}</div></div>}
       {room === 'emotions' && <div className="absolute inset-x-0 top-20 z-10 grid grid-cols-2 gap-2 px-4 sm:grid-cols-3">{EMOTIONS.map((emotion) => <button key={emotion.id} type="button" onClick={() => react(emotion.mood, emotion.speech)} className="rounded-xl border border-white/70 bg-white/85 px-3 py-3 text-xs font-bold text-[#593F4A] shadow-md hover:bg-white">{emotion.label}</button>)}</div>}
     </div>
