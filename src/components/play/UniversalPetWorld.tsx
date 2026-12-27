@@ -152,7 +152,16 @@ export function UniversalPetWorld({ pet, species, image, accessory, onFeedPet, o
     else if (command === 'dance') { setSceneAction(command); setMood('celebrate'); setSpeech('Vamos dançar juntos!'); }
     else if (command === 'rest') { setSceneAction(command); setMood('sleep'); setSpeech('Encontrei um cantinho confortável para descansar.'); }
     else { setSceneAction(command); setMood('walk'); setSpeech('Estou chegando até você!'); }
-    window.setTimeout(() => { setSceneAction(null); if (command !== 'rest') setMood('idle'); }, command === 'rest' ? 5000 : 3200);
+    if (command === 'fetch-ball') {
+      window.setTimeout(() => setSpeech('Encontrei a bola! Estou pegando…'), 1050);
+      window.setTimeout(() => setSpeech('Agora vou trazer a bola de volta!'), 2050);
+      window.setTimeout(() => setSpeech('Prontinho! A bola chegou até você. Vamos outra vez?'), 3400);
+    }
+    if (command === 'jump-water') {
+      window.setTimeout(() => setSpeech('Splash! A água fez ondas ao meu redor!'), 850);
+      window.setTimeout(() => setSpeech('Que mergulho divertido!'), 1900);
+    }
+    window.setTimeout(() => { setSceneAction(null); if (command !== 'rest') setMood('idle'); }, command === 'rest' ? 5000 : command === 'fetch-ball' ? 3900 : 3200);
   };
 
   const objectAction = (label: string, action: MascotMood, line: string) => {
@@ -162,7 +171,7 @@ export function UniversalPetWorld({ pet, species, image, accessory, onFeedPet, o
 
   return <section className="space-y-4 pb-5">
     <PetCommandPanel species={species} onCommand={executeCommand} />
-    <style>{'@keyframes saluve-fetch {0%,100%{transform:translateX(0)}25%{transform:translateX(-65px) scale(1.03)}50%{transform:translateX(-65px) scale(.97)}78%{transform:translateX(25px)}} @keyframes saluve-jump-water {0%,100%{transform:translateY(0)}38%{transform:translateY(-105px) scale(1.05)}65%{transform:translateY(-75px)}} @keyframes saluve-ball {0%{transform:translate(0,0) rotate(0);opacity:1}35%{transform:translate(95px,-45px) rotate(300deg)}75%{transform:translate(15px,8px) rotate(620deg)}100%{transform:translate(0,0) rotate(720deg);opacity:0}} .saluve-fetch-run{animation:saluve-fetch 2.8s ease-in-out both}.saluve-jump-motion{animation:saluve-jump-water 2.2s ease-in-out both}.saluve-ball-motion{animation:saluve-ball 2.2s ease-in-out both}'}</style>
+    <style>{'@keyframes saluve-fetch {0%,100%{transform:translateX(0)}28%{transform:translateX(-82px) scale(1.04)}43%{transform:translateX(-82px) scale(.94)}62%{transform:translateX(-42px) scale(1.02)}84%{transform:translateX(0)}} @keyframes saluve-jump-water {0%,100%{transform:translateY(0)}38%{transform:translateY(-105px) scale(1.05)}65%{transform:translateY(-75px)}} @keyframes saluve-ball {0%{transform:translate(0,0) rotate(0);opacity:1}22%{transform:translate(-18px,18px) rotate(100deg)}38%{transform:translate(28px,52px) rotate(220deg) scale(.82)}48%{transform:translate(28px,52px) rotate(260deg) scale(.72)}70%{transform:translate(58px,72px) rotate(520deg) scale(.72)}88%,100%{transform:translate(58px,72px) rotate(720deg) scale(.9);opacity:1}} .saluve-fetch-run{animation:saluve-fetch 3.6s ease-in-out both}.saluve-jump-motion{animation:saluve-jump-water 2.2s ease-in-out both}.saluve-ball-motion{animation:saluve-ball 3.6s ease-in-out both}'}</style>
     <div className="flex flex-wrap gap-2">
       {ROOMS.map(({ id, label, icon: Icon, color }) => <button key={id} type="button" onClick={() => changeRoom(id)} className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-extrabold transition ${room === id ? 'border-[#174D45] bg-[#174D45] text-white shadow-md' : 'border-[#D5E2DB] bg-white text-[#244A43] hover:bg-[#EEF6F0]'}`}><Icon className="h-4 w-4" />{label}</button>)}
     </div>
