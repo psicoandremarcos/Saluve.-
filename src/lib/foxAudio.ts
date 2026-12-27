@@ -59,7 +59,13 @@ export type FoxSoundKind =
   | 'emotion_excited'
   | 'emotion_shy'
   | 'emotion_scared'
-  | 'emotion_frustrated';
+  | 'emotion_frustrated'
+  | 'disc_whoosh'
+  | 'rattle_shake'
+  | 'bubble_pop'
+  | 'sorter_fit'
+  | 'plush_hug'
+  | 'sensory_chime';
 
 interface AudioSettings {
   enabled: boolean;
@@ -598,6 +604,31 @@ class FoxAudioEngine {
       case 'emotion_frustrated':
         this.tone(ctx, 340, 270, 0.12, vol * 0.11, 'triangle', 0);
         this.tone(ctx, 300, 240, 0.16, vol * 0.1, 'triangle', 0.14);
+        break;
+      case 'disc_whoosh':
+        this.noiseBurst(ctx, 900, 1.1, 0.22, vol * 0.14, 'bandpass', 0);
+        this.tone(ctx, 320, 620 * soft, 0.18, vol * 0.08, 'sine', 0.02);
+        break;
+      case 'rattle_shake':
+        this.noiseBurst(ctx, 2600, 2.8, 0.05, vol * 0.11, 'bandpass', 0);
+        this.noiseBurst(ctx, 3100, 3.0, 0.05, vol * 0.09, 'bandpass', 0.055);
+        this.tone(ctx, 1180, 1480 * soft, 0.06, vol * 0.06, 'triangle', 0.01);
+        break;
+      case 'bubble_pop':
+        this.tone(ctx, 480, 1120 * soft, 0.085, vol * 0.12, 'sine', 0);
+        this.noiseBurst(ctx, 1800, 2.4, 0.03, vol * 0.08, 'highpass', 0.04);
+        break;
+      case 'sorter_fit':
+        this.tone(ctx, 523, 659 * soft, 0.09, vol * 0.12, 'triangle', 0);
+        this.tone(ctx, 784, 988 * soft, 0.16, vol * 0.12, 'sine', 0.08);
+        break;
+      case 'plush_hug':
+        this.tone(ctx, 392, 494 * soft, 0.22, vol * 0.1, 'sine', 0);
+        this.tone(ctx, 523, 659 * soft, 0.26, vol * 0.09, 'sine', 0.11);
+        break;
+      case 'sensory_chime':
+        this.tone(ctx, 587, 587, 0.18, vol * 0.1, 'sine', 0);
+        this.tone(ctx, 880, 1175 * soft, 0.24, vol * 0.09, 'triangle', 0.09);
         break;
       case 'click':
       default:

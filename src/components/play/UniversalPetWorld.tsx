@@ -44,6 +44,7 @@ import { AnimatedMascot, type MascotMood } from '../AnimatedMascot';
 import { PetCommandPanel, type PetCommand } from './PetCommandPanel';
 import { PetMiniGameHub, type MiniGameResultPayload } from './PetMiniGameHub';
 import { GuardianCarePanel, PetShopPanel } from './PetShopAndProgressPanel';
+import { PetToyInteractionStage, type ToyRewardPayload } from './PetToyInteractionStage';
 import {
   BasketSvg,
   BlanketSvg,
@@ -71,6 +72,7 @@ import {
   StylizedMessSvg,
   ThermometerSvg,
   ToyBallSvg,
+  ToyPreviewSvg,
 } from './PetArtAssets';
 import {
   ACHIEVEMENTS_CATALOG,
@@ -99,6 +101,7 @@ import {
   savePetWorldState,
   setPetWorldDirty,
   SPECIES_PROFILES,
+  SPECIES_TOY_GRIP,
   WORLD_TOYS_CATALOG,
   type ClosetGlassesId,
   type ClosetHatId,
@@ -257,7 +260,8 @@ type DragKind =
   | { type: 'basket' }
   | { type: 'ball' }
   | { type: 'block'; blockId: number }
-  | { type: 'forest_item'; itemId: ForestItemId };
+  | { type: 'forest_item'; itemId: ForestItemId }
+  | { type: 'inventory_toy'; toyId: WorldToyId };
 
 interface ActiveBallState {
   variant: 'classic' | 'big' | 'mini';
@@ -405,6 +409,16 @@ export function UniversalPetWorld({
   const [butterflyPos, setButterflyPos] = useState({ x: 68, y: 28 });
   const [mysteryBoxActive, setMysteryBoxActive] = useState(false);
   const [mysteryBoxOpened, setMysteryBoxOpened] = useState(false);
+  // Etapa 1 unified active toy slot (rope, plush, disc, rattle, sorter, bubbles, sensory)
+  const [stageToyId, setStageToyId] = useState<WorldToyId | null>(null);
+  const [stageToyDropPoint, setStageToyDropPoint] = useState<{ x: number; y: number } | null>(null);
+  const [mascotPose, setMascotPose] = useState<{ headDip: boolean; tugTilt: number; offsetY: number | null }>({
+    headDip: false,
+    tugTilt: 0,
+    offsetY: null,
+  });
+  const ballAutoReturnRef = useRef<number | null>(null);
+  const drawerDragCandidateRef = useRef<{ toyId: WorldToyId; x: number; y: number; promoted: boolean } | null>(null);
 
   // Pointer drag state (works seamlessly for touch + mouse)
   const [dragKind, setDragKind] = useState<DragKind | null>(null);
@@ -456,6 +470,7 @@ export function UniversalPetWorld({
       if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
       lakeTimersRef.current.forEach((t) => window.clearTimeout(t));
       fetchTimersRef.current.forEach((t) => window.clearTimeout(t));
+      if (ballAutoReturnRef.current) window.clearTimeout(ballAutoReturnRef.current);
     };
   }, []);
 
@@ -874,16 +889,32 @@ export function UniversalPetWorld({
           shortHistory: pushHistory(prev, `${pet.name} recebeu um carinho especial.`),
         };
       });
-      say(profile.petLine, 3000);
+      say(
+        activeBall && (activeBall.phase === 'fetched' || activeBall.phase === 'returned')
+          ? `${profile.petLine} Quer lançar a bola de novo?`
+          : profile.petLine,
+        3000
+      );
+      if (activeBall && activeBall.phase === 'returned' && ballAutoReturnRef.current) {
+        window.clearTimeout(ballAutoReturnRef.current);
+        ballAutoReturnRef.current = window.setTimeout(() => {
+          setActiveBall(null);
+          say('Guardei a bola na caixa de brinquedos!', 2400);
+        }, 12000);
+      }
       scheduleIdle(1600);
     }
   };
 
-  // --- STAGE 3: PHYSICS BALL LOOP ---
+  // --- STAGE 3 + ETAPA 1: PHYSICS BALL LOOP (abaixar cabeça, pegar com boca, devolver e auto-guardar) ---
   const triggerBallFetchSequence = useCallback(
     (landingX: number) => {
       fetchTimersRef.current.forEach((t) => window.clearTimeout(t));
       fetchTimersRef.current = [];
+      if (ballAutoReturnRef.current) {
+        window.clearTimeout(ballAutoReturnRef.current);
+        ballAutoReturnRef.current = null;
+      }
       moveMascotTo(landingX);
       setWorld((prev) => ({ ...prev, action: 'observe' }));
       say('Olha a bola! Vou pegar!', 2200);
@@ -892,16 +923,25 @@ export function UniversalPetWorld({
       const t1 = window.setTimeout(() => {
         setWorld((prev) => ({ ...prev, action: 'run' }));
         foxAudio.play('run');
-      }, 280);
+      }, 260);
 
+      // Abaixa a cabeça para pegar a bola
       const t2 = window.setTimeout(() => {
+        setMascotPose((p) => ({ ...p, headDip: true }));
+        setWorld((prev) => ({ ...prev, action: 'investigate' }));
+      }, 920);
+
+      // Pega com a boca/patas e retorna carregando
+      const t3 = window.setTimeout(() => {
+        setMascotPose((p) => ({ ...p, headDip: false }));
         setActiveBall((b) => (b ? { ...b, phase: 'fetched', x: landingX, y: 72 } : null));
         setWorld((prev) => ({ ...prev, action: 'fetch' }));
         foxAudio.play('jump');
         moveMascotTo(50);
-      }, 1050);
+      }, 1220);
 
-      const t3 = window.setTimeout(() => {
+      // Solta pertinho do usuário e inicia auto-retorno ocioso
+      const t4 = window.setTimeout(() => {
         setActiveBall((b) => (b ? { ...b, phase: 'returned', x: 50, y: 80, vx: 0, vy: 0 } : null));
         setWorld((prev) => {
           const nextNeeds = {
@@ -920,10 +960,15 @@ export function UniversalPetWorld({
         });
         flashEmotion('excited', 3200);
         foxAudio.play('emotion_excited');
-        say('Trouxe a bola! Jogue de novo quando quiser!', 3200);
-      }, 1900);
+        say('Trouxe a bola! Jogue de novo ou faça um carinho!', 3200);
 
-      fetchTimersRef.current = [t1, t2, t3];
+        ballAutoReturnRef.current = window.setTimeout(() => {
+          setActiveBall(null);
+          say('Bola guardada na caixa de brinquedos!', 2400);
+        }, 12000);
+      }, 1980);
+
+      fetchTimersRef.current = [t1, t2, t3, t4];
     },
     [moveMascotTo, pet.name, flashEmotion, say]
   );
@@ -1035,26 +1080,32 @@ export function UniversalPetWorld({
     return () => window.clearInterval(id);
   }, [butterflyActive, world.reducedMotion]);
 
-  // Launch ball programmatically (for command "Pegue a bola")
+  // Launch ball programmatically (for command "Pegue a bola" or drop from drawer)
   const launchBallQuick = useCallback(
-    (variant: 'classic' | 'big' | 'mini' = 'classic') => {
+    (variant: 'classic' | 'big' | 'mini' = 'classic', dropAt?: { x: number; y: number }) => {
+      if (ballAutoReturnRef.current) {
+        window.clearTimeout(ballAutoReturnRef.current);
+        ballAutoReturnRef.current = null;
+      }
       const def =
         WORLD_TOYS_CATALOG.find((t) => t.id === `ball_${variant}`) || WORLD_TOYS_CATALOG[0];
       setBasketHasBall(false);
-      const dir = petPosX > 50 ? -1 : 1;
+      const sx = dropAt ? clamp(dropAt.x, 12, 88) : 50;
+      const sy = dropAt ? clamp(dropAt.y, 20, 68) : 52;
+      const dir = sx > 50 ? -1 : 1;
       setActiveBall({
         variant,
         bounce: def.bounce || 0.72,
         size: def.size || 46,
-        x: 50,
-        y: 52,
+        x: sx,
+        y: sy,
         vx: dir * (48 + Math.random() * 28),
         vy: -58,
         phase: 'flying',
       });
       foxAudio.play('play');
     },
-    [petPosX]
+    []
   );
 
   // --- STAGE 4: FOREST LAKE JUMP SEQUENCE ---
@@ -1135,74 +1186,212 @@ export function UniversalPetWorld({
     lakeTimersRef.current = [t1, t2, t3, t4, t5];
   }, [world.action, world.isSleeping, world.room, pet.name, flashEmotion, say]);
 
-  // --- ACTIVATE TOY FROM COLLAPSED DRAWER ---
-  const handleSelectToy = (toyId: WorldToyId) => {
-    setToyDrawerOpen(false);
-    foxAudio.play('click');
-    if (toyId === 'ball_classic') {
-      launchBallQuick('classic');
-      return;
-    }
-    if (toyId === 'ball_big') {
-      launchBallQuick('big');
-      return;
-    }
-    if (toyId === 'ball_mini') {
-      launchBallQuick('mini');
-      return;
-    }
-    if (toyId === 'basket') {
-      setBasketActive((v) => !v);
-      say('Cesto posicionado! Arraste onde quiser e jogue a bola nele!');
-      return;
-    }
-    if (toyId === 'pillow') {
-      setPortablePillowPos({ x: 30, y: 78 });
-      say('Travesseiro portátil pronto! Toque nele para o mascote deitar e descansar!');
-      return;
-    }
-    if (toyId === 'rope') {
-      setRopeActive(true);
-      performAction('tug', 'Grrr brincalhão! Puxe a corda que eu puxo de volta!', {
-        durationMs: 2400,
-        emotion: 'excited',
-        sound: 'tug',
-      });
-      return;
-    }
-    if (toyId === 'blocks') {
-      setBlocksActive(true);
-      setBlocks(INITIAL_BLOCKS);
-      say('Arraste os blocos coloridos para empilhar! 3 ou mais juntos = festa!');
-      return;
-    }
-    if (toyId === 'squeaky') {
-      setSqueakyActive(true);
-      performAction('dance', 'Bip-bip musical! Adoro dançar com esse brinquedo!', {
-        durationMs: 2600,
-        emotion: 'happy',
-        sound: 'squeak',
-      });
-      return;
-    }
-    if (toyId === 'butterfly') {
-      setButterflyActive((v) => {
-        const next = !v;
-        if (next) {
-          foxAudio.play('butterfly');
-          flashEmotion('curious', 3500);
-          say('Uma borboleta! Vou perseguir ela devagarinho!');
-        }
-        return next;
-      });
-      return;
-    }
-    if (toyId === 'mystery_box') {
-      setMysteryBoxActive(true);
+  // --- ETAPA 1: SINGLE ACTIVE TOY LIFECYCLE & PUT-AWAY ---
+  const putAwayAllToys = useCallback(
+    (message?: string, keepBasket = false) => {
+      fetchTimersRef.current.forEach((t) => window.clearTimeout(t));
+      fetchTimersRef.current = [];
+      if (ballAutoReturnRef.current) {
+        window.clearTimeout(ballAutoReturnRef.current);
+        ballAutoReturnRef.current = null;
+      }
+      setStageToyId(null);
+      setStageToyDropPoint(null);
+      setActiveBall(null);
+      setRopeActive(false);
+      setBlocksActive(false);
+      setSqueakyActive(false);
+      setButterflyActive(false);
+      setMysteryBoxActive(false);
       setMysteryBoxOpened(false);
-      say('O que será que tem na Caixa Misteriosa? Toque para investigar!');
-    }
-  };
+      setPortablePillowPos(null);
+      if (!keepBasket) {
+        setBasketActive(false);
+        setBasketHasBall(false);
+      }
+      setMascotPose({ headDip: false, tugTilt: 0, offsetY: null });
+      if (message) say(message, 2600);
+    },
+    [say]
+  );
+
+  const hasActiveToy = Boolean(
+    stageToyId ||
+      activeBall ||
+      ropeActive ||
+      blocksActive ||
+      squeakyActive ||
+      butterflyActive ||
+      mysteryBoxActive ||
+      portablePillowPos ||
+      basketActive
+  );
+
+  const handleSetMascotAction = useCallback(
+    (action: PetPhysicalAction, emotion?: PetEmotionMood) => {
+      setWorld((prev) => ({ ...prev, isSleeping: false, action }));
+      if (emotion) flashEmotion(emotion, 2800);
+    },
+    [flashEmotion]
+  );
+
+  const handleSetMascotPose = useCallback(
+    (pose: { headDip?: boolean; tugTilt?: number; offsetY?: number | null }) => {
+      setMascotPose((prev) => ({
+        headDip: pose.headDip !== undefined ? pose.headDip : prev.headDip,
+        tugTilt: pose.tugTilt !== undefined ? pose.tugTilt : prev.tugTilt,
+        offsetY: pose.offsetY !== undefined ? pose.offsetY : prev.offsetY,
+      }));
+    },
+    []
+  );
+
+  const handleToyReward = useCallback((reward: ToyRewardPayload) => {
+    setWorld((prev) => {
+      const nextBase = {
+        hunger: prev.needs.hunger,
+        hygiene: prev.needs.hygiene,
+        health: prev.needs.health,
+        energy: clamp(prev.needs.energy + (reward.energyDelta || 0), 20, 100),
+        fun: clamp(prev.needs.fun + (reward.funDelta || 0), 20, 100),
+        bladder: prev.needs.bladder,
+      };
+      const coinsDelta = reward.coinsDelta || 0;
+      return {
+        ...prev,
+        coins: prev.coins + coinsDelta,
+        coinLedger:
+          coinsDelta > 0 && reward.historyText
+            ? [{ id: `ct_${Date.now()}`, at: Date.now(), delta: coinsDelta, reason: reward.historyText }, ...prev.coinLedger].slice(0, 25)
+            : prev.coinLedger,
+        needs: {
+          ...nextBase,
+          wellbeing: clamp(computeWellbeing(nextBase) + (reward.wellbeingDelta || 0), 10, 100),
+        },
+        shortHistory: reward.historyText ? pushHistory(prev, reward.historyText) : prev.shortHistory,
+      };
+    });
+  }, []);
+
+  const handleToyAutoReturn = useCallback(
+    (message?: string) => {
+      putAwayAllToys(message || 'Brinquedo guardado de volta na caixa!');
+    },
+    [putAwayAllToys]
+  );
+
+  // --- ACTIVATE TOY FROM COLLAPSED DRAWER (tap OR pointer-drop!) ---
+  const handleSelectToy = useCallback(
+    (toyId: WorldToyId, dropAt?: { x: number; y: number }) => {
+      setToyDrawerOpen(false);
+      foxAudio.play('click');
+      if (toyId === 'basket') {
+        setBasketActive((v) => {
+          const next = !v;
+          if (next) {
+            if (dropAt) setBasketPos({ x: clamp(dropAt.x, 14, 86), y: Math.max(66, clamp(dropAt.y, 66, 82)) });
+            say('Cesto posicionado! Arraste onde quiser e jogue a bola nele!');
+          } else {
+            say('Cesto guardado na caixa!');
+          }
+          return next;
+        });
+        return;
+      }
+
+      const isBall = toyId === 'ball_classic' || toyId === 'ball_big' || toyId === 'ball_mini';
+      putAwayAllToys(undefined, isBall);
+
+      if (toyId === 'ball_classic') {
+        launchBallQuick('classic', dropAt);
+        return;
+      }
+      if (toyId === 'ball_big') {
+        launchBallQuick('big', dropAt);
+        return;
+      }
+      if (toyId === 'ball_mini') {
+        launchBallQuick('mini', dropAt);
+        return;
+      }
+      if (
+        toyId === 'rope' ||
+        toyId === 'plush' ||
+        toyId === 'disc' ||
+        toyId === 'rattle' ||
+        toyId === 'sorter' ||
+        toyId === 'bubbles' ||
+        toyId === 'sensory'
+      ) {
+        setStageToyDropPoint(dropAt || null);
+        setStageToyId(toyId);
+        return;
+      }
+      if (toyId === 'pillow') {
+        setPortablePillowPos(dropAt ? { x: clamp(dropAt.x, 16, 84), y: Math.max(68, clamp(dropAt.y, 68, 82)) } : { x: 30, y: 78 });
+        say('Travesseiro portátil pronto! Toque nele para o mascote deitar e descansar!');
+        return;
+      }
+      if (toyId === 'blocks') {
+        setBlocksActive(true);
+        setBlocks(INITIAL_BLOCKS);
+        say('Arraste os blocos coloridos para empilhar! 3 ou mais juntos = festa!');
+        return;
+      }
+      if (toyId === 'squeaky') {
+        setSqueakyActive(true);
+        performAction('dance', 'Bip-bip musical! Adoro dançar com esse brinquedo!', {
+          durationMs: 2600,
+          emotion: 'happy',
+          sound: 'squeak',
+        });
+        return;
+      }
+      if (toyId === 'butterfly') {
+        setButterflyActive(true);
+        foxAudio.play('butterfly');
+        flashEmotion('curious', 3500);
+        say('Uma borboleta! Vou perseguir ela devagarinho!');
+        return;
+      }
+      if (toyId === 'mystery_box') {
+        setMysteryBoxActive(true);
+        setMysteryBoxOpened(false);
+        say('O que será que tem na Caixa Misteriosa? Toque para investigar!');
+      }
+    },
+    [flashEmotion, launchBallQuick, performAction, putAwayAllToys, say]
+  );
+
+  // Promote drawer pointer drag into live stage drag once finger/mouse moves >8px
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      const c = drawerDragCandidateRef.current;
+      if (!c || c.promoted) return;
+      if (Math.hypot(e.clientX - c.x, e.clientY - c.y) > 8) {
+        c.promoted = true;
+        setToyDrawerOpen(false);
+        foxAudio.unlock();
+        setDragKind({ type: 'inventory_toy', toyId: c.toyId });
+        setDragPos({ x: e.clientX, y: e.clientY });
+      }
+    };
+    const onUp = () => {
+      const c = drawerDragCandidateRef.current;
+      drawerDragCandidateRef.current = null;
+      if (c && !c.promoted) {
+        handleSelectToy(c.toyId);
+      }
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, [handleSelectToy]);
 
   // --- FEEDING (drag & drop onto mascot/bowl) ---
   const handleDeliverFood = (item: KitchenItemDef) => {
@@ -1518,7 +1707,13 @@ export function UniversalPetWorld({
         foxAudio.play('blanket');
         flashEmotion('sleepy', 4000);
         say('Cobertor quentinho… boa noite!');
+      } else if (dragKind.type === 'inventory_toy' && stageRect) {
+        handleSelectToy(dragKind.toyId, { x: px, y: py });
       } else if (dragKind.type === 'ball' && activeBall && stageRect) {
+        if (ballAutoReturnRef.current) {
+          window.clearTimeout(ballAutoReturnRef.current);
+          ballAutoReturnRef.current = null;
+        }
         const vx = clamp((dragVelocityRef.current.vx / stageRect.width) * 100, -135, 135);
         const vy = clamp((dragVelocityRef.current.vy / stageRect.height) * 100, -135, -32);
         setBasketHasBall(false);
@@ -1594,6 +1789,7 @@ export function UniversalPetWorld({
     say,
     scheduleIdle,
     moveMascotTo,
+    handleSelectToy,
   ]);
 
   const startDrag = (kind: DragKind, e: React.PointerEvent) => {
@@ -2260,6 +2456,17 @@ export function UniversalPetWorld({
                 <span>Pule no lago</span>
               </button>
             )}
+            {world.room !== 'gameroom' && hasActiveToy && (
+              <button
+                type="button"
+                onClick={() => putAwayAllToys('Brinquedo guardado na caixa!')}
+                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-[#123F46] hover:bg-[#155B52] border-2 border-[#123F46] px-3 text-xs font-extrabold text-white shadow-xs cursor-pointer"
+                title="Interromper brincadeira e guardar brinquedo"
+              >
+                <X className="w-4 h-4 text-[#FFD34E]" />
+                <span>Guardar</span>
+              </button>
+            )}
             {world.room !== 'gameroom' && (
               <button
                 type="button"
@@ -2273,11 +2480,14 @@ export function UniversalPetWorld({
           </div>
         </div>
 
-        {/* COLLAPSED TOY DRAWER OVERLAY (Etapa 3) */}
+        {/* COLLAPSED TOY DRAWER OVERLAY (Etapa 1: toque ou arraste para o cenário!) */}
         {toyDrawerOpen && (
-          <div className="absolute right-3 top-14 z-40 w-[264px] sm:w-[310px] max-h-[260px] overflow-y-auto rounded-2xl border-2 border-[#123F46] bg-white p-3 shadow-xl space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-extrabold text-[#123F46]">Caixa de Brinquedos</span>
+          <div className="absolute right-3 top-14 z-40 w-[276px] sm:w-[330px] max-h-[290px] overflow-y-auto rounded-2xl border-2 border-[#123F46] bg-white p-3 shadow-xl space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <span className="block text-xs font-extrabold text-[#123F46]">Caixa de Brinquedos</span>
+                <span className="block text-[10px] font-semibold text-[#4B6B6E]">Toque ou arraste para o cenário</span>
+              </div>
               <button
                 type="button"
                 onClick={() => setToyDrawerOpen(false)}
@@ -2288,29 +2498,35 @@ export function UniversalPetWorld({
               </button>
             </div>
             <div className="grid grid-cols-2 gap-1.5">
-              {WORLD_TOYS_CATALOG.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => handleSelectToy(t.id)}
-                  className="flex flex-col items-center gap-1 rounded-xl border border-[#CFE0DC] bg-[#F7FAF9] hover:border-[#21B8A8] hover:bg-[#E7F9F5] p-2 text-center cursor-pointer"
-                >
-                  <div className="w-10 h-10 flex items-center justify-center">
-                    {t.id === 'ball_classic' && <ToyBallSvg variant="classic" className="w-9 h-9" />}
-                    {t.id === 'ball_big' && <ToyBallSvg variant="big" className="w-10 h-10" />}
-                    {t.id === 'ball_mini' && <ToyBallSvg variant="mini" className="w-8 h-8" />}
-                    {t.id === 'rope' && <RopeSvg className="w-10 h-7" />}
-                    {t.id === 'blocks' && <BlockSvg color="#3978F6" label="A" className="w-8 h-8" />}
-                    {t.id === 'squeaky' && <SqueakyToySvg className="w-9 h-9" />}
-                    {t.id === 'butterfly' && <ButterflySvg className="w-9 h-9" />}
-                    {t.id === 'mystery_box' && <MysteryBoxSvg className="w-9 h-9" />}
-                    {t.id === 'pillow' && <PillowSvg className="w-10 h-7" />}
-                    {t.id === 'basket' && <BasketSvg className="w-10 h-7" />}
-                  </div>
-                  <span className="text-[11px] font-bold text-[#123F46] leading-tight">{t.label}</span>
-                  <span className="text-[9px] text-[#4B6B6E] leading-tight">{t.hint}</span>
-                </button>
-              ))}
+              {WORLD_TOYS_CATALOG.map((t) => {
+                const isSelected = stageToyId === t.id || (t.id === 'basket' && basketActive);
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onPointerDown={(e) => {
+                      if (e.button !== 0 && e.pointerType === 'mouse') return;
+                      drawerDragCandidateRef.current = {
+                        toyId: t.id,
+                        x: e.clientX,
+                        y: e.clientY,
+                        promoted: false,
+                      };
+                    }}
+                    className={`flex flex-col items-center gap-1 rounded-xl border-2 p-2 text-center touch-none cursor-grab active:cursor-grabbing transition-colors ${
+                      isSelected
+                        ? 'border-[#21B8A8] bg-[#E7F9F5]'
+                        : 'border-[#CFE0DC] bg-[#F7FAF9] hover:border-[#21B8A8] hover:bg-[#E7F9F5]'
+                    }`}
+                  >
+                    <div className="w-10 h-10 flex items-center justify-center pointer-events-none">
+                      <ToyPreviewSvg toyId={t.id} className={t.id === 'ball_big' ? 'w-10 h-10' : 'w-9 h-9'} />
+                    </div>
+                    <span className="text-[11px] font-bold text-[#123F46] leading-tight pointer-events-none">{t.label}</span>
+                    <span className="text-[9px] text-[#4B6B6E] leading-tight pointer-events-none">{t.hint}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
@@ -2552,6 +2768,27 @@ export function UniversalPetWorld({
           </button>
         )}
 
+        {/* --- ETAPA 1 INTERACTIVE TOYS (Rope, Plush, Disc, Rattle, Sorter, Bubbles, Sensory) --- */}
+        {world.room !== 'gameroom' && (
+          <PetToyInteractionStage
+            activeToy={stageToyId}
+            dropPoint={stageToyDropPoint}
+            stageRef={stageRef}
+            species={species}
+            petName={pet.name}
+            petPosX={petPosX}
+            petFacing={petFacing}
+            reducedMotion={effectiveReducedMotion}
+            lowStimulus={world.therapistSettings.lowStimulus}
+            onMoveMascot={moveMascotTo}
+            onSetMascotAction={handleSetMascotAction}
+            onSetMascotPose={handleSetMascotPose}
+            onSay={say}
+            onReward={handleToyReward}
+            onAutoReturn={handleToyAutoReturn}
+          />
+        )}
+
         {/* --- PHYSICS THROWABLE BALL --- */}
         {activeBall && activeBall.phase !== 'fetched' && (
           <div
@@ -2598,8 +2835,10 @@ export function UniversalPetWorld({
             style={{
               left: mascotLeft,
               top: mascotTop,
-              transform: `translate(-50%, ${mascotTop ? '-50%' : '0'}) scaleX(${petFacing * petLevelInfo.growthScale}) scaleY(${
-                (lakePhase === 'crouch' ? 0.84 : 1) * petLevelInfo.growthScale
+              transform: `translate(-50%, ${mascotTop ? '-50%' : mascotPose.headDip ? '12px' : '0'}) rotate(${
+                mascotPose.headDip ? petFacing * 9 : mascotPose.tugTilt
+              }deg) scaleX(${petFacing * petLevelInfo.growthScale}) scaleY(${
+                (lakePhase === 'crouch' ? 0.84 : mascotPose.headDip ? 0.92 : 1) * petLevelInfo.growthScale
               })`,
             }}
             className={`absolute ${mascotTop ? '' : 'bottom-[13%]'} z-10 w-44 h-44 sm:w-52 sm:h-52 transition-all duration-500 ease-out touch-none cursor-pointer`}
@@ -2628,6 +2867,20 @@ export function UniversalPetWorld({
                 outfit={world.outfit.outfit}
                 shoes={world.outfit.shoes}
               />
+              {/* Ball carried visibly in mouth/paws while fetching back */}
+              {activeBall && activeBall.phase === 'fetched' && (
+                <div
+                  style={{
+                    top: `${(SPECIES_TOY_GRIP[species] || SPECIES_TOY_GRIP.fox).anchorOffsetY}px`,
+                    right: '14px',
+                    width: Math.max(28, activeBall.size * 0.72),
+                    height: Math.max(28, activeBall.size * 0.72),
+                  }}
+                  className="pointer-events-none absolute -translate-y-1/2 drop-shadow-md"
+                >
+                  <ToyBallSvg variant={activeBall.variant} className="w-full h-full" />
+                </div>
+              )}
               {/* Progressive Dirt & Bath Soap Foam */}
               <DirtOverlaySvg stage={dirtStage} soapCoverage={world.soapCoverage} />
               <SoapFoamSvg coverage={world.soapCoverage} rinse={world.rinseCoverage} />
@@ -3029,6 +3282,7 @@ export function UniversalPetWorld({
           {dragKind.type === 'pillow' && <PillowSvg className="w-14 h-10" />}
           {dragKind.type === 'blanket' && <BlanketSvg className="w-16 h-11" />}
           {dragKind.type === 'forest_item' && <ForestItemSvg item={dragKind.itemId} className="w-13 h-13" />}
+          {dragKind.type === 'inventory_toy' && <ToyPreviewSvg toyId={dragKind.toyId} className="w-14 h-14" />}
           {dragKind.type === 'potion' && (() => {
             const p = HEALTH_POTIONS.find((item) => item.id === dragKind.potionId);
             return p ? <PotionBottleSvg color={p.color} liquid={p.liquid} className="w-13 h-13" /> : null;

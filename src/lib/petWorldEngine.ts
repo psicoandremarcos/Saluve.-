@@ -614,6 +614,12 @@ export type WorldToyId =
   | 'ball_big'
   | 'ball_mini'
   | 'rope'
+  | 'plush'
+  | 'disc'
+  | 'rattle'
+  | 'sorter'
+  | 'bubbles'
+  | 'sensory'
   | 'blocks'
   | 'squeaky'
   | 'butterfly'
@@ -625,22 +631,47 @@ export interface WorldToyDef {
   id: WorldToyId;
   label: string;
   hint: string;
+  category?: 'launch' | 'pull' | 'comfort' | 'sensory' | 'cognitive';
   bounce?: number;
   size?: number;
 }
 
 export const WORLD_TOYS_CATALOG: WorldToyDef[] = [
-  { id: 'ball_classic', label: 'Bola Solar', hint: 'Lance para buscar', bounce: 0.72, size: 46 },
-  { id: 'ball_big', label: 'Bola Azulão', hint: 'Quique suave e alto', bounce: 0.82, size: 54 },
-  { id: 'ball_mini', label: 'Bola Coral', hint: 'Rápida e saltitante', bounce: 0.65, size: 36 },
-  { id: 'rope', label: 'Corda', hint: 'Puxe e ele puxa!', bounce: 0.3 },
-  { id: 'blocks', label: 'Blocos', hint: 'Arraste e empilhe', bounce: 0.25 },
-  { id: 'squeaky', label: 'Sonoro', hint: 'Toca nota e dança', bounce: 0.5 },
-  { id: 'butterfly', label: 'Borboleta', hint: 'Ele persegue no ar!', bounce: 0.9 },
-  { id: 'mystery_box', label: 'Caixa', hint: 'Surpresa gentil', bounce: 0.2 },
-  { id: 'pillow', label: 'Travesseiro', hint: 'Leve p/ qualquer cômodo', bounce: 0.2 },
-  { id: 'basket', label: 'Cesto', hint: 'Guarde a bola nele', bounce: 0.15 },
+  { id: 'ball_classic', label: 'Bola Solar', hint: 'Lance para buscar', category: 'launch', bounce: 0.72, size: 46 },
+  { id: 'ball_big', label: 'Bola Azulão', hint: 'Quique suave e alto', category: 'launch', bounce: 0.82, size: 54 },
+  { id: 'ball_mini', label: 'Bola Coral', hint: 'Rápida e saltitante', category: 'launch', bounce: 0.65, size: 36 },
+  { id: 'rope', label: 'Corda', hint: 'Arraste e puxe!', category: 'pull', bounce: 0.3 },
+  { id: 'plush', label: 'Pelúcia', hint: 'Abraçar e descansar', category: 'comfort', bounce: 0.15 },
+  { id: 'disc', label: 'Disco', hint: 'Jogue longe no ar', category: 'launch', bounce: 0.45 },
+  { id: 'rattle', label: 'Chocalho', hint: 'Sacuda p/ chamar', category: 'sensory', bounce: 0.25 },
+  { id: 'sorter', label: 'Encaixe', hint: 'Encaixe as formas', category: 'cognitive', bounce: 0.15 },
+  { id: 'bubbles', label: 'Bolhas', hint: 'Estoure flutuando', category: 'sensory', bounce: 0.1 },
+  { id: 'sensory', label: 'Estimulação', hint: 'Cores, sons e formas', category: 'sensory', bounce: 0.1 },
+  { id: 'blocks', label: 'Blocos', hint: 'Arraste e empilhe', category: 'cognitive', bounce: 0.25 },
+  { id: 'squeaky', label: 'Sonoro', hint: 'Toca nota e dança', category: 'sensory', bounce: 0.5 },
+  { id: 'butterfly', label: 'Borboleta', hint: 'Ele persegue no ar!', category: 'launch', bounce: 0.9 },
+  { id: 'mystery_box', label: 'Caixa', hint: 'Surpresa gentil', category: 'cognitive', bounce: 0.2 },
+  { id: 'pillow', label: 'Travesseiro', hint: 'Leve p/ descansar', category: 'comfort', bounce: 0.2 },
+  { id: 'basket', label: 'Cesto', hint: 'Guarde a bola nele', category: 'launch', bounce: 0.15 },
 ];
+
+export interface SpeciesToyGrip {
+  mode: 'mouth' | 'paw';
+  label: string;
+  /** Offset in % from mascot center X toward facing direction for rope/ball mouth anchor */
+  anchorOffsetX: number;
+  /** Vertical offset in px from mascot top (inside 176-208px mascot box) */
+  anchorOffsetY: number;
+}
+
+export const SPECIES_TOY_GRIP: Record<PetSpecies, SpeciesToyGrip> = {
+  fox: { mode: 'mouth', label: 'boca', anchorOffsetX: 10, anchorOffsetY: 94 },
+  turtle: { mode: 'paw', label: 'patas', anchorOffsetX: 9, anchorOffsetY: 108 },
+  bird: { mode: 'paw', label: 'bico e patinhas', anchorOffsetX: 8, anchorOffsetY: 88 },
+  capybara: { mode: 'mouth', label: 'boca', anchorOffsetX: 10, anchorOffsetY: 96 },
+  hedgehog: { mode: 'mouth', label: 'boca', anchorOffsetX: 9, anchorOffsetY: 104 },
+  rabbit: { mode: 'mouth', label: 'boca', anchorOffsetX: 9, anchorOffsetY: 96 },
+};
 
 export type ForestItemId = 'leaf' | 'flower' | 'stone' | 'mushroom';
 

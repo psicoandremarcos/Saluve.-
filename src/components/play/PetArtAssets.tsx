@@ -720,3 +720,203 @@ export function RoomWallpaperOverlay({ wallpaper, roomDecor }: { wallpaper: stri
   );
 }
 
+/* ============================================================================
+ * ETAPA 1 — BRINQUEDOS EXPANDIDOS (Saluve 2.0 SVGs, zero emojis)
+ * ============================================================================ */
+
+export function PlushSvg({ hugging = false, className = 'w-14 h-14' }: { hugging?: boolean; className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+      {/* Ears */}
+      <ellipse cx="22" cy="15" rx="7" ry="11" transform="rotate(-14 22 15)" fill="#21B8A8" stroke="#123F46" strokeWidth="2.8" />
+      <ellipse cx="42" cy="15" rx="7" ry="11" transform="rotate(14 42 15)" fill="#21B8A8" stroke="#123F46" strokeWidth="2.8" />
+      <ellipse cx="22" cy="16" rx="3.2" ry="6" transform="rotate(-14 22 16)" fill="#55C5E8" />
+      <ellipse cx="42" cy="16" rx="3.2" ry="6" transform="rotate(14 42 16)" fill="#55C5E8" />
+      {/* Body/head */}
+      <rect x="13" y="21" width="38" height="33" rx="16" fill="#21B8A8" stroke="#123F46" strokeWidth="3" />
+      {/* Arms */}
+      <ellipse cx="12" cy="39" rx="6" ry="9" transform={hugging ? 'rotate(-26 12 39)' : 'rotate(12 12 39)'} fill="#21B8A8" stroke="#123F46" strokeWidth="2.6" />
+      <ellipse cx="52" cy="39" rx="6" ry="9" transform={hugging ? 'rotate(26 52 39)' : 'rotate(-12 52 39)'} fill="#21B8A8" stroke="#123F46" strokeWidth="2.6" />
+      {/* Belly patch */}
+      <ellipse cx="32" cy="43" rx="11" ry="8" fill="#FFFFFF" opacity="0.92" />
+      {/* Stitched heart patch */}
+      <path d="M32 47 C27 43, 25 39, 28.5 38 C30.4 37.5, 32 39.4, 32 39.4 C32 39.4, 33.6 37.5, 35.5 38 C39 39, 37 43, 32 47 Z" fill="#FF6F61" stroke="#123F46" strokeWidth="1.4" />
+      {/* Face */}
+      <circle cx="25" cy="31" r="2.6" fill="#123F46" />
+      <circle cx="39" cy="31" r="2.6" fill="#123F46" />
+      <path d="M29 34 Q32 37 35 34" stroke="#123F46" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+      {hugging && (
+        <g fill="#FF6F61" opacity="0.9">
+          <path d="M12 18 C9 15, 7 12, 9.6 11 C11 10.6, 12 12, 12 12 C12 12, 13 10.6, 14.4 11 C17 12, 15 15, 12 18 Z" />
+          <path d="M52 16 C49.5 13.5, 48 11, 50.1 10.2 C51.2 9.8, 52 11, 52 11 C52 11, 52.8 9.8, 53.9 10.2 C56 11, 54.5 13.5, 52 16 Z" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+export function DiscSvg({ spinning = false, className = 'w-14 h-9' }: { spinning?: boolean; className?: string }) {
+  return (
+    <svg viewBox="0 0 80 42" className={className} aria-hidden="true">
+      <ellipse cx="40" cy="24" rx="34" ry="13" fill="#3978F6" stroke="#123F46" strokeWidth="3" />
+      <ellipse cx="40" cy="19" rx="31" ry="10.5" fill="#55C5E8" stroke="#123F46" strokeWidth="2.5" />
+      <ellipse cx="40" cy="18" rx="20" ry="6.5" fill="#FFD34E" stroke="#123F46" strokeWidth="2" />
+      <ellipse cx="40" cy="17.5" rx="9" ry="3.2" fill="#FF6F61" />
+      {spinning && (
+        <>
+          <path d="M6 19 Q12 10 22 9" stroke="#FFFFFF" strokeWidth="2.5" fill="none" strokeLinecap="round" opacity="0.85" />
+          <path d="M58 29 Q68 28 74 20" stroke="#FFFFFF" strokeWidth="2.5" fill="none" strokeLinecap="round" opacity="0.85" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+export function RattleSvg({ shaking = false, className = 'w-12 h-14' }: { shaking?: boolean; className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+      {shaking && (
+        <g stroke="#21B8A8" strokeWidth="2.8" fill="none" strokeLinecap="round" opacity="0.9">
+          <path d="M10 18 Q5 24 10 30" />
+          <path d="M54 18 Q59 24 54 30" />
+          <path d="M4 14 Q-1 24 4 34" opacity="0.6" />
+          <path d="M60 14 Q65 24 60 34" opacity="0.6" />
+        </g>
+      )}
+      <rect x="27" y="34" width="10" height="22" rx="5" fill="#FF9848" stroke="#123F46" strokeWidth="2.8" />
+      <circle cx="32" cy="56" r="5" fill="#FFD34E" stroke="#123F46" strokeWidth="2.6" />
+      <circle cx="32" cy="23" r="16" fill="#FF6F61" stroke="#123F46" strokeWidth="3" />
+      <path d="M17 23 Q32 30 47 23" stroke="#FFD34E" strokeWidth="5.5" fill="none" strokeLinecap="round" />
+      <circle cx="25" cy="17" r="2.8" fill="#FFFFFF" opacity="0.8" />
+      <circle cx="39" cy="19" r="2.2" fill="#21B8A8" />
+      <circle cx="31" cy="29" r="2.2" fill="#55C5E8" />
+    </svg>
+  );
+}
+
+export type SorterShape = 'circle' | 'triangle' | 'square';
+
+export function SorterPieceSvg({ shape, className = 'w-11 h-11' }: { shape: SorterShape; className?: string }) {
+  return (
+    <svg viewBox="0 0 56 56" className={className} aria-hidden="true">
+      {shape === 'circle' && (
+        <>
+          <circle cx="28" cy="28" r="21" fill="#FF6F61" stroke="#123F46" strokeWidth="3.2" />
+          <circle cx="21" cy="21" r="5" fill="#FFFFFF" opacity="0.55" />
+        </>
+      )}
+      {shape === 'triangle' && (
+        <>
+          <polygon points="28,7 50,47 6,47" fill="#FFD34E" stroke="#123F46" strokeWidth="3.2" strokeLinejoin="round" />
+          <line x1="28" y1="15" x2="21" y2="30" stroke="#FFFFFF" strokeWidth="3.5" strokeLinecap="round" opacity="0.65" />
+        </>
+      )}
+      {shape === 'square' && (
+        <>
+          <rect x="8" y="8" width="40" height="40" rx="8" fill="#3978F6" stroke="#123F46" strokeWidth="3.2" />
+          <rect x="13" y="13" width="30" height="9" rx="4" fill="#FFFFFF" opacity="0.4" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+export function ShapeSorterSvg({
+  filled = { circle: false, triangle: false, square: false },
+  className = 'w-44 h-16',
+}: {
+  filled?: Record<SorterShape, boolean>;
+  className?: string;
+}) {
+  return (
+    <svg viewBox="0 0 180 64" className={className} aria-hidden="true">
+      <rect x="4" y="6" width="172" height="52" rx="14" fill="#155B52" stroke="#123F46" strokeWidth="3.2" />
+      <rect x="10" y="12" width="160" height="40" rx="10" fill="#21B8A8" />
+      {/* Circle slot */}
+      <circle cx="42" cy="32" r="15" fill={filled.circle ? '#FF6F61' : '#123F46'} opacity={filled.circle ? 1 : 0.45} stroke="#123F46" strokeWidth="2.4" />
+      {/* Triangle slot */}
+      <polygon points="90,17 107,46 73,46" fill={filled.triangle ? '#FFD34E' : '#123F46'} opacity={filled.triangle ? 1 : 0.45} stroke="#123F46" strokeWidth="2.4" strokeLinejoin="round" />
+      {/* Square slot */}
+      <rect x="123" y="18" width="28" height="28" rx="6" fill={filled.square ? '#3978F6' : '#123F46'} opacity={filled.square ? 1 : 0.45} stroke="#123F46" strokeWidth="2.4" />
+    </svg>
+  );
+}
+
+export function BubbleWandSvg({ className = 'w-12 h-12' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+      <line x1="22" y1="54" x2="36" y2="32" stroke="#9670E8" strokeWidth="6" strokeLinecap="round" />
+      <line x1="22" y1="54" x2="36" y2="32" stroke="#123F46" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="42" cy="22" r="12" fill="#55C5E8" fillOpacity="0.35" stroke="#123F46" strokeWidth="3" />
+      <circle cx="42" cy="22" r="8" fill="none" stroke="#FFFFFF" strokeWidth="2" opacity="0.85" />
+      <circle cx="18" cy="18" r="6" fill="#55C5E8" fillOpacity="0.45" stroke="#123F46" strokeWidth="2" />
+      <circle cx="16" cy="16" r="2" fill="#FFFFFF" />
+    </svg>
+  );
+}
+
+export function BubbleSvg({ tint = '#55C5E8', className = 'w-11 h-11' }: { tint?: string; className?: string }) {
+  return (
+    <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
+      <circle cx="24" cy="24" r="20" fill={tint} fillOpacity="0.32" stroke="#123F46" strokeWidth="2" strokeOpacity="0.6" />
+      <circle cx="24" cy="24" r="17" fill="none" stroke="#FFFFFF" strokeWidth="2.4" opacity="0.7" />
+      <ellipse cx="16" cy="15" rx="5.5" ry="3.2" transform="rotate(-32 16 15)" fill="#FFFFFF" opacity="0.9" />
+      <circle cx="32" cy="33" r="2.2" fill="#FFFFFF" opacity="0.75" />
+    </svg>
+  );
+}
+
+export function SensorySpinnerSvg({ className = 'w-12 h-12' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+      <circle cx="32" cy="32" r="26" fill="#123F46" />
+      <path d="M32 32 L32 8 A24 24 0 0 1 56 32 Z" fill="#FF6F61" />
+      <path d="M32 32 L56 32 A24 24 0 0 1 32 56 Z" fill="#FFD34E" />
+      <path d="M32 32 L32 56 A24 24 0 0 1 8 32 Z" fill="#21B8A8" />
+      <path d="M32 32 L8 32 A24 24 0 0 1 32 8 Z" fill="#9670E8" />
+      <circle cx="32" cy="32" r="9" fill="#FFFFFF" stroke="#123F46" strokeWidth="2.8" />
+      <circle cx="32" cy="32" r="4" fill="#3978F6" />
+    </svg>
+  );
+}
+
+export function ToyPreviewSvg({ toyId, className = 'w-9 h-9' }: { toyId: string; className?: string }) {
+  switch (toyId) {
+    case 'ball_classic':
+      return <ToyBallSvg variant="classic" className={className} />;
+    case 'ball_big':
+      return <ToyBallSvg variant="big" className={className} />;
+    case 'ball_mini':
+      return <ToyBallSvg variant="mini" className={className} />;
+    case 'rope':
+      return <RopeSvg className={className} />;
+    case 'plush':
+      return <PlushSvg className={className} />;
+    case 'disc':
+      return <DiscSvg className={className} />;
+    case 'rattle':
+      return <RattleSvg className={className} />;
+    case 'sorter':
+      return <ShapeSorterSvg className={className} />;
+    case 'bubbles':
+      return <BubbleWandSvg className={className} />;
+    case 'sensory':
+      return <SensorySpinnerSvg className={className} />;
+    case 'blocks':
+      return <BlockSvg color="#3978F6" label="A" className={className} />;
+    case 'squeaky':
+      return <SqueakyToySvg className={className} />;
+    case 'butterfly':
+      return <ButterflySvg className={className} />;
+    case 'mystery_box':
+      return <MysteryBoxSvg className={className} />;
+    case 'pillow':
+      return <PillowSvg className={className} />;
+    case 'basket':
+      return <BasketSvg className={className} />;
+    default:
+      return <ToyBallSvg variant="classic" className={className} />;
+  }
+}
+
+
