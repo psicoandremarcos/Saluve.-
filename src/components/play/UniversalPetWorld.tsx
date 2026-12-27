@@ -7,6 +7,8 @@ import {
   Box,
   CheckCircle2,
   ChefHat,
+  Cloud,
+  CloudOff,
   Coins,
   Compass,
   Droplets,
@@ -73,22 +75,29 @@ import {
 import {
   ACHIEVEMENTS_CATALOG,
   applyElapsedTime,
+  buildWorldSyncSignature,
   canStartAction,
   clamp,
   computeNextDifficulty,
   computePetLevel,
   computeWellbeing,
   deriveMoodAndHint,
+  deserializePetWorldFromPetDoc,
   EMOTION_LABELS,
+  extractPetWorldFirestorePayload,
   FOREST_ITEMS,
   getDirtLabel,
   getDirtStage,
+  hasLocalPetWorldCache,
   HEALTH_CONDITIONS,
   HEALTH_POTIONS,
+  isPetWorldDirty,
   KITCHEN_CATALOG,
   loadPetWorldState,
+  mergePetWorldStates,
   pushHistory,
   savePetWorldState,
+  setPetWorldDirty,
   SPECIES_PROFILES,
   WORLD_TOYS_CATALOG,
   type ClosetGlassesId,
@@ -113,7 +122,12 @@ import {
 } from '../../lib/petWorldEngine';
 import { PET_DECORATIONS, PET_SPECIES_LIST } from '../../lib/missionsCatalog';
 import { foxAudio, speakPtBr } from '../../lib/foxAudio';
-import type { FoodKey, PetSpecies, SaluvePet } from '../../types/saluve';
+import type { FoodKey, PetSpecies, SaluvePet, SaluvePetWorldPayload } from '../../types/saluve';
+import type {
+  PetCreateBaseData,
+  PetDocFetchResult,
+  PetWorldSyncResult,
+} from '../../lib/firestoreService';
 
 interface Props {
   pet: SaluvePet;
@@ -130,6 +144,12 @@ interface Props {
   }) => Promise<void>;
   onAwardXp?: (xpDelta: number) => Promise<void>;
   onAddFoodToInventory?: (foodKey: FoodKey, qty?: number) => Promise<void>;
+  onFetchPetDoc?: (patientId: string) => Promise<PetDocFetchResult>;
+  onSyncPetWorld?: (
+    patientId: string,
+    payload: SaluvePetWorldPayload,
+    opts?: { hasRemoteDoc?: boolean; existingDoc?: SaluvePet | null; createBase?: PetCreateBaseData }
+  ) => Promise<PetWorldSyncResult>;
 }
 
 const ROOMS: { id: WorldRoomId; label: string; icon: typeof Home; color: string; bg: string }[] = [
@@ -344,8 +364,14 @@ export function UniversalPetWorld({
   onSyncCareStats,
   onAwardXp,
   onAddFoodToInventory,
+  onFetchPetDoc,
+  onSyncPetWorld,
 }: Props) {
   const [world, setWorld] = useState<PetWorldState>(() => loadPetWorldState(pet.patientId, pet));
+  const [syncStatus, setSyncStatus] = useState<'saved' | 'saving' | 'offline'>(() =>
+    typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'saved'
+  );
+  const [syncErrorInfo, setSyncErrorInfo] = useState<{ code: string; target: string } | null>(null);
   const [speech, setSpeech] = useState<string>(`Oi! Eu sou ${pet.name}. Vamos cuidar e brincar juntos!`);
   const [tempEmotion, setTempEmotion] = useState<PetEmotionMood | null>(null);
   const [kitchenZone, setKitchenZone] = useState<KitchenStorageZone>('fruitbowl');
@@ -403,8 +429,17 @@ export function UniversalPetWorld({
   });
   const scrubRef = useRef<{ lastX: number; lastY: number }>({ lastX: 0, lastY: 0 });
   const syncTimerRef = useRef<number | null>(null);
-  // CRITICAL FIX: Initialize to the loaded baseline key so mounting NEVER triggers an unprompted Firestore write!
+  // Firestore-first sync tracking
+  const hydratedPatientRef = useRef<string | null>(null);
   const lastSyncedRef = useRef<string>(buildCareStatsKey(pet.patientId, world));
+  const lastWorldSigRef = useRef<string>(buildWorldSyncSignature(pet.patientId, world));
+  const worldRef = useRef<PetWorldState>(world);
+  worldRef.current = world;
+  const remoteMetaRef = useRef<{ exists: boolean; doc: SaluvePet | null }>({
+    exists: true,
+    doc: pet,
+  });
+  const permissionWarnedRef = useRef(false);
   const prevPatientRef = useRef<string>(pet.patientId);
   const lakeTimersRef = useRef<number[]>([]);
   const fetchTimersRef = useRef<number[]>([]);
@@ -438,13 +473,15 @@ export function UniversalPetWorld({
     foxAudio.configure({ calmMode: effectiveReducedMotion });
   }, [species, effectiveVolume, world.soundMuted, effectiveReducedMotion]);
 
-  // Reload state when patient changes (never when species changes!)
+  // Reload local cache immediately when patient changes (never when species changes!)
   useEffect(() => {
     if (prevPatientRef.current !== pet.patientId) {
       prevPatientRef.current = pet.patientId;
+      hydratedPatientRef.current = null;
       const loaded = loadPetWorldState(pet.patientId, pet);
       setWorld(loaded);
       lastSyncedRef.current = buildCareStatsKey(pet.patientId, loaded);
+      lastWorldSigRef.current = buildWorldSyncSignature(pet.patientId, loaded);
       setDecoration(pet.decoration || 'meadow');
       setSelectedAccessory(accessory);
       setPetPosX(50);
@@ -460,13 +497,189 @@ export function UniversalPetWorld({
     setSelectedAccessory(accessory);
   }, [accessory]);
 
-  // Persist extended state in localStorage (shared across all 6 species)
+  // Helper to push full extended state to Firestore safely (zero console.error)
+  const flushWorldToCloud = useCallback(
+    async (patientId: string, stateToSync: PetWorldState, sig: string) => {
+      if (!onSyncPetWorld) return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        setPetWorldDirty(patientId, true);
+        setSyncStatus('offline');
+        setSyncErrorInfo({ code: 'offline', target: '' });
+        return;
+      }
+      setSyncStatus('saving');
+      const payload = extractPetWorldFirestorePayload(stateToSync);
+      const baseDoc = remoteMetaRef.current.doc || pet;
+      const createBase: PetCreateBaseData = {
+        ownerId: baseDoc.ownerId,
+        patientId,
+        name: baseDoc.name,
+        species: baseDoc.species,
+        accessory: baseDoc.accessory,
+        decoration: baseDoc.decoration,
+        stage: baseDoc.stage,
+        xp: baseDoc.xp,
+        feedsCount: baseDoc.feedsCount,
+        missionsCompleted: baseDoc.missionsCompleted,
+        inventory: baseDoc.inventory,
+      };
+      const res = await onSyncPetWorld(patientId, payload, {
+        hasRemoteDoc: remoteMetaRef.current.exists,
+        existingDoc: remoteMetaRef.current.doc,
+        createBase,
+      });
+      if (res.ok) {
+        remoteMetaRef.current = {
+          exists: true,
+          doc: { ...(remoteMetaRef.current.doc || pet), ...payload },
+        };
+        lastWorldSigRef.current = sig;
+        lastSyncedRef.current = buildCareStatsKey(patientId, stateToSync);
+        setPetWorldDirty(patientId, false);
+        setSyncErrorInfo(null);
+        setSyncStatus('saved');
+      } else {
+        setPetWorldDirty(patientId, true);
+        setSyncStatus('offline');
+        setSyncErrorInfo({ code: res.code, target: res.target });
+        if (!permissionWarnedRef.current) {
+          permissionWarnedRef.current = true;
+          console.warn(
+            `Persistência estendida do Mundo dos Mascotes em fallback local (${res.code}):`,
+            {
+              code: res.code,
+              op: res.op,
+              target: res.target,
+              sentKeys: res.sentKeys,
+              diagnostic: res.diagnostic || null,
+            }
+          );
+        }
+      }
+    },
+    [onSyncPetWorld, pet]
+  );
+
+  // Hydrate from Firestore as PRIMARY source of truth (merges safely without regressing progress)
+  useEffect(() => {
+    let cancelled = false;
+    const pid = pet.patientId;
+    if (!onFetchPetDoc) {
+      hydratedPatientRef.current = pid;
+      return;
+    }
+    if (hydratedPatientRef.current === pid) return;
+
+    const runHydration = async () => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        hydratedPatientRef.current = pid;
+        setSyncStatus('offline');
+        setSyncErrorInfo({ code: 'offline', target: '' });
+        return;
+      }
+      const fetchRes = await onFetchPetDoc(pid);
+      if (cancelled) return;
+
+      if (fetchRes.errorCode) {
+        remoteMetaRef.current = { exists: true, doc: pet };
+        hydratedPatientRef.current = pid;
+        setSyncStatus('offline');
+        setSyncErrorInfo({ code: `get:${fetchRes.errorCode}`, target: '' });
+        if (!permissionWarnedRef.current) {
+          permissionWarnedRef.current = true;
+          console.warn(`Leitura remota de pets/${pid} em fallback local (${fetchRes.errorCode}).`);
+        }
+        return;
+      }
+
+      remoteMetaRef.current = { exists: fetchRes.exists, doc: fetchRes.data || pet };
+      const effectivePet = fetchRes.data || pet;
+      const remoteState = fetchRes.exists ? deserializePetWorldFromPetDoc(effectivePet) : null;
+      const hasCache = hasLocalPetWorldCache(pid);
+      const localState = hasCache ? loadPetWorldState(pid, effectivePet) : null;
+      const dirty = isPetWorldDirty(pid);
+
+      const { state: merged, shouldUpload } = mergePetWorldStates(
+        remoteState,
+        localState,
+        dirty,
+        effectivePet
+      );
+
+      hydratedPatientRef.current = pid;
+      const mergedSig = buildWorldSyncSignature(pid, merged);
+      lastWorldSigRef.current = mergedSig;
+      lastSyncedRef.current = buildCareStatsKey(pid, merged);
+      setWorld(merged);
+      savePetWorldState(pid, merged);
+      if (fetchRes.data?.decoration) {
+        setDecoration(fetchRes.data.decoration);
+      }
+
+      if ((shouldUpload || !fetchRes.exists) && onSyncPetWorld) {
+        await flushWorldToCloud(pid, merged, mergedSig);
+      } else {
+        setSyncErrorInfo(null);
+        setSyncStatus('saved');
+      }
+    };
+
+    void runHydration();
+    return () => {
+      cancelled = true;
+    };
+  }, [pet.patientId, pet, onFetchPetDoc, onSyncPetWorld, flushWorldToCloud]);
+
+  // Persist local cache immediately (offline fallback shared across all 6 species)
   useEffect(() => {
     savePetWorldState(pet.patientId, world);
   }, [pet.patientId, world]);
 
-  // Debounced Firestore sync ONLY for rule-allowed careStats after real user-driven deltas
+  // Reconnect flush for queued offline edits
   useEffect(() => {
+    const handleOnline = () => {
+      if (isPetWorldDirty(pet.patientId)) {
+        const current = worldRef.current;
+        const sig = buildWorldSyncSignature(pet.patientId, current);
+        void flushWorldToCloud(pet.patientId, current, sig);
+      } else {
+        setSyncStatus('saved');
+      }
+    };
+    const handleOffline = () => {
+      setSyncStatus('offline');
+    };
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [pet.patientId, flushWorldToCloud]);
+
+  // Debounced Firestore sync ONLY when persisted world signature actually changes
+  useEffect(() => {
+    if (hydratedPatientRef.current !== pet.patientId) return;
+    if (onSyncPetWorld) {
+      const sig = buildWorldSyncSignature(pet.patientId, world);
+      if (sig === lastWorldSigRef.current) return;
+      setPetWorldDirty(pet.patientId, true);
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        setSyncStatus('offline');
+        return;
+      }
+      setSyncStatus('saving');
+      if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
+      const snapshot = world;
+      syncTimerRef.current = window.setTimeout(() => {
+        void flushWorldToCloud(pet.patientId, snapshot, sig);
+      }, 2000);
+      return () => {
+        if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
+      };
+    }
+
+    // Fallback legado: apenas careStats se onSyncPetWorld não for fornecido
     if (!onSyncCareStats) return;
     const key = buildCareStatsKey(pet.patientId, world);
     if (key === lastSyncedRef.current) return;
@@ -486,14 +699,7 @@ export function UniversalPetWorld({
     return () => {
       if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
     };
-  }, [
-    world.needs.hunger,
-    world.needs.hygiene,
-    world.needs.energy,
-    world.needs.fun,
-    pet.patientId,
-    onSyncCareStats,
-  ]);
+  }, [world, pet.patientId, onSyncPetWorld, onSyncCareStats, flushWorldToCloud]);
 
   // Gentle real-time evolution ticker (every 10s)
   useEffect(() => {
@@ -1848,7 +2054,38 @@ export function UniversalPetWorld({
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 flex-wrap justify-end">
+            <span
+              role="status"
+              aria-live="polite"
+              title={
+                syncStatus === 'offline' && syncErrorInfo?.code
+                  ? `Offline — ${syncErrorInfo.code}${syncErrorInfo.target ? ` (${syncErrorInfo.target})` : ''}`
+                  : 'Status de sincronização com a nuvem'
+              }
+              className={`inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-[10px] font-bold whitespace-nowrap ${
+                syncStatus === 'saved'
+                  ? 'border-[#9AE3D7] bg-[#E4F8F5] text-[#155B52]'
+                  : syncStatus === 'saving'
+                    ? 'border-[#FFD34E] bg-[#FFF6D6] text-[#8A530C]'
+                    : 'border-[#CFE0DC] bg-[#EEF4F2] text-[#385558]'
+              }`}
+            >
+              {syncStatus === 'offline' ? (
+                <CloudOff className="w-3 h-3 shrink-0" />
+              ) : (
+                <Cloud className={`w-3 h-3 shrink-0 ${syncStatus === 'saving' ? 'animate-pulse' : ''}`} />
+              )}
+              <span>
+                {syncStatus === 'saved'
+                  ? 'Salvo na nuvem'
+                  : syncStatus === 'saving'
+                    ? 'Salvando…'
+                    : syncErrorInfo?.code && syncErrorInfo.code !== 'offline'
+                      ? `Offline — ${syncErrorInfo.code}`
+                      : 'Offline — salvo neste aparelho'}
+              </span>
+            </span>
             <span className="inline-flex items-center gap-1 rounded-xl bg-[#FFF6D6] border border-[#FFD34E] px-2.5 py-1 text-xs font-extrabold text-[#123F46] tabular-nums">
               <Coins className="w-3.5 h-3.5 text-[#E09F1F]" />
               {world.coins}

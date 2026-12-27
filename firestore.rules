@@ -205,23 +205,100 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+    function rOk(v, hi) {
+      return v is number && v >= 0 && v <= hi;
+    }
+    function petNeedsOk(n) {
+      return n is map && n.size() == 7 &&
+        n.hunger >= 0 && n.hunger <= 100 && n.hygiene >= 0 && n.hygiene <= 100 &&
+        n.health >= 0 && n.health <= 100 && n.energy >= 0 && n.energy <= 100 &&
+        n.fun >= 0 && n.fun <= 100 && n.wellbeing >= 0 && n.wellbeing <= 100 &&
+        n.bladder >= 0 && n.bladder <= 100;
+    }
+    function petOutfitOk(o) {
+      return o is map && o.size() == 7 &&
+        o.hat is string && o.hat.size() <= 32 && o.glasses is string && o.glasses.size() <= 32 &&
+        o.neck is string && o.neck.size() <= 32 && o.outfit is string && o.outfit.size() <= 32 &&
+        o.shoes is string && o.shoes.size() <= 32 && o.wallpaper is string && o.wallpaper.size() <= 32 &&
+        o.roomDecor is string && o.roomDecor.size() <= 32;
+    }
+    function petThermOk(s) {
+      return s is map && s.size() == 6 &&
+        s.reduceSounds is bool && s.reduceAnimations is bool &&
+        s.lowStimulus is bool && s.shortInstructions is bool &&
+        s.difficultyMode in ['auto', 'facil', 'medio', 'desafiador'] &&
+        s.manualDifficulty in ['facil', 'medio', 'desafiador'];
+    }
+    function petProgOk(p) {
+      return p is map && p.size() == 5 &&
+        p.starsBest >= 0 && p.starsBest <= 1000000 && p.starsWins >= 0 && p.starsWins <= 1000000 &&
+        p.memoryWins >= 0 && p.memoryWins <= 1000000 && p.languagesWins >= 0 && p.languagesWins <= 1000000 &&
+        p.totalPlayed >= 0 && p.totalPlayed <= 1000000;
+    }
+    function petLedgerOk(arr) {
+      return arr is list && arr.size() <= 25 && (arr.size() == 0 || petLedgerItemOk(arr[0]));
+    }
+    function petLedgerItemOk(e) {
+      return e is map && e.size() == 4 && e.id is string && e.id.size() <= 80 &&
+        e.at >= 0 && e.at <= 9999999999999 && e.delta >= -100000 && e.delta <= 100000 &&
+        e.reason is string && e.reason.size() <= 120;
+    }
+    function petHistOk(arr) {
+      return arr is list && arr.size() <= 15 && (arr.size() == 0 || petHistItemOk(arr[0]));
+    }
+    function petHistItemOk(e) {
+      return e is map && e.size() == 4 && e.id is string && e.id.size() <= 80 &&
+        e.at >= 0 && e.at <= 9999999999999 &&
+        e.room in ['living', 'kitchen', 'bathroom', 'bedroom', 'health', 'closet', 'forest', 'gameroom', 'shop'] &&
+        e.text is string && e.text.size() <= 140;
+    }
     function isValidPet(data) {
       return data.keys().hasAll(['ownerId', 'patientId', 'name', 'species', 'accessory', 'decoration', 'stage', 'xp', 'feedsCount', 'missionsCompleted', 'inventory', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['ownerId', 'patientId', 'name', 'species', 'accessory', 'decoration', 'stage', 'xp', 'feedsCount', 'missionsCompleted', 'inventory', 'careStats', 'createdAt', 'updatedAt']) &&
-        (!('careStats' in data) || (data.careStats is map && data.careStats.keys().hasAll(['feeding', 'hygiene', 'rest', 'fun']) && data.careStats.keys().hasOnly(['feeding', 'hygiene', 'rest', 'fun']) && data.careStats.feeding is number && data.careStats.feeding >= 0 && data.careStats.feeding <= 100 && data.careStats.hygiene is number && data.careStats.hygiene >= 0 && data.careStats.hygiene <= 100 && data.careStats.rest is number && data.careStats.rest >= 0 && data.careStats.rest <= 100 && data.careStats.fun is number && data.careStats.fun >= 0 && data.careStats.fun <= 100)) &&
-        isValidId(data.ownerId) &&
-        isValidId(data.patientId) &&
+        data.keys().hasOnly(['ownerId', 'patientId', 'name', 'species', 'accessory', 'decoration', 'stage', 'xp', 'feedsCount', 'missionsCompleted', 'inventory', 'careStats', 'worldVersion', 'needs', 'mood', 'currentRoom', 'coins', 'xpBonus', 'poopPresent', 'poopSpot', 'condition', 'conditionRecovery', 'lightOn', 'pillowPlaced', 'blanketOn', 'isSleeping', 'soapCoverage', 'rinseCoverage', 'outfit', 'roomTheme', 'discoveredForest', 'voiceReplyEnabled', 'soundVolume', 'soundMuted', 'reducedMotion', 'ownedShopIds', 'unlockedAchievements', 'coinLedger', 'careCount', 'bathCount', 'feedCount', 'playCount', 'shopPurchases', 'minigameStats', 'adaptiveDifficulty', 'therapistSettings', 'shortHistory', 'minigameProgress', 'lastTickAt', 'lastInteractionAt', 'lastMealAt', 'mealsSinceToilet', 'createdAt', 'updatedAt']) &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
         data.species in ['fox', 'turtle', 'bird', 'capybara', 'hedgehog', 'rabbit'] &&
         data.accessory is string && data.accessory.size() <= 40 &&
         data.decoration is string && data.decoration.size() <= 40 &&
-        data.stage is number && data.stage >= 1 && data.stage <= 5 &&
-        data.xp is number && data.xp >= 0 && data.xp <= 1000000 &&
-        data.feedsCount is number && data.feedsCount >= 0 && data.feedsCount <= 100000 &&
-        data.missionsCompleted is number && data.missionsCompleted >= 0 && data.missionsCompleted <= 100000 &&
+        data.stage >= 1 && data.stage <= 5 &&
+        rOk(data.xp, 1000000) && rOk(data.feedsCount, 100000) && rOk(data.missionsCompleted, 100000) &&
         data.inventory is map && data.inventory.size() <= 12 &&
-        data.createdAt is timestamp &&
-        data.updatedAt is timestamp;
+        data.get('worldVersion', 2) == 2 &&
+        data.get('mood', 'happy') in ['happy', 'curious', 'affectionate', 'surprised', 'calm', 'sleepy', 'sad', 'frustrated', 'excited', 'scared', 'hungry', 'dirty', 'sick', 'playful'] &&
+        data.get('currentRoom', 'living') in ['living', 'kitchen', 'bathroom', 'bedroom', 'health', 'closet', 'forest', 'gameroom', 'shop'] &&
+        rOk(data.get('coins', 0), 10000000) && rOk(data.get('xpBonus', 0), 1000000) &&
+        data.get('poopPresent', false) is bool &&
+        (data.get('condition', null) == null || data.condition in ['cold', 'sneeze', 'tired', 'tummy']) &&
+        rOk(data.get('conditionRecovery', 0), 100) &&
+        data.get('lightOn', true) is bool && data.get('pillowPlaced', true) is bool &&
+        data.get('blanketOn', false) is bool && data.get('isSleeping', false) is bool &&
+        rOk(data.get('soapCoverage', 0), 100) && rOk(data.get('rinseCoverage', 0), 100) &&
+        data.get('roomTheme', '') is string && data.get('roomTheme', '').size() <= 40 &&
+        data.get('voiceReplyEnabled', false) is bool && rOk(data.get('soundVolume', 0), 1) &&
+        data.get('soundMuted', false) is bool && data.get('reducedMotion', false) is bool &&
+        data.get('adaptiveDifficulty', 'facil') in ['facil', 'medio', 'desafiador'] &&
+        rOk(data.get('careCount', 0), 1000000) && rOk(data.get('bathCount', 0), 1000000) &&
+        rOk(data.get('feedCount', 0), 1000000) && rOk(data.get('playCount', 0), 1000000) &&
+        rOk(data.get('shopPurchases', 0), 1000000) &&
+        rOk(data.get('lastTickAt', 0), 9999999999999) &&
+        rOk(data.get('lastInteractionAt', 0), 9999999999999) &&
+        rOk(data.get('lastMealAt', 0), 9999999999999) &&
+        rOk(data.get('mealsSinceToilet', 0), 1000) &&
+        isValidPetMaps(data) &&
+        data.createdAt is timestamp && data.updatedAt is timestamp;
+    }
+    function isValidPetMaps(data) {
+      return (!('careStats' in data) || (data.careStats is map && data.careStats.size() == 4 && data.careStats.feeding >= 0 && data.careStats.feeding <= 100 && data.careStats.hygiene >= 0 && data.careStats.hygiene <= 100 && data.careStats.rest >= 0 && data.careStats.rest <= 100 && data.careStats.fun >= 0 && data.careStats.fun <= 100)) &&
+        (!('needs' in data) || petNeedsOk(data.needs)) &&
+        (!('poopSpot' in data) || (data.poopSpot is map && data.poopSpot.size() == 2 && data.poopSpot.x >= 0 && data.poopSpot.x <= 100 && data.poopSpot.y >= 0 && data.poopSpot.y <= 100)) &&
+        (!('outfit' in data) || petOutfitOk(data.outfit)) &&
+        (!('therapistSettings' in data) || petThermOk(data.therapistSettings)) &&
+        (!('minigameProgress' in data) || petProgOk(data.minigameProgress)) &&
+        (!('minigameStats' in data) || (data.minigameStats is map && data.minigameStats.size() <= 20)) &&
+        (!('discoveredForest' in data) || (data.discoveredForest is list && data.discoveredForest.size() <= 8)) &&
+        (!('ownedShopIds' in data) || (data.ownedShopIds is list && data.ownedShopIds.size() <= 80)) &&
+        (!('unlockedAchievements' in data) || (data.unlockedAchievements is list && data.unlockedAchievements.size() <= 40)) &&
+        (!('coinLedger' in data) || petLedgerOk(data.coinLedger)) &&
+        (!('shortHistory' in data) || petHistOk(data.shortHistory));
     }
 
     function isValidPetFeedLog(data) {
@@ -520,7 +597,7 @@ service cloud.firestore {
         incoming().patientId == existing().patientId &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'species', 'accessory', 'decoration', 'stage', 'xp', 'feedsCount', 'missionsCompleted', 'inventory', 'careStats', 'updatedAt']) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'species', 'accessory', 'decoration', 'stage', 'xp', 'feedsCount', 'missionsCompleted', 'inventory', 'careStats', 'worldVersion', 'needs', 'mood', 'currentRoom', 'coins', 'xpBonus', 'poopPresent', 'poopSpot', 'condition', 'conditionRecovery', 'lightOn', 'pillowPlaced', 'blanketOn', 'isSleeping', 'soapCoverage', 'rinseCoverage', 'outfit', 'roomTheme', 'discoveredForest', 'voiceReplyEnabled', 'soundVolume', 'soundMuted', 'reducedMotion', 'ownedShopIds', 'unlockedAchievements', 'coinLedger', 'careCount', 'bathCount', 'feedCount', 'playCount', 'shopPurchases', 'minigameStats', 'adaptiveDifficulty', 'therapistSettings', 'shortHistory', 'minigameProgress', 'lastTickAt', 'lastInteractionAt', 'lastMealAt', 'mealsSinceToilet', 'updatedAt']) &&
         (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
       allow delete: if isValidId(patientId) && isAdmin();
     }

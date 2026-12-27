@@ -1,4 +1,4 @@
-import type { FoodKey, PetSpecies, SaluvePet } from '../types/saluve';
+import type { FoodKey, PetSpecies, SaluvePet, SaluvePetWorldPayload } from '../types/saluve';
 
 export type WorldRoomId =
   | 'living'
@@ -1143,6 +1143,171 @@ export function createDefaultPetWorldState(pet: SaluvePet): PetWorldState {
 }
 
 const STORAGE_PREFIX = 'saluve_pet_world_v2_';
+const DIRTY_PREFIX = 'saluve_pet_world_dirty_v2_';
+
+const ALLOWED_ROOMS = new Set<WorldRoomId>([
+  'living',
+  'kitchen',
+  'bathroom',
+  'bedroom',
+  'health',
+  'closet',
+  'forest',
+  'gameroom',
+  'shop',
+]);
+
+const ALLOWED_MOODS = new Set<PetEmotionMood>([
+  'happy',
+  'curious',
+  'affectionate',
+  'surprised',
+  'calm',
+  'sleepy',
+  'sad',
+  'frustrated',
+  'excited',
+  'scared',
+  'hungry',
+  'dirty',
+  'sick',
+  'playful',
+]);
+
+const ALLOWED_CONDITIONS = new Set<HealthConditionId>(['cold', 'sneeze', 'tired', 'tummy']);
+
+function sanitizeRoom(room: unknown): WorldRoomId {
+  return typeof room === 'string' && ALLOWED_ROOMS.has(room as WorldRoomId)
+    ? (room as WorldRoomId)
+    : 'living';
+}
+
+function sanitizeMood(mood: unknown): PetEmotionMood {
+  return typeof mood === 'string' && ALLOWED_MOODS.has(mood as PetEmotionMood)
+    ? (mood as PetEmotionMood)
+    : 'happy';
+}
+
+function sanitizeCondition(cond: unknown): HealthConditionId | null {
+  return typeof cond === 'string' && ALLOWED_CONDITIONS.has(cond as HealthConditionId)
+    ? (cond as HealthConditionId)
+    : null;
+}
+
+function sanitizeDifficulty(d: unknown): DifficultyLevel {
+  return d === 'medio' || d === 'desafiador' ? d : 'facil';
+}
+
+function clampEpoch(val: unknown, fallback = 0): number {
+  const n = Number(val);
+  if (!Number.isFinite(n) || n < 0) return fallback;
+  return Math.min(9999999999999, Math.round(n));
+}
+
+function clampInt(val: unknown, min: number, max: number): number {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return min;
+  return Math.max(min, Math.min(max, Math.round(n)));
+}
+
+function sanitizeStrList(val: unknown, maxLen: number, maxItemLen = 80): string[] {
+  if (!Array.isArray(val)) return [];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const item of val) {
+    if (typeof item !== 'string') continue;
+    const s = item.trim().slice(0, maxItemLen);
+    if (!s || seen.has(s)) continue;
+    seen.add(s);
+    out.push(s);
+    if (out.length >= maxLen) break;
+  }
+  return out;
+}
+
+function sanitizeMinigameStats(val: unknown): Record<string, MiniGameStatEntry> {
+  const out: Record<string, MiniGameStatEntry> = {};
+  if (!val || typeof val !== 'object') return out;
+  const entries = Object.entries(val as Record<string, unknown>).slice(0, 20);
+  for (const [key, raw] of entries) {
+    const safeKey = key.trim().slice(0, 40);
+    if (!safeKey || !raw || typeof raw !== 'object') continue;
+    const r = raw as Partial<MiniGameStatEntry>;
+    out[safeKey] = {
+      wins: clampInt(r.wins ?? 0, 0, 1000000),
+      attempts: clampInt(r.attempts ?? 0, 0, 1000000),
+      accuracyAvg: clampInt(r.accuracyAvg ?? 0, 0, 100),
+    };
+  }
+  return out;
+}
+
+function normalizeCoinLedger(arr: unknown): CoinLedgerEntry[] {
+  if (!Array.isArray(arr)) return [];
+  const out: CoinLedgerEntry[] = [];
+  for (const raw of arr) {
+    if (!raw || typeof raw !== 'object') continue;
+    const e = raw as Partial<CoinLedgerEntry>;
+    const id = typeof e.id === 'string' && e.id.trim() ? e.id.trim().slice(0, 80) : `c_${Date.now()}`;
+    out.push({
+      id,
+      at: clampEpoch(e.at, Date.now()),
+      delta: clampInt(e.delta ?? 0, -100000, 100000),
+      reason: typeof e.reason === 'string' ? e.reason.trim().slice(0, 120) : 'Atividade',
+    });
+    if (out.length >= 25) break;
+  }
+  return out;
+}
+
+function normalizeShortHistory(arr: unknown): PetHistoryEntry[] {
+  if (!Array.isArray(arr)) return [];
+  const out: PetHistoryEntry[] = [];
+  for (const raw of arr) {
+    if (!raw || typeof raw !== 'object') continue;
+    const e = raw as Partial<PetHistoryEntry>;
+    const id = typeof e.id === 'string' && e.id.trim() ? e.id.trim().slice(0, 80) : `h_${Date.now()}`;
+    out.push({
+      id,
+      at: clampEpoch(e.at, Date.now()),
+      room: sanitizeRoom(e.room),
+      text: typeof e.text === 'string' ? e.text.trim().slice(0, 140) : '',
+    });
+    if (out.length >= 15) break;
+  }
+  return out;
+}
+
+export function hasLocalPetWorldCache(patientId: string): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(`${STORAGE_PREFIX}${patientId}`) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export function isPetWorldDirty(patientId: string): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(`${DIRTY_PREFIX}${patientId}`) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setPetWorldDirty(patientId: string, dirty: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (dirty) {
+      window.localStorage.setItem(`${DIRTY_PREFIX}${patientId}`, '1');
+    } else {
+      window.localStorage.removeItem(`${DIRTY_PREFIX}${patientId}`);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
 
 export function loadPetWorldState(patientId: string, pet: SaluvePet): PetWorldState {
   const fallback = createDefaultPetWorldState(pet);
@@ -1167,40 +1332,50 @@ export function loadPetWorldState(patientId: string, pet: SaluvePet): PetWorldSt
         ...mergedNeeds,
         wellbeing: computeWellbeing(mergedNeeds),
       },
+      mood: sanitizeMood(parsed.mood),
+      room: sanitizeRoom(parsed.room),
       action: parsed.isSleeping ? 'sleep' : 'idle',
       actionEndsAt: 0,
       queuedAction: null,
+      condition: sanitizeCondition(parsed.condition),
       outfit: {
         ...DEFAULT_CLOSET_OUTFIT,
         ...(parsed.outfit || {}),
       },
-      discoveredForest: Array.isArray(parsed.discoveredForest) ? parsed.discoveredForest : [],
+      discoveredForest: sanitizeStrList(parsed.discoveredForest, 8, 32) as ForestItemId[],
       voiceReplyEnabled: Boolean(parsed.voiceReplyEnabled),
-      ownedShopIds: Array.isArray(parsed.ownedShopIds) ? parsed.ownedShopIds : fallback.ownedShopIds,
-      unlockedAchievements: Array.isArray(parsed.unlockedAchievements) ? parsed.unlockedAchievements : [],
-      coinLedger: Array.isArray(parsed.coinLedger) ? parsed.coinLedger.slice(0, 25) : fallback.coinLedger,
-      careCount: Number(parsed.careCount) || 0,
-      bathCount: Number(parsed.bathCount) || 0,
-      feedCount: Number(parsed.feedCount) || 0,
-      playCount: Number(parsed.playCount) || 0,
-      shopPurchases: Number(parsed.shopPurchases) || 0,
-      minigameStats: parsed.minigameStats && typeof parsed.minigameStats === 'object' ? parsed.minigameStats : {},
-      adaptiveDifficulty:
-        parsed.adaptiveDifficulty === 'medio' || parsed.adaptiveDifficulty === 'desafiador'
-          ? parsed.adaptiveDifficulty
-          : 'facil',
+      ownedShopIds: Array.isArray(parsed.ownedShopIds)
+        ? sanitizeStrList(parsed.ownedShopIds, 80, 64)
+        : fallback.ownedShopIds,
+      unlockedAchievements: sanitizeStrList(parsed.unlockedAchievements, 40, 64),
+      coinLedger: Array.isArray(parsed.coinLedger)
+        ? normalizeCoinLedger(parsed.coinLedger)
+        : fallback.coinLedger,
+      careCount: clampInt(parsed.careCount ?? 0, 0, 1000000),
+      bathCount: clampInt(parsed.bathCount ?? 0, 0, 1000000),
+      feedCount: clampInt(parsed.feedCount ?? 0, 0, 1000000),
+      playCount: clampInt(parsed.playCount ?? 0, 0, 1000000),
+      shopPurchases: clampInt(parsed.shopPurchases ?? 0, 0, 1000000),
+      minigameStats: sanitizeMinigameStats(parsed.minigameStats),
+      adaptiveDifficulty: sanitizeDifficulty(parsed.adaptiveDifficulty),
       therapistSettings: {
         ...DEFAULT_THERAPIST_SETTINGS,
         ...(parsed.therapistSettings || {}),
       },
-      shortHistory: Array.isArray(parsed.shortHistory) ? parsed.shortHistory.slice(0, 15) : fallback.shortHistory,
+      shortHistory: Array.isArray(parsed.shortHistory)
+        ? normalizeShortHistory(parsed.shortHistory)
+        : fallback.shortHistory,
       minigameProgress: {
         ...fallback.minigameProgress,
         ...(parsed.minigameProgress || {}),
       },
-      poopSpot: parsed.poopSpot || fallback.poopSpot,
-      lastTickAt: Number(parsed.lastTickAt) || Date.now(),
-      lastInteractionAt: Number(parsed.lastInteractionAt) || Date.now(),
+      poopSpot: parsed.poopSpot
+        ? { x: clamp(parsed.poopSpot.x, 0, 100), y: clamp(parsed.poopSpot.y, 0, 100) }
+        : fallback.poopSpot,
+      lastTickAt: clampEpoch(parsed.lastTickAt, Date.now()),
+      lastInteractionAt: clampEpoch(parsed.lastInteractionAt, Date.now()),
+      lastMealAt: clampEpoch(parsed.lastMealAt, 0),
+      mealsSinceToilet: clampInt(parsed.mealsSinceToilet ?? 0, 0, 1000),
     };
     return applyElapsedTime(merged, Date.now());
   } catch {
@@ -1220,4 +1395,366 @@ export function savePetWorldState(patientId: string, state: PetWorldState): void
   } catch {
     // Ignore storage quota errors gracefully
   }
+}
+
+export function extractPetWorldFirestorePayload(
+  state: PetWorldState,
+  opts?: { accessory?: string; decoration?: string }
+): SaluvePetWorldPayload {
+  const safeNeeds = {
+    hunger: clampInt(state.needs.hunger, 0, 100),
+    hygiene: clampInt(state.needs.hygiene, 0, 100),
+    health: clampInt(state.needs.health, 0, 100),
+    energy: clampInt(state.needs.energy, 0, 100),
+    fun: clampInt(state.needs.fun, 0, 100),
+    wellbeing: clampInt(state.needs.wellbeing, 0, 100),
+    bladder: clampInt(state.needs.bladder, 0, 100),
+  };
+  const safeOutfit = {
+    hat: String(state.outfit.hat || 'none').trim().slice(0, 32) || 'none',
+    glasses: String(state.outfit.glasses || 'none').trim().slice(0, 32) || 'none',
+    neck: String(state.outfit.neck || 'none').trim().slice(0, 32) || 'none',
+    outfit: String(state.outfit.outfit || 'none').trim().slice(0, 32) || 'none',
+    shoes: String(state.outfit.shoes || 'none').trim().slice(0, 32) || 'none',
+    wallpaper: String(state.outfit.wallpaper || 'default').trim().slice(0, 32) || 'default',
+    roomDecor: String(state.outfit.roomDecor || 'none').trim().slice(0, 32) || 'none',
+  };
+  const safeDiff = sanitizeDifficulty(state.adaptiveDifficulty);
+  const safeManualDiff = sanitizeDifficulty(state.therapistSettings.manualDifficulty);
+  const safeDiffMode =
+    state.therapistSettings.difficultyMode === 'auto'
+      ? 'auto'
+      : sanitizeDifficulty(state.therapistSettings.difficultyMode);
+  const safeVol = Number.isFinite(state.soundVolume)
+    ? Math.round(Math.max(0, Math.min(1, state.soundVolume)) * 100) / 100
+    : 0.6;
+
+  const payload: SaluvePetWorldPayload = {
+    careStats: {
+      feeding: safeNeeds.hunger,
+      hygiene: safeNeeds.hygiene,
+      rest: safeNeeds.energy,
+      fun: safeNeeds.fun,
+    },
+    worldVersion: 2,
+    needs: safeNeeds,
+    mood: sanitizeMood(state.mood),
+    currentRoom: sanitizeRoom(state.room),
+    coins: clampInt(state.coins, 0, 10000000),
+    xpBonus: clampInt(state.xpBonus, 0, 1000000),
+    poopPresent: Boolean(state.poopPresent),
+    poopSpot: {
+      x: clampInt(state.poopSpot?.x ?? 66, 0, 100),
+      y: clampInt(state.poopSpot?.y ?? 74, 0, 100),
+    },
+    condition: sanitizeCondition(state.condition),
+    conditionRecovery: clampInt(state.conditionRecovery, 0, 100),
+    lightOn: Boolean(state.lightOn),
+    pillowPlaced: Boolean(state.pillowPlaced),
+    blanketOn: Boolean(state.blanketOn),
+    isSleeping: Boolean(state.isSleeping),
+    soapCoverage: clampInt(state.soapCoverage, 0, 100),
+    rinseCoverage: clampInt(state.rinseCoverage, 0, 100),
+    outfit: safeOutfit,
+    roomTheme: String(opts?.decoration || safeOutfit.wallpaper || 'default').trim().slice(0, 40) || 'default',
+    discoveredForest: sanitizeStrList(state.discoveredForest, 8, 32),
+    voiceReplyEnabled: Boolean(state.voiceReplyEnabled),
+    soundVolume: safeVol,
+    soundMuted: Boolean(state.soundMuted),
+    reducedMotion: Boolean(state.reducedMotion),
+    ownedShopIds: sanitizeStrList(state.ownedShopIds, 80, 64),
+    unlockedAchievements: sanitizeStrList(state.unlockedAchievements, 40, 64),
+    coinLedger: normalizeCoinLedger(state.coinLedger),
+    careCount: clampInt(state.careCount, 0, 1000000),
+    bathCount: clampInt(state.bathCount, 0, 1000000),
+    feedCount: clampInt(state.feedCount, 0, 1000000),
+    playCount: clampInt(state.playCount, 0, 1000000),
+    shopPurchases: clampInt(state.shopPurchases, 0, 1000000),
+    minigameStats: sanitizeMinigameStats(state.minigameStats),
+    adaptiveDifficulty: safeDiff,
+    therapistSettings: {
+      reduceSounds: Boolean(state.therapistSettings.reduceSounds),
+      reduceAnimations: Boolean(state.therapistSettings.reduceAnimations),
+      lowStimulus: Boolean(state.therapistSettings.lowStimulus),
+      shortInstructions: Boolean(state.therapistSettings.shortInstructions),
+      difficultyMode: safeDiffMode,
+      manualDifficulty: safeManualDiff,
+    },
+    shortHistory: normalizeShortHistory(state.shortHistory),
+    minigameProgress: {
+      starsBest: clampInt(state.minigameProgress.starsBest, 0, 1000000),
+      starsWins: clampInt(state.minigameProgress.starsWins, 0, 1000000),
+      memoryWins: clampInt(state.minigameProgress.memoryWins, 0, 1000000),
+      languagesWins: clampInt(state.minigameProgress.languagesWins, 0, 1000000),
+      totalPlayed: clampInt(state.minigameProgress.totalPlayed, 0, 1000000),
+    },
+    lastTickAt: clampEpoch(state.lastTickAt, Date.now()),
+    lastInteractionAt: clampEpoch(state.lastInteractionAt, Date.now()),
+    lastMealAt: clampEpoch(state.lastMealAt, 0),
+    mealsSinceToilet: clampInt(state.mealsSinceToilet, 0, 1000),
+  };
+
+  if (typeof opts?.accessory === 'string') {
+    payload.accessory = opts.accessory.split('|m:')[0].trim().slice(0, 40) || 'none';
+  }
+  if (typeof opts?.decoration === 'string') {
+    payload.decoration = opts.decoration.trim().slice(0, 40) || 'meadow';
+  }
+  return payload;
+}
+
+export function buildWorldSyncSignature(patientId: string, state: PetWorldState): string {
+  const p = extractPetWorldFirestorePayload(state);
+  return JSON.stringify({
+    id: patientId,
+    n: p.needs,
+    m: p.mood,
+    r: p.currentRoom,
+    c: p.coins,
+    x: p.xpBonus,
+    pp: p.poopPresent,
+    ps: p.poopSpot,
+    cd: p.condition,
+    cr: p.conditionRecovery,
+    lo: p.lightOn,
+    pl: p.pillowPlaced,
+    bl: p.blanketOn,
+    sl: p.isSleeping,
+    sc: p.soapCoverage,
+    rc: p.rinseCoverage,
+    o: p.outfit,
+    df: p.discoveredForest,
+    vr: p.voiceReplyEnabled,
+    sv: Math.round(p.soundVolume * 100),
+    sm: p.soundMuted,
+    rm: p.reducedMotion,
+    os: p.ownedShopIds,
+    ua: p.unlockedAchievements,
+    cl0: p.coinLedger[0]?.id || '',
+    cll: p.coinLedger.length,
+    cc: p.careCount,
+    bc: p.bathCount,
+    fc: p.feedCount,
+    pc: p.playCount,
+    sp: p.shopPurchases,
+    ms: p.minigameStats,
+    ad: p.adaptiveDifficulty,
+    ts: p.therapistSettings,
+    sh0: p.shortHistory[0]?.id || '',
+    shl: p.shortHistory.length,
+    mp: p.minigameProgress,
+    lm: p.lastMealAt,
+    mt: p.mealsSinceToilet,
+  });
+}
+
+export function deserializePetWorldFromPetDoc(pet: SaluvePet): PetWorldState | null {
+  if (pet.worldVersion !== 2 && !pet.needs) return null;
+  const fallback = createDefaultPetWorldState(pet);
+  const rawNeeds = pet.needs;
+  const mergedNeeds: Omit<PetNeeds, 'wellbeing'> = {
+    hunger: clamp(rawNeeds?.hunger ?? pet.careStats?.feeding ?? fallback.needs.hunger, 18, 100),
+    hygiene: clamp(rawNeeds?.hygiene ?? pet.careStats?.hygiene ?? fallback.needs.hygiene, 22, 100),
+    health: clamp(rawNeeds?.health ?? fallback.needs.health, 35, 100),
+    energy: clamp(rawNeeds?.energy ?? pet.careStats?.rest ?? fallback.needs.energy, 20, 100),
+    fun: clamp(rawNeeds?.fun ?? pet.careStats?.fun ?? fallback.needs.fun, 20, 100),
+    bladder: clamp(rawNeeds?.bladder ?? fallback.needs.bladder, 0, 100),
+  };
+  const remote: PetWorldState = {
+    ...fallback,
+    version: 2,
+    needs: {
+      ...mergedNeeds,
+      wellbeing: computeWellbeing(mergedNeeds),
+    },
+    mood: sanitizeMood(pet.mood),
+    room: sanitizeRoom(pet.currentRoom),
+    action: pet.isSleeping ? 'sleep' : 'idle',
+    actionEndsAt: 0,
+    queuedAction: null,
+    coins: clampInt(pet.coins ?? fallback.coins, 0, 10000000),
+    xpBonus: clampInt(pet.xpBonus ?? 0, 0, 1000000),
+    poopPresent: Boolean(pet.poopPresent),
+    poopSpot: pet.poopSpot
+      ? { x: clamp(pet.poopSpot.x, 0, 100), y: clamp(pet.poopSpot.y, 0, 100) }
+      : fallback.poopSpot,
+    condition: sanitizeCondition(pet.condition),
+    conditionRecovery: clampInt(pet.conditionRecovery ?? 0, 0, 100),
+    lightOn: pet.lightOn !== undefined ? Boolean(pet.lightOn) : true,
+    pillowPlaced: pet.pillowPlaced !== undefined ? Boolean(pet.pillowPlaced) : true,
+    blanketOn: Boolean(pet.blanketOn),
+    isSleeping: Boolean(pet.isSleeping),
+    soapCoverage: clampInt(pet.soapCoverage ?? 0, 0, 100),
+    rinseCoverage: clampInt(pet.rinseCoverage ?? 0, 0, 100),
+    outfit: {
+      ...DEFAULT_CLOSET_OUTFIT,
+      ...(pet.outfit ? (pet.outfit as Partial<ClosetOutfit>) : {}),
+    },
+    discoveredForest: sanitizeStrList(pet.discoveredForest, 8, 32) as ForestItemId[],
+    voiceReplyEnabled: Boolean(pet.voiceReplyEnabled),
+    ownedShopIds: Array.isArray(pet.ownedShopIds)
+      ? sanitizeStrList(pet.ownedShopIds, 80, 64)
+      : fallback.ownedShopIds,
+    unlockedAchievements: sanitizeStrList(pet.unlockedAchievements, 40, 64),
+    coinLedger: Array.isArray(pet.coinLedger)
+      ? normalizeCoinLedger(pet.coinLedger)
+      : fallback.coinLedger,
+    careCount: clampInt(pet.careCount ?? 0, 0, 1000000),
+    bathCount: clampInt(pet.bathCount ?? 0, 0, 1000000),
+    feedCount: clampInt(pet.feedCount ?? pet.feedsCount ?? 0, 0, 1000000),
+    playCount: clampInt(pet.playCount ?? 0, 0, 1000000),
+    shopPurchases: clampInt(pet.shopPurchases ?? 0, 0, 1000000),
+    minigameStats: sanitizeMinigameStats(pet.minigameStats),
+    adaptiveDifficulty: sanitizeDifficulty(pet.adaptiveDifficulty),
+    therapistSettings: {
+      ...DEFAULT_THERAPIST_SETTINGS,
+      ...(pet.therapistSettings || {}),
+    },
+    shortHistory: Array.isArray(pet.shortHistory)
+      ? normalizeShortHistory(pet.shortHistory)
+      : fallback.shortHistory,
+    minigameProgress: {
+      ...fallback.minigameProgress,
+      ...(pet.minigameProgress || {}),
+    },
+    soundVolume: typeof pet.soundVolume === 'number' ? Math.max(0, Math.min(1, pet.soundVolume)) : 0.6,
+    soundMuted: Boolean(pet.soundMuted),
+    reducedMotion: Boolean(pet.reducedMotion),
+    lastTickAt: clampEpoch(pet.lastTickAt, Date.now()),
+    lastInteractionAt: clampEpoch(pet.lastInteractionAt, Date.now()),
+    lastMealAt: clampEpoch(pet.lastMealAt, 0),
+    mealsSinceToilet: clampInt(pet.mealsSinceToilet ?? 0, 0, 1000),
+  };
+  return applyElapsedTime(remote, Date.now());
+}
+
+function unionLists(a: string[], b: string[], maxLen: number): string[] {
+  return sanitizeStrList([...a, ...b], maxLen, 64);
+}
+
+function mergeMinigameStats(
+  a: Record<string, MiniGameStatEntry>,
+  b: Record<string, MiniGameStatEntry>
+): Record<string, MiniGameStatEntry> {
+  const keys = Array.from(new Set([...Object.keys(a), ...Object.keys(b)])).slice(0, 20);
+  const out: Record<string, MiniGameStatEntry> = {};
+  for (const k of keys) {
+    const ea = a[k];
+    const eb = b[k];
+    if (ea && eb) {
+      out[k] = {
+        wins: Math.max(ea.wins, eb.wins),
+        attempts: Math.max(ea.attempts, eb.attempts),
+        accuracyAvg: eb.attempts >= ea.attempts ? eb.accuracyAvg : ea.accuracyAvg,
+      };
+    } else if (ea || eb) {
+      out[k] = ea || eb;
+    }
+  }
+  return out;
+}
+
+function mergeLedgers(primary: CoinLedgerEntry[], secondary: CoinLedgerEntry[]): CoinLedgerEntry[] {
+  const seen = new Set<string>();
+  const combined: CoinLedgerEntry[] = [];
+  for (const e of [...primary, ...secondary]) {
+    if (seen.has(e.id)) continue;
+    seen.add(e.id);
+    combined.push(e);
+  }
+  return combined.sort((x, y) => y.at - x.at).slice(0, 25);
+}
+
+function mergeHistory(primary: PetHistoryEntry[], secondary: PetHistoryEntry[]): PetHistoryEntry[] {
+  const seen = new Set<string>();
+  const combined: PetHistoryEntry[] = [];
+  for (const e of [...primary, ...secondary]) {
+    if (seen.has(e.id)) continue;
+    seen.add(e.id);
+    combined.push(e);
+  }
+  return combined.sort((x, y) => y.at - x.at).slice(0, 15);
+}
+
+/**
+ * Reconcilia estado remoto (Firestore = fonte principal) e cache local.
+ * - Sem edição local pendente e remoto >= local: Firestore vence.
+ * - Sem remoto (primeira migração) ou local mais recente / offline: sobe mescla segura.
+ * - Progresso (itens, conquistas, descobertas, xpBonus, contadores, minijogos) nunca regride.
+ */
+export function mergePetWorldStates(
+  remote: PetWorldState | null,
+  local: PetWorldState | null,
+  hasPendingOfflineEdits: boolean,
+  pet: SaluvePet
+): { state: PetWorldState; shouldUpload: boolean } {
+  if (!remote && !local) {
+    return { state: createDefaultPetWorldState(pet), shouldUpload: true };
+  }
+  if (!remote && local) {
+    return { state: local, shouldUpload: true };
+  }
+  if (remote && !local) {
+    return { state: remote, shouldUpload: false };
+  }
+
+  const r = remote!;
+  const l = local!;
+  const localWins = hasPendingOfflineEdits || l.lastInteractionAt > r.lastInteractionAt;
+  const base = localWins ? l : r;
+  const other = localWins ? r : l;
+
+  const ownedShopIds = unionLists(base.ownedShopIds, other.ownedShopIds, 80);
+  const unlockedAchievements = unionLists(base.unlockedAchievements, other.unlockedAchievements, 40);
+  const discoveredForest = unionLists(base.discoveredForest, other.discoveredForest, 8) as ForestItemId[];
+  const xpBonus = Math.max(r.xpBonus, l.xpBonus);
+  const careCount = Math.max(r.careCount, l.careCount);
+  const bathCount = Math.max(r.bathCount, l.bathCount);
+  const feedCount = Math.max(r.feedCount, l.feedCount);
+  const playCount = Math.max(r.playCount, l.playCount);
+  const shopPurchases = Math.max(r.shopPurchases, l.shopPurchases);
+  const minigameStats = mergeMinigameStats(r.minigameStats, l.minigameStats);
+  const minigameProgress: PetMiniGameProgress = {
+    starsBest: Math.max(r.minigameProgress.starsBest, l.minigameProgress.starsBest),
+    starsWins: Math.max(r.minigameProgress.starsWins, l.minigameProgress.starsWins),
+    memoryWins: Math.max(r.minigameProgress.memoryWins, l.minigameProgress.memoryWins),
+    languagesWins: Math.max(r.minigameProgress.languagesWins, l.minigameProgress.languagesWins),
+    totalPlayed: Math.max(r.minigameProgress.totalPlayed, l.minigameProgress.totalPlayed),
+  };
+
+  // Moedas nunca regridem em migração inicial ou quando local tem progresso offline mais recente
+  const coins = localWins ? Math.max(l.coins, 0) : r.coins;
+
+  const merged: PetWorldState = {
+    ...base,
+    coins,
+    xpBonus,
+    ownedShopIds,
+    unlockedAchievements,
+    discoveredForest,
+    careCount,
+    bathCount,
+    feedCount,
+    playCount,
+    shopPurchases,
+    minigameStats,
+    minigameProgress,
+    coinLedger: mergeLedgers(base.coinLedger, other.coinLedger),
+    shortHistory: mergeHistory(base.shortHistory, other.shortHistory),
+  };
+
+  const remoteGrew =
+    ownedShopIds.length > r.ownedShopIds.length ||
+    unlockedAchievements.length > r.unlockedAchievements.length ||
+    discoveredForest.length > r.discoveredForest.length ||
+    xpBonus > r.xpBonus ||
+    careCount > r.careCount ||
+    bathCount > r.bathCount ||
+    feedCount > r.feedCount ||
+    playCount > r.playCount ||
+    shopPurchases > r.shopPurchases ||
+    minigameProgress.totalPlayed > r.minigameProgress.totalPlayed ||
+    minigameProgress.starsBest > r.minigameProgress.starsBest;
+
+  return { state: merged, shouldUpload: localWins || remoteGrew };
 }

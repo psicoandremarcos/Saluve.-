@@ -50,9 +50,14 @@ import {
 } from '../lib/missionsCatalog';
 import {
   createOrUpdatePet,
+  getPetDocResult,
   logMissionCompletion,
   logPetFeed,
+  syncPetWorldDoc,
   updatePetState,
+  type PetCreateBaseData,
+  type PetDocFetchResult,
+  type PetWorldSyncResult,
 } from '../lib/firestoreService';
 import { foxAudio } from '../lib/foxAudio';
 import { MissionRunner, type MissionResult } from './MissionRunner';
@@ -82,6 +87,7 @@ import type {
   PetFeedLog,
   PetSpecies,
   SaluvePet,
+  SaluvePetWorldPayload,
 } from '../types/saluve';
 
 function FoodIcon({ name, className = 'w-6 h-6' }: { name: FoodIconName; className?: string }) {
@@ -446,6 +452,24 @@ export function SaluvePlayView({
       await onRefresh().catch(() => {});
     },
     [petPatientId, onRefresh]
+  );
+
+  const handleFetchPetDoc = useCallback(
+    async (patientId: string): Promise<PetDocFetchResult> => {
+      return getPetDocResult(patientId);
+    },
+    []
+  );
+
+  const handleSyncPetWorld = useCallback(
+    async (
+      patientId: string,
+      payload: SaluvePetWorldPayload,
+      opts?: { hasRemoteDoc?: boolean; existingDoc?: SaluvePet | null; createBase?: PetCreateBaseData }
+    ): Promise<PetWorldSyncResult> => {
+      return syncPetWorldDoc(patientId, payload, opts);
+    },
+    []
   );
 
   if (patients.length === 0) {
@@ -1386,6 +1410,8 @@ export function SaluvePlayView({
           onSyncCareStats={handleSyncCareStats}
           onAwardXp={handleAwardXp}
           onAddFoodToInventory={handleAddFoodToInventory}
+          onFetchPetDoc={handleFetchPetDoc}
+          onSyncPetWorld={handleSyncPetWorld}
         />
       )}
 

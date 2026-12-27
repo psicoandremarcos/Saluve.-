@@ -47,59 +47,51 @@ Todos integrados ao estado central (`coins`, `xp`, diversão, bem-estar, `miniga
 
 ---
 
-## 4. Persistência Real: Firestore vs `localStorage`
+## 4. Persistência Real: Firestore (fonte principal) + `localStorage` (cache offline)
 
-### Campos atualmente permitidos em `firestore.rules` (`pets/{patientId}`)
-Sem alterar `firestore.rules`, o aplicativo sincroniza exclusivamente os campos permitidos na regra de `update`:
+### Arquitetura adotada (`pets/{patientId}`)
+- **Fonte principal (nuvem):** documento `pets/{patientId}` no Firestore (projeto `quadratic-infinity-zskhn`, banco `ai-studio-00310001-4a99-4660-ba34-a302c66dfd24`), com isolamento estrito por `ownerId`, autenticação verificada e aprovação profissional.
+- **Cache/fallback offline (`localStorage`):** chaves `saluve_pet_world_v2_{patientId}` e fila `saluve_pet_world_dirty_v2_{patientId}` mantêm o jogo responsivo e salvam alterações offline automaticamente, reenviando ao reconectar (`online`).
+- **Hidratação e migração sem perda:** na abertura do Mundo dos Mascotes, o app lê `pets/{patientId}` no Firestore (`getPetByPatientId`). Sem alterações offline pendentes e com remoto `>=` local, **Firestore vence**. Havendo cache local mais recente ou primeira migração sem campos estendidos remotos, os estados são mesclados sem regressão de progresso (`ownedShopIds`, `unlockedAchievements`, `discoveredForest`, `xpBonus`, contadores de cuidado e `minigameStats`/`minigameProgress`) e a mescla sobe para a nuvem.
+- **Escrita eficiente:** debounce de `2s` disparado apenas quando a assinatura dos campos persistidos (`buildWorldSyncSignature`) realmente muda (ignora ticks ociosos sem alteração real).
+- **Indicador discreto de sincronização:** exibido na barra superior do Mundo dos Mascotes (`Salvo na nuvem` / `Salvando…` / `Offline — salvo neste aparelho`).
+- **Erros tratados sem ruído:** `syncPetWorldDoc` e `getPetByPatientId` nunca emitem `console.error` em falhas offline ou de permissão; o app mantém o cache local com fila de reenvio e registra no máximo um `console.warn` por sessão em caso de `permission-denied`.
 
-- `name`
-- `species`
-- `accessory` (acessório principal equipado, máx. 40 caracteres)
-- `decoration` (papel de parede/decoração equipada, máx. 40 caracteres)
-- `stage`
-- `xp`
-- `feedsCount`
-- `missionsCompleted`
-- `inventory` (itens de comida, limitado a até 12 chaves)
-- `careStats` (`{ feeding, hygiene, rest, fun }`, inteiros/valores 0–100)
-- `updatedAt` (timestamp do servidor)
+### Campos permitidos em `firestore.rules` (`pets/{patientId}`)
+Todos os campos originais foram preservados (`ownerId`, `patientId`, `name`, `species`, `accessory`, `decoration`, `stage`, `xp`, `feedsCount`, `missionsCompleted`, `inventory`, `careStats`, `createdAt`, `updatedAt`). Foram adicionados os campos estendidos opcionais com validação estrita:
 
-### Diagnóstico do alerta `"1 error running the code"`
-- A causa anterior era a gravação automática de `careStats` logo na montagem do componente, disparando atualização mesmo sem ação da criança.
-- Mitigação implementada: `lastSyncedRef` é inicializado com o snapshot baseline de `careStats` ao montar, o callback `handleSyncCareStats` é memoizado com `useCallback` e eventuais respostas `permission-denied` (caso as regras implantadas remotamente ainda não incluam `careStats`) fazem fallback gracioso para estado local com **um único `console.warn`** por sessão, sem quebrar a experiência nem repetir erros no console.
+- **Estado e necessidades (0–100):** `worldVersion` (`== 2`), `needs` (exatamente 7 chaves: `hunger`, `hygiene`, `health`, `energy`, `fun`, `wellbeing`, `bladder`), `mood` (allowlist de 14 emoções), `currentRoom` (allowlist de 9 cômodos).
+- **Economia e progressão:** `coins` (`0–10.000.000`), `xpBonus` (`0–1.000.000`), `ownedShopIds` (lista até 80 strings), `unlockedAchievements` (lista até 40 strings), `coinLedger` (lista até 25 mapas com validação estrutural do item `[0]`: `id`, `at`, `delta`, `reason`).
+- **Ambiente e cuidados:** `poopPresent`, `poopSpot` (`x`/`y` `0–100`), `condition` (`null` ou `cold`/`sneeze`/`tired`/`tummy`), `conditionRecovery` (`0–100`), `lightOn`, `pillowPlaced`, `blanketOn`, `isSleeping`, `soapCoverage` (`0–100`), `rinseCoverage` (`0–100`), `discoveredForest` (lista até 8 strings).
+- **Personalização:** `outfit` (exatamente 7 chaves string `<= 32` chars: `hat`, `glasses`, `neck`, `outfit`, `shoes`, `wallpaper`, `roomDecor`), `roomTheme` (string `<= 40` chars).
+- **Minijogos e histórico curto:** `minigameProgress` (exatamente 5 números `0–1.000.000`), `minigameStats` (mapa até 20 entradas — validação de tipo + tamanho pois chaves de jogo são dinâmicas), `adaptiveDifficulty` (`facil`/`medio`/`desafiador`), `shortHistory` (lista até 15 mapas com validação estrutural do item `[0]`: `id`, `at`, `room`, `text`).
+- **Contadores e acessibilidade/terapeuta:** `careCount`, `bathCount`, `feedCount`, `playCount`, `shopPurchases` (`0–1.000.000`), `voiceReplyEnabled`, `soundVolume` (`0–1`), `soundMuted`, `reducedMotion`, `therapistSettings` (exatamente 6 chaves: 4 booleans + `difficultyMode` + `manualDifficulty`).
+- **Timestamps numéricos (ms):** `lastTickAt`, `lastInteractionAt`, `lastMealAt` (`0–9.999.999.999.999`), `mealsSinceToilet` (`0–1000`).
 
-### Campos mantidos em `localStorage` (por `patientId`) — **não gravados no Firestore**
-Estes campos **não existem** na lista `hasOnly([...])` atual de `firestore.rules` e, por restrição explícita de não modificar `firestore.rules`, permanecem persistidos localmente por `patientId`:
-
-- `coins` e `coinLedger` (saldo e extrato de moedas)
-- `ownedShopIds` (itens comprados na Loja)
-- `unlockedAchievements` (conquistas desbloqueadas)
-- `equippedAccessories` e `outfit` (múltiplas camadas do Closet além de `accessory` único)
-- `roomTheme` (tema do cômodo além de `decoration` único)
-- `minigameStats` e `adaptiveDifficulty` (histórico e ajuste adaptativo dos 11 minijogos)
-- `therapistSettings` (preferências de acessibilidade e baixo estímulo)
-- `careCount`, `bathCount`, `feedCount`, `playCount`, `shopPurchases` e `lastInteractionAt`
+> **Nota técnica sobre limites do Firestore Rules:** regras de segurança do Firestore não suportam iteração sobre todos os itens de listas ou todas as chaves dinâmicas de mapas. Por isso, `coinLedger` e `shortHistory` validam tipo + limite de tamanho + schema completo de `[0]`, e `minigameStats` valida tipo + limite de `20` chaves (a sanitização completa de todas as entradas também é garantida no cliente em `extractPetWorldFirestorePayload`).
 
 ---
 
 ## 5. Arquivos Principais do Módulo
 
-- `src/lib/petWorldEngine.ts` — estado central, espécies, catálogo da Loja (27 itens), conquistas (8), níveis/crescimento (`computePetLevel`), dificuldade adaptativa e configurações do responsável/terapeuta.
+- `firestore.rules` e `firebase-blueprint.json` — regras estritas de `pets/{patientId}` (demais coleções inalteradas) e blueprint sincronizado.
+- `src/types/saluve.ts` — interface `SaluvePetWorldPayload` e campos estendidos opcionais em `SaluvePet`.
+- `src/lib/petWorldEngine.ts` — estado central, espécies, catálogo da Loja (27 itens), conquistas (8), níveis/crescimento (`computePetLevel`), sanitização, assinatura de diff, mescla não regressiva e fila offline.
+- `src/lib/firestoreService.ts` — `getPetByPatientId` e `syncPetWorldDoc` silenciosos (sem `console.error` em offline/permissão).
 - `src/lib/foxAudio.ts` — efeitos sonoros e vocalizações suaves respeitando mudo e volume efetivo.
 - `src/components/play/PetArtAssets.tsx` — ilustrações SVG próprias (objetos, brinquedos, comidas e camadas).
 - `src/components/play/PetCommandPanel.tsx` — painel de comandos pt-BR (voz + toque).
 - `src/components/play/FoxMiniGames.tsx` — 3 minijogos originais preservados.
 - `src/components/play/PetMiniGameHub.tsx` — central com os 11 minijogos adaptativos.
 - `src/components/play/PetShopAndProgressPanel.tsx` — Loja (6 categorias), conquistas, extrato de moedas e Painel do Responsável/Terapeuta.
-- `src/components/play/UniversalPetWorld.tsx` — renderização unificada dos 9 cômodos, física, emoções, cuidados e integração.
-- `src/components/SaluvePlayView.tsx` — ponte segura com Firestore (`ownerId`), controle parental e `handleSyncCareStats` / `handleAddFoodToInventory`.
+- `src/components/play/UniversalPetWorld.tsx` — renderização unificada dos 9 cômodos, física, emoções, cuidados, hidratação Firestore-first e indicador de sincronização.
+- `src/components/SaluvePlayView.tsx` — ponte segura com Firestore (`ownerId`), controle parental e callbacks de leitura/escrita do mundo.
 
 ---
 
 ## 6. Pendências Explícitas (**PENDENTE**)
 
-1. **Ampliação autorizada de `firestore.rules` (PENDENTE):** para sincronizar entre dispositivos os campos estendidos hoje salvos apenas em `localStorage` (`coins`, `coinLedger`, `ownedShopIds`, `unlockedAchievements`, `equippedAccessories`, `roomTheme`, `minigameStats`, `adaptiveDifficulty`, `therapistSettings`, `lastInteractionAt`, contadores de cuidado), é necessário aprovar e atualizar `firestore.rules` (e validar limites/tipos/LGPD).
-2. **Deploy remoto de `firestore.rules` (PENDENTE):** confirmar se a instância remota do Firestore (`ai-studio-00310001-4a99-4660-ba34-a302c66dfd24`) já possui as regras publicadas contendo `careStats`. Enquanto não confirmado, o fallback local evita falhas em tela.
-3. **Teste manual em dispositivos físicos Android/iOS (PENDENTE):** validar ergonomia real dos gestos de arremesso de bola, arraste contínuo da esponja/chuveirinho/comida, precisão do microfone/`speechSynthesis` em Safari iOS e Chrome Android, e conforto tátil em telas pequenas.
-4. **Modo social / compartilhamento familiar (PENDENTE / fora de escopo por segurança):** não implementado deliberadamente até definição formal de controles do responsável e política LGPD.
-5. **Publicação e sincronização GitHub (PENDENTE por instrução):** nenhuma publicação no AI Studio nem push/sync para o GitHub foram executados nesta entrega.
+1. **Testes manuais em dispositivos físicos Android/iOS (PENDENTE):** validar ergonomia real dos gestos de arremesso de bola, arraste contínuo da esponja/chuveirinho/comida, precisão do microfone/`speechSynthesis` em Safari iOS e Chrome Android, e conforto tátil em telas pequenas.
+2. **Revisão contínua de segurança de `firestore.rules` (recomendada antes de uso amplo):** as regras ampliadas de `pets/{patientId}` foram validadas por `@firebase/eslint-plugin-security-rules` e publicadas via deploy no ambiente Firebase configurado (`quadratic-infinity-zskhn` / `ai-studio-00310001-4a99-4660-ba34-a302c66dfd24`). Recomenda-se revisar periodicamente limites e permissões antes de abrir o app a mais profissionais.
+3. **Modo social / compartilhamento familiar (PENDENTE / fora de escopo por segurança):** não implementado deliberadamente até definição formal de controles do responsável e política LGPD.
+4. **Publicação e sincronização GitHub (PENDENTE por instrução):** nenhuma publicação no AI Studio nem push/sync para o GitHub foram executados nesta entrega.

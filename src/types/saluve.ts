@@ -165,7 +165,105 @@ export interface AbaSession {
 export type PetSpecies = 'fox' | 'turtle' | 'bird' | 'capybara' | 'hedgehog' | 'rabbit';
 export type FoodKey = 'apple' | 'banana' | 'strawberry' | 'carrot' | 'melon' | 'seed';
 
-export interface SaluvePet {
+export interface SaluvePetWorldPayload {
+  careStats: { feeding: number; hygiene: number; rest: number; fun: number };
+  worldVersion: 2;
+  needs: {
+    hunger: number;
+    hygiene: number;
+    health: number;
+    energy: number;
+    fun: number;
+    wellbeing: number;
+    bladder: number;
+  };
+  mood:
+    | 'happy'
+    | 'curious'
+    | 'affectionate'
+    | 'surprised'
+    | 'calm'
+    | 'sleepy'
+    | 'sad'
+    | 'frustrated'
+    | 'excited'
+    | 'scared'
+    | 'hungry'
+    | 'dirty'
+    | 'sick'
+    | 'playful';
+  currentRoom:
+    | 'living'
+    | 'kitchen'
+    | 'bathroom'
+    | 'bedroom'
+    | 'health'
+    | 'closet'
+    | 'forest'
+    | 'gameroom'
+    | 'shop';
+  coins: number;
+  xpBonus: number;
+  poopPresent: boolean;
+  poopSpot: { x: number; y: number };
+  condition: 'cold' | 'sneeze' | 'tired' | 'tummy' | null;
+  conditionRecovery: number;
+  lightOn: boolean;
+  pillowPlaced: boolean;
+  blanketOn: boolean;
+  isSleeping: boolean;
+  soapCoverage: number;
+  rinseCoverage: number;
+  outfit: {
+    hat: string;
+    glasses: string;
+    neck: string;
+    outfit: string;
+    shoes: string;
+    wallpaper: string;
+    roomDecor: string;
+  };
+  roomTheme: string;
+  discoveredForest: string[];
+  voiceReplyEnabled: boolean;
+  soundVolume: number;
+  soundMuted: boolean;
+  reducedMotion: boolean;
+  ownedShopIds: string[];
+  unlockedAchievements: string[];
+  coinLedger: { id: string; at: number; delta: number; reason: string }[];
+  careCount: number;
+  bathCount: number;
+  feedCount: number;
+  playCount: number;
+  shopPurchases: number;
+  minigameStats: Record<string, { wins: number; attempts: number; accuracyAvg: number }>;
+  adaptiveDifficulty: 'facil' | 'medio' | 'desafiador';
+  therapistSettings: {
+    reduceSounds: boolean;
+    reduceAnimations: boolean;
+    lowStimulus: boolean;
+    shortInstructions: boolean;
+    difficultyMode: 'auto' | 'facil' | 'medio' | 'desafiador';
+    manualDifficulty: 'facil' | 'medio' | 'desafiador';
+  };
+  shortHistory: { id: string; at: number; room: string; text: string }[];
+  minigameProgress: {
+    starsBest: number;
+    starsWins: number;
+    memoryWins: number;
+    languagesWins: number;
+    totalPlayed: number;
+  };
+  lastTickAt: number;
+  lastInteractionAt: number;
+  lastMealAt: number;
+  mealsSinceToilet: number;
+  accessory?: string;
+  decoration?: string;
+}
+
+export interface SaluvePet extends Partial<SaluvePetWorldPayload> {
   patientId: string;
   ownerId: string;
   name: string;

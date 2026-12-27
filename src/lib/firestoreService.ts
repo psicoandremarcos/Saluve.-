@@ -2,6 +2,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   limit,
   query,
@@ -33,6 +34,7 @@ import type {
   PetFeedLog,
   PetSpecies,
   SaluvePet,
+  SaluvePetWorldPayload,
   Screening,
   UserProfile,
 } from '../types/saluve';
@@ -420,6 +422,402 @@ export async function updatePetState(
     await updateDoc(doc(db, 'pets', patientId), { ...sanitized, updatedAt: serverTimestamp() });
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `pets/${patientId}`);
+  }
+}
+
+export const ALLOWED_PET_UPDATE_KEYS = [
+  'name',
+  'species',
+  'accessory',
+  'decoration',
+  'stage',
+  'xp',
+  'feedsCount',
+  'missionsCompleted',
+  'inventory',
+  'careStats',
+  'worldVersion',
+  'needs',
+  'mood',
+  'currentRoom',
+  'coins',
+  'xpBonus',
+  'poopPresent',
+  'poopSpot',
+  'condition',
+  'conditionRecovery',
+  'lightOn',
+  'pillowPlaced',
+  'blanketOn',
+  'isSleeping',
+  'soapCoverage',
+  'rinseCoverage',
+  'outfit',
+  'roomTheme',
+  'discoveredForest',
+  'voiceReplyEnabled',
+  'soundVolume',
+  'soundMuted',
+  'reducedMotion',
+  'ownedShopIds',
+  'unlockedAchievements',
+  'coinLedger',
+  'careCount',
+  'bathCount',
+  'feedCount',
+  'playCount',
+  'shopPurchases',
+  'minigameStats',
+  'adaptiveDifficulty',
+  'therapistSettings',
+  'shortHistory',
+  'minigameProgress',
+  'lastTickAt',
+  'lastInteractionAt',
+  'lastMealAt',
+  'mealsSinceToilet',
+] as const;
+
+const ALLOWED_PET_UPDATE_KEY_SET = new Set<string>(ALLOWED_PET_UPDATE_KEYS);
+const REQUIRED_PET_DOC_KEYS = [
+  'ownerId',
+  'patientId',
+  'name',
+  'species',
+  'accessory',
+  'decoration',
+  'stage',
+  'xp',
+  'feedsCount',
+  'missionsCompleted',
+  'inventory',
+  'createdAt',
+  'updatedAt',
+] as const;
+
+export const FIRESTORE_TARGET_LABEL = `${(db.app.options.projectId || 'unknown').toString()}/${
+  (db as unknown as { _databaseId?: { database?: string } })._databaseId?.database ||
+  'ai-studio-00310001-4a99-4660-ba34-a302c66dfd24'
+}`;
+
+function extractFirebaseErrorCode(err: unknown): string {
+  if (err && typeof err === 'object' && 'code' in err && typeof (err as { code?: unknown }).code === 'string') {
+    return (err as { code: string }).code;
+  }
+  const msg = err instanceof Error ? err.message : String(err);
+  if (/permission-denied|PERMISSION_DENIED|insufficient permissions/i.test(msg)) return 'permission-denied';
+  if (/not-found|NOT_FOUND/i.test(msg)) return 'not-found';
+  if (/invalid-argument|INVALID_ARGUMENT/i.test(msg)) return 'invalid-argument';
+  if (/offline|unavailable|network|failed to fetch|ERR_INTERNET/i.test(msg)) return 'unavailable';
+  return 'unknown';
+}
+
+function sanitizeUpdatePayload(raw: Record<string, unknown>): Record<string, unknown> {
+  const clean: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (v === undefined) continue;
+    if (!ALLOWED_PET_UPDATE_KEY_SET.has(k)) continue;
+    clean[k] = v;
+  }
+  return clean;
+}
+
+export interface PetDocFetchResult {
+  exists: boolean;
+  data: SaluvePet | null;
+  errorCode: string | null;
+  errorMessage: string | null;
+}
+
+export async function getPetDocResult(patientId: string): Promise<PetDocFetchResult> {
+  try {
+    const snap = await getDoc(doc(db, 'pets', patientId));
+    if (!snap.exists()) return { exists: false, data: null, errorCode: null, errorMessage: null };
+    return { exists: true, data: snap.data() as SaluvePet, errorCode: null, errorMessage: null };
+  } catch (err) {
+    const code = extractFirebaseErrorCode(err);
+    const msg = err instanceof Error ? err.message : String(err);
+    return { exists: false, data: null, errorCode: code, errorMessage: msg };
+  }
+}
+
+export async function getPetByPatientId(patientId: string): Promise<SaluvePet | null> {
+  const res = await getPetDocResult(patientId);
+  return res.data;
+}
+
+function sanitizeInventoryMap(raw: unknown): Record<FoodKey, number> {
+  const out: Record<string, number> = {};
+  if (!raw || typeof raw !== 'object') return out as Record<FoodKey, number>;
+  const allowedFood = new Set(['apple', 'banana', 'strawberry', 'carrot', 'melon', 'seed']);
+  const entries = Object.entries(raw as Record<string, unknown>);
+  for (const [k, v] of entries) {
+    const key = k.trim().slice(0, 40);
+    if (!key) continue;
+    if (!allowedFood.has(key) && Object.keys(out).length >= 12) continue;
+    if (Object.keys(out).length >= 12) break;
+    const n = Number(v);
+    out[key] = Number.isFinite(n) ? Math.max(0, Math.min(100000, Math.round(n))) : 0;
+  }
+  return out as Record<FoodKey, number>;
+}
+
+function isFirestoreTimestampLike(v: unknown): boolean {
+  if (!v || typeof v !== 'object') return false;
+  const obj = v as { seconds?: unknown; toMillis?: unknown; toDate?: unknown };
+  return typeof obj.toMillis === 'function' || typeof obj.toDate === 'function' || typeof obj.seconds === 'number';
+}
+
+function hasInvalidNumberDeep(val: unknown): boolean {
+  if (typeof val === 'number') return !Number.isFinite(val);
+  if (!val || typeof val !== 'object') return false;
+  if (Array.isArray(val)) return val.some(hasInvalidNumberDeep);
+  return Object.values(val as Record<string, unknown>).some(hasInvalidNumberDeep);
+}
+
+export interface PetWorldSyncDiagnostic {
+  existingKeysCount: number;
+  missingRequired: string[];
+  extraDisallowed: string[];
+  speciesValue: string | null;
+  nameLen: number;
+  accessoryLen: number;
+  decorationLen: number;
+  stageVal: number | null;
+  xpVal: number | null;
+  feedsVal: number | null;
+  missionsVal: number | null;
+  inventoryKeysCount: number;
+  inventoryAllNums: boolean;
+  createdAtIsTs: boolean;
+  updatedAtIsTs: boolean;
+  existingWorldVersion: unknown;
+  sentMood: string;
+  sentRoom: string;
+  sentCondition: string | null;
+  sentVolume: number;
+  sentLedgerLen: number;
+  sentHistoryLen: number;
+  sentShopLen: number;
+  sentAchLen: number;
+  sentForestLen: number;
+  sentStatsKeys: number;
+  hasInvalidNumber: boolean;
+}
+
+export type PetWorldSyncResult =
+  | { ok: true; op: 'create' | 'update' }
+  | {
+      ok: false;
+      reason: 'permission-denied' | 'offline' | 'error';
+      code: string;
+      op: 'create' | 'update';
+      target: string;
+      sentKeys: string[];
+      diagnostic?: PetWorldSyncDiagnostic;
+      message: string;
+    };
+
+export interface PetCreateBaseData {
+  ownerId: string;
+  patientId: string;
+  name: string;
+  species: PetSpecies;
+  accessory: string;
+  decoration: string;
+  stage: number;
+  xp: number;
+  feedsCount: number;
+  missionsCompleted: number;
+  inventory: Record<FoodKey, number>;
+}
+
+/**
+ * Grava o estado estendido do Mundo dos Mascotes em pets/{patientId} como fonte principal.
+ * - Remove undefined e campos fora de ALLOWED_PET_UPDATE_KEYS.
+ * - Se o documento ainda não existe (createDocBase fornecido), faz create via setDoc.
+ * - Se já existe, faz update via updateDoc sanitizando qualquer campo legado inválido.
+ * - Nunca dispara console.error em falhas offline ou de permissão.
+ */
+export async function syncPetWorldDoc(
+  patientId: string,
+  payload: SaluvePetWorldPayload,
+  opts?: {
+    hasRemoteDoc?: boolean;
+    existingDoc?: SaluvePet | null;
+    createBase?: PetCreateBaseData;
+  }
+): Promise<PetWorldSyncResult> {
+  const shouldCreate = opts?.hasRemoteDoc === false && Boolean(opts?.createBase);
+  const op: 'create' | 'update' = shouldCreate ? 'create' : 'update';
+  const cleanFields = sanitizeUpdatePayload(payload as unknown as Record<string, unknown>);
+
+  // Compatibilidade / autocura de documentos legados em pets/{patientId}
+  const existing = opts?.existingDoc || null;
+  if (existing && !shouldCreate) {
+    const validSpecies = new Set(['fox', 'turtle', 'bird', 'capybara', 'hedgehog', 'rabbit']);
+    const rawSpecies = String(existing.species || '');
+    if (rawSpecies === 'bunny') {
+      cleanFields.species = 'rabbit';
+    } else if (!validSpecies.has(rawSpecies)) {
+      cleanFields.species = 'fox';
+    }
+    if (typeof existing.accessory !== 'string' || existing.accessory.includes('|m:') || existing.accessory.length > 40) {
+      cleanFields.accessory = String(existing.accessory || 'none').split('|m:')[0].trim().slice(0, 40) || 'none';
+    }
+    if (typeof existing.decoration !== 'string' || existing.decoration.length > 40) {
+      cleanFields.decoration = String(existing.decoration || 'meadow').trim().slice(0, 40) || 'meadow';
+    }
+    if (typeof existing.name !== 'string' || existing.name.trim().length < 1 || existing.name.length > 60) {
+      cleanFields.name = String(existing.name || 'Amigo Saluve').trim().slice(0, 60) || 'Amigo Saluve';
+    }
+    if (typeof existing.stage !== 'number' || !Number.isFinite(existing.stage) || existing.stage < 1 || existing.stage > 5) {
+      cleanFields.stage = Math.max(1, Math.min(5, Math.round(Number(existing.stage) || 1)));
+    }
+    if (typeof existing.xp !== 'number' || !Number.isFinite(existing.xp) || existing.xp < 0 || existing.xp > 1000000) {
+      cleanFields.xp = Math.max(0, Math.min(1000000, Math.round(Number(existing.xp) || 0)));
+    }
+    if (typeof existing.feedsCount !== 'number' || !Number.isFinite(existing.feedsCount) || existing.feedsCount < 0 || existing.feedsCount > 100000) {
+      cleanFields.feedsCount = Math.max(0, Math.min(100000, Math.round(Number(existing.feedsCount) || 0)));
+    }
+    if (typeof existing.missionsCompleted !== 'number' || !Number.isFinite(existing.missionsCompleted) || existing.missionsCompleted < 0 || existing.missionsCompleted > 100000) {
+      cleanFields.missionsCompleted = Math.max(0, Math.min(100000, Math.round(Number(existing.missionsCompleted) || 0)));
+    }
+    const invEntries = existing.inventory && typeof existing.inventory === 'object'
+      ? Object.entries(existing.inventory as Record<string, unknown>)
+      : null;
+    if (!invEntries || invEntries.length > 12 || invEntries.some(([, v]) => typeof v !== 'number' || !Number.isFinite(v) || v < 0)) {
+      cleanFields.inventory = sanitizeInventoryMap(existing.inventory);
+    }
+  }
+
+  const sentKeys = Object.keys(cleanFields).sort();
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return {
+      ok: false,
+      reason: 'offline',
+      code: 'offline',
+      op,
+      target: FIRESTORE_TARGET_LABEL,
+      sentKeys,
+      message: 'Sem conexão com a internet.',
+    };
+  }
+
+  try {
+    const ref = doc(db, 'pets', patientId);
+    if (shouldCreate && opts?.createBase) {
+      const b = opts.createBase;
+      const validSpecies = new Set(['fox', 'turtle', 'bird', 'capybara', 'hedgehog', 'rabbit']);
+      const rawSpecies = String(b.species || 'fox');
+      const cleanSpecies = rawSpecies === 'bunny' ? 'rabbit' : validSpecies.has(rawSpecies) ? rawSpecies : 'fox';
+      const cleanAcc = String(b.accessory || 'none').split('|m:')[0].trim().slice(0, 40) || 'none';
+      const cleanDec = String(b.decoration || 'meadow').trim().slice(0, 40) || 'meadow';
+      await setDoc(ref, {
+        ownerId: b.ownerId,
+        patientId,
+        name: String(b.name || 'Amigo Saluve').trim().slice(0, 60) || 'Amigo Saluve',
+        species: cleanSpecies,
+        accessory: cleanAcc,
+        decoration: cleanDec,
+        stage: Math.max(1, Math.min(5, Math.round(Number(b.stage) || 1))),
+        xp: Math.max(0, Math.min(1000000, Math.round(Number(b.xp) || 0))),
+        feedsCount: Math.max(0, Math.min(100000, Math.round(Number(b.feedsCount) || 0))),
+        missionsCompleted: Math.max(0, Math.min(100000, Math.round(Number(b.missionsCompleted) || 0))),
+        inventory: sanitizeInventoryMap(b.inventory),
+        ...cleanFields,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(ref, {
+        ...cleanFields,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return { ok: true, op };
+  } catch (err) {
+    const code = extractFirebaseErrorCode(err);
+    const msg = err instanceof Error ? err.message : String(err);
+    const existingRecord = (existing || {}) as unknown as Record<string, unknown>;
+    const existingKeys = Object.keys(existingRecord);
+    const allAllowed = new Set<string>([...ALLOWED_PET_UPDATE_KEYS, 'ownerId', 'patientId', 'createdAt', 'updatedAt']);
+    const missingRequired = existing
+      ? REQUIRED_PET_DOC_KEYS.filter((k) => !(k in existingRecord) || existingRecord[k] === undefined)
+      : [];
+    const extraDisallowed = existing ? existingKeys.filter((k) => !allAllowed.has(k)) : [];
+    const invEntries = existing?.inventory && typeof existing.inventory === 'object'
+      ? Object.entries(existing.inventory as Record<string, unknown>)
+      : [];
+    const diagnostic: PetWorldSyncDiagnostic | undefined = existing
+      ? {
+          existingKeysCount: existingKeys.length,
+          missingRequired: [...missingRequired],
+          extraDisallowed,
+          speciesValue: typeof existing.species === 'string' ? existing.species : null,
+          nameLen: typeof existing.name === 'string' ? existing.name.length : -1,
+          accessoryLen: typeof existing.accessory === 'string' ? existing.accessory.length : -1,
+          decorationLen: typeof existing.decoration === 'string' ? existing.decoration.length : -1,
+          stageVal: typeof existing.stage === 'number' ? existing.stage : null,
+          xpVal: typeof existing.xp === 'number' ? existing.xp : null,
+          feedsVal: typeof existing.feedsCount === 'number' ? existing.feedsCount : null,
+          missionsVal: typeof existing.missionsCompleted === 'number' ? existing.missionsCompleted : null,
+          inventoryKeysCount: invEntries.length,
+          inventoryAllNums: invEntries.every(([, v]) => typeof v === 'number' && Number.isFinite(v) && v >= 0),
+          createdAtIsTs: isFirestoreTimestampLike(existingRecord.createdAt),
+          updatedAtIsTs: isFirestoreTimestampLike(existingRecord.updatedAt),
+          existingWorldVersion: existingRecord.worldVersion ?? null,
+          sentMood: String(cleanFields.mood ?? ''),
+          sentRoom: String(cleanFields.currentRoom ?? ''),
+          sentCondition: cleanFields.condition === null ? null : String(cleanFields.condition ?? ''),
+          sentVolume: typeof cleanFields.soundVolume === 'number' ? cleanFields.soundVolume : -1,
+          sentLedgerLen: Array.isArray(cleanFields.coinLedger) ? cleanFields.coinLedger.length : -1,
+          sentHistoryLen: Array.isArray(cleanFields.shortHistory) ? cleanFields.shortHistory.length : -1,
+          sentShopLen: Array.isArray(cleanFields.ownedShopIds) ? cleanFields.ownedShopIds.length : -1,
+          sentAchLen: Array.isArray(cleanFields.unlockedAchievements) ? cleanFields.unlockedAchievements.length : -1,
+          sentForestLen: Array.isArray(cleanFields.discoveredForest) ? cleanFields.discoveredForest.length : -1,
+          sentStatsKeys:
+            cleanFields.minigameStats && typeof cleanFields.minigameStats === 'object'
+              ? Object.keys(cleanFields.minigameStats).length
+              : -1,
+          hasInvalidNumber: hasInvalidNumberDeep(cleanFields),
+        }
+      : undefined;
+
+    if (code === 'permission-denied') {
+      return {
+        ok: false,
+        reason: 'permission-denied',
+        code,
+        op,
+        target: FIRESTORE_TARGET_LABEL,
+        sentKeys,
+        diagnostic,
+        message: msg,
+      };
+    }
+    if (code === 'unavailable' || code === 'offline') {
+      return {
+        ok: false,
+        reason: 'offline',
+        code,
+        op,
+        target: FIRESTORE_TARGET_LABEL,
+        sentKeys,
+        diagnostic,
+        message: msg,
+      };
+    }
+    return {
+      ok: false,
+      reason: 'error',
+      code,
+      op,
+      target: FIRESTORE_TARGET_LABEL,
+      sentKeys,
+      diagnostic,
+      message: msg,
+    };
   }
 }
 
