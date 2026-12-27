@@ -43,6 +43,7 @@ import { AnamnesisView } from './components/AnamnesisView';
 import { SaluvePlayView } from './components/SaluvePlayView';
 import { ScreeningsView } from './components/ScreeningsView';
 import { AdminPanel } from './components/AdminPanel';
+import { BillingAccessGate, BillingPortal } from './components/BillingPortal';
 import { SettingsView } from './components/SettingsView';
 import { ReportGeneratorView } from './components/ReportGeneratorView';
 import {
@@ -103,6 +104,7 @@ const NAV_ITEMS: NavItemDef[] = [
   { id: 'finance', label: 'Financeiro', icon: Wallet, group: 'ops', accent: '#A8D94D', activeBg: 'bg-[#A8D94D] text-[#123F46]' },
   { id: 'library', label: 'Biblioteca', icon: BookOpen, group: 'ops', accent: '#FFD34E', activeBg: 'bg-[#FFD34E] text-[#123F46]' },
   { id: 'settings', label: 'Configurações', icon: Settings, group: 'admin', accent: '#55C5E8', activeBg: 'bg-[#21B8A8] text-[#0D2E33]' },
+  { id: 'billing', label: 'Meu Plano e Pagamentos', shortLabel: 'Meu Plano', icon: Wallet, group: 'admin', accent: '#21B8A8', activeBg: 'bg-[#21B8A8] text-[#0D2E33]' },
 ];
 
 const ADMIN_ITEM: NavItemDef = {
@@ -1051,6 +1053,7 @@ function SaluveWorkspace() {
                     onExportBackup={handleExportFullBackup}
                   />
                 )}
+                {activeModule === 'billing' && <BillingPortal />}
                 {activeModule === 'admin' && (
                   <AdminPanel
                     globalPatients={patients}
@@ -1215,7 +1218,9 @@ export default function App() {
     <ErrorBoundary>
       <AuthProvider>
         <AuthGate>
-          <SaluveWorkspace />
+          <BillingAccessGate>
+            <SaluveWorkspace />
+          </BillingAccessGate>
         </AuthGate>
       </AuthProvider>
     </ErrorBoundary>

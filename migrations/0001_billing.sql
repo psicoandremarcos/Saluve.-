@@ -23,6 +23,43 @@ CREATE TABLE IF NOT EXISTS plan_prices (
   PRIMARY KEY (plan_id, duration_months)
 );
 
+CREATE TABLE IF NOT EXISTS billing_registrations (
+  user_id TEXT PRIMARY KEY,
+  email TEXT NOT NULL,
+  display_name TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  tax_id TEXT,
+  contract_type TEXT NOT NULL CHECK (contract_type IN ('individual', 'organization', 'municipal')),
+  organization TEXT NOT NULL DEFAULT '',
+  plan_id TEXT NOT NULL REFERENCES plans(code),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected', 'suspended')),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS municipal_proposal_requests (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  organization_name TEXT NOT NULL,
+  requested_terms_json TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'reviewed', 'offered', 'closed')),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS municipal_proposal_requests_status
+  ON municipal_proposal_requests(status, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS billing_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at INTEGER NOT NULL,
+  updated_by TEXT
+);
+
+INSERT OR IGNORE INTO billing_settings (key, value, updated_at)
+VALUES ('grace_period_days', '0', unixepoch() * 1000);
+
 CREATE TABLE IF NOT EXISTS subscriptions (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL,
@@ -54,6 +91,20 @@ CREATE INDEX IF NOT EXISTS subscriptions_status_ends
 CREATE UNIQUE INDEX IF NOT EXISTS subscriptions_one_open_per_user
   ON subscriptions(user_id)
   WHERE status IN ('pending', 'payment_pending', 'active', 'overdue');
+
+CREATE TABLE IF NOT EXISTS subscription_changes (
+  id TEXT PRIMARY KEY,
+  subscription_id TEXT NOT NULL REFERENCES subscriptions(id),
+  user_id TEXT NOT NULL,
+  plan_id TEXT NOT NULL REFERENCES plans(code),
+  amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+  duration_months INTEGER NOT NULL CHECK (duration_months IN (3, 6)),
+  consented_at INTEGER NOT NULL,
+  consent_text TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('pending', 'accepted', 'rejected')),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
 
 CREATE TABLE IF NOT EXISTS payments (
   id TEXT PRIMARY KEY,

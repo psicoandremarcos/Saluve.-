@@ -1,19 +1,14 @@
 
 import type {
-  D1Database,
   Fetcher,
   Request as CfRequest,
   Response as CfResponse,
 } from '@cloudflare/workers-types';
-import { handleBillingRequest } from './billing';
+import { handleBillingApi, type BillingApiEnv } from './billing-api';
 
-export interface Env {
+export interface Env extends BillingApiEnv {
   ASSETS: Fetcher;
-  DB: D1Database;
-  MERCADOPAGO_ACCESS_TOKEN?: string;
-  MERCADOPAGO_WEBHOOK_SECRET?: string;
-  MERCADOPAGO_MODE?: string;
-  BILLING_ENABLED?: string;
+  MERCADOPAGO_MODE?: 'sandbox' | 'production';
   FIREBASE_API_KEY?: string;
   GEMINI_API_KEY?: string;
 }
@@ -29,7 +24,7 @@ export default {
         ? {}
         : { body: await request.arrayBuffer() }),
     });
-    const billingResponse = await handleBillingRequest(billingRequest, env);
+    const billingResponse = await handleBillingApi(billingRequest, env);
     if (billingResponse) return billingResponse;
 
     // Keep Firebase's OAuth helper endpoints on the Saluve origin.

@@ -136,7 +136,12 @@ async function verifyFirebaseToken(token: string): Promise<FirebaseIdentity | nu
   const valid = await crypto.subtle.verify(
     'RSASSA-PKCS1-v1_5',
     key,
-    decodeBase64Url(parts[2]),
+    (() => {
+      const signature = decodeBase64Url(parts[2]);
+      const buffer = new ArrayBuffer(signature.byteLength);
+      new Uint8Array(buffer).set(signature);
+      return buffer;
+    })(),
     new TextEncoder().encode(`${parts[0]}.${parts[1]}`)
   );
   return valid

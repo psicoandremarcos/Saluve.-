@@ -157,13 +157,41 @@ async function requireAdmin(identity: Identity): Promise<boolean> {
 async function parseBody(request: Request): Promise<Record<string, unknown> | null> {
   if (Number(request.headers.get('Content-Length') || 0) > 8_000) return null;
   try {
-    const value = await request.json();
+    const text = await request.text();
+    if (new TextEncoder().encode(text).byteLength > 8_000) return null;
+    const value: unknown = JSON.parse(text);
     return value && typeof value === 'object' && !Array.isArray(value)
       ? value as Record<string, unknown>
       : null;
   } catch {
     return null;
   }
+}
+
+export function isValidBrazilianTaxId(value: string): boolean {
+  const digits = value.replace(/\D/g, '');
+  if (!/^\d{11}$|^\d{14}$/.test(digits) || /^(\d)\1+$/.test(digits)) return false;
+  if (digits.length === 11) {
+    const calculate = (length: number) => {
+      const sum = digits.slice(0, length).split('').reduce(
+        (total, digit, index) => total + Number(digit) * (length + 1 - index),
+        0
+      );
+      const rest = (sum * 10) % 11;
+      return rest === 10 ? 0 : rest;
+    };
+    return calculate(9) === Number(digits[9]) && calculate(10) === Number(digits[10]);
+  }
+  const calculate = (length: number, weights: number[]) => {
+    const sum = digits.slice(0, length).split('').reduce(
+      (total, digit, index) => total + Number(digit) * weights[index % weights.length],
+      0
+    );
+    const remainder = sum % 11;
+    return remainder < 2 ? 0 : 11 - remainder;
+  };
+  return calculate(12, [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]) === Number(digits[12]) &&
+    calculate(13, [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]) === Number(digits[13]);
 }
 
 function billingEnabled(env: BillingApiEnv): boolean {
@@ -186,7 +214,7 @@ async function rateLimit(db: D1Database, uid: string, action: string): Promise<b
   return (row?.n || 0) <= 10;
 }
 
-async function recordAdminAudit(
+async function recordBillingAudit(
   db: D1Database,
   actor: Identity,
   action: string,
@@ -199,6 +227,7 @@ async function recordAdminAudit(
 }
 
 async function getAccess(db: D1Database, uid: string, enforcement: boolean): Promise<Record<string, unknown>> {
+  if (!enforcement) return { allowed: true, kind: 'legacy_approved' };
   const trial = await db.prepare(
     'SELECT id, plan_id AS planId, starts_at AS startsAt, ends_at AS endsAt, status FROM trial_enrollments WHERE user_id = ? ORDER BY created_at DESC LIMIT 1'
   ).bind(uid).first() as { id: string; planId: string; startsAt: number; endsAt: number; status: string } | null;
@@ -206,21 +235,49 @@ async function getAccess(db: D1Database, uid: string, enforcement: boolean): Pro
     'SELECT id, plan_id AS planId, status, ends_at AS endsAt FROM subscriptions WHERE user_id = ? ORDER BY created_at DESC LIMIT 1'
   ).bind(uid).first() as { id: string; planId: string; status: string; endsAt: number | null } | null;
   const now = Date.now();
+  if (subscription?.status === 'active' && subscription.endsAt && subscription.endsAt <= now) {
+    await db.prepare(
+      `UPDATE subscriptions SET status = 'overdue', updated_at = ? WHERE id = ? AND status = 'active'`
+    ).bind(now, subscription.id).run();
+    subscription.status = 'overdue';
+  }
+  const graceRow = await db.prepare(
+    "SELECT value FROM billing_settings WHERE key = 'grace_period_days'"
+  ).first() as { value?: string } | null;
+  const gracePeriodDays = Math.min(30, Math.max(0, Number(graceRow?.value) || 0));
+  const plan = subscription ? await db.prepare(
+    `SELECT max_professionals AS professionals, max_users AS users, max_patients AS patients
+     FROM plans WHERE code = ? AND active = 1`
+  ).bind(subscription.planId).first() : null;
   if (subscription?.status === 'active' && subscription.endsAt && subscription.endsAt > now) {
-    return { allowed: true, kind: 'subscription', subscription };
+    return { allowed: true, kind: 'subscription', subscription, limits: plan };
   }
   if (subscription?.status === 'cancelled' && subscription.endsAt && subscription.endsAt > now) {
-    return { allowed: true, kind: 'subscription', subscription };
+    return { allowed: true, kind: 'subscription', subscription, limits: plan };
+  }
+  if (subscription?.status === 'overdue' && subscription.endsAt &&
+      subscription.endsAt + gracePeriodDays * DAY_MS > now) {
+    return {
+      allowed: true,
+      kind: 'grace_period',
+      subscription,
+      gracePeriodDays,
+      limits: plan,
+    };
   }
   if (trial?.status === 'trial' && trial.endsAt > now) {
-    return { allowed: true, kind: 'trial', trial, daysRemaining: Math.ceil((trial.endsAt - now) / DAY_MS) };
+    const trialPlan = await db.prepare(
+      `SELECT max_professionals AS professionals, max_users AS users, max_patients AS patients
+       FROM plans WHERE code = ? AND active = 1`
+    ).bind(trial.planId).first();
+    return { allowed: true, kind: 'trial', trial, limits: trialPlan, daysRemaining: Math.ceil((trial.endsAt - now) / DAY_MS) };
   }
   if (trial?.status === 'trial' && trial.endsAt <= now) {
     await db.prepare(
       `UPDATE trial_enrollments SET status = 'expired' WHERE id = ? AND status = 'trial'`
     ).bind(trial.id).run();
   }
-  return { allowed: !enforcement, kind: enforcement ? 'billing_required' : 'legacy_approved', trial, subscription };
+  return { allowed: false, kind: 'billing_required', trial, subscription };
 }
 
 async function catalog(db: D1Database): Promise<Response> {
@@ -237,7 +294,7 @@ async function catalog(db: D1Database): Promise<Response> {
 }
 
 async function readOwnSubscription(db: D1Database, identity: Identity): Promise<Response> {
-  const [subscription, payments, trial, access] = await Promise.all([
+  const [subscription, payments, trial, access, registration] = await Promise.all([
     db.prepare(
       `SELECT id, plan_id AS planId, status, amount_cents AS amountCents, currency,
         duration_months AS durationMonths, starts_at AS startsAt, ends_at AS endsAt,
@@ -253,7 +310,12 @@ async function readOwnSubscription(db: D1Database, identity: Identity): Promise<
       `SELECT id, plan_id AS planId, starts_at AS startsAt, ends_at AS endsAt, status
        FROM trial_enrollments WHERE user_id = ? ORDER BY created_at DESC LIMIT 1`
     ).bind(identity.uid).first(),
-    getAccess(identityIdentityDb(db), identity.uid, false),
+    getAccess(db, identity.uid, false),
+    db.prepare(
+      `SELECT display_name AS displayName, email, phone, tax_id AS document,
+        contract_type AS contractType, organization, plan_id AS planId, created_at AS createdAt
+       FROM billing_registrations WHERE user_id = ?`
+    ).bind(identity.uid).first(),
   ]);
   return reply({
     success: true,
@@ -261,11 +323,8 @@ async function readOwnSubscription(db: D1Database, identity: Identity): Promise<
     trial: trial || null,
     payments: payments.results || [],
     access,
+    registration: registration || null,
   });
-}
-
-function identityIdentityDb(db: D1Database): D1Database {
-  return db;
 }
 
 async function registerAccount(
@@ -277,16 +336,17 @@ async function registerAccount(
   const displayName = typeof body?.displayName === 'string' ? body.displayName.trim() : '';
   const phone = typeof body?.phone === 'string' ? body.phone.trim() : '';
   const document = typeof body?.document === 'string' ? body.document.replace(/\D/g, '') : '';
+  const normalizedPhone = phone.replace(/\D/g, '');
   const contractType = typeof body?.contractType === 'string' ? body.contractType : '';
   const organization = typeof body?.organization === 'string' ? body.organization.trim() : '';
   const planId = typeof body?.planId === 'string' ? body.planId : '';
   if (
     displayName.length < 2 || displayName.length > 120 ||
-    phone.length < 8 || phone.length > 24 ||
+    phone.length < 8 || phone.length > 24 || normalizedPhone.length < 10 || normalizedPhone.length > 13 ||
     !['individual', 'organization', 'municipal'].includes(contractType) ||
     !OFFICIAL_PLANS.some((plan) => plan.id === planId) ||
     organization.length > 160 ||
-    (document && ![11, 14].includes(document.length))
+    (document && !isValidBrazilianTaxId(document))
   ) return fail(400, 'Confira nome, telefone, tipo de contratação, documento e plano.');
   if (contractType !== 'individual' && !document) return fail(400, 'CPF/CNPJ é necessário para esta contratação.');
   if (!(await rateLimit(env.DB, identity.uid, 'registration'))) return fail(429, 'Muitas solicitações.');
@@ -301,6 +361,7 @@ async function registerAccount(
     identity.uid, identity.email, displayName, phone, document || null,
     contractType, organization, planId, Date.now(), Date.now()
   ).run();
+  await recordBillingAudit(env.DB, identity, 'BILLING_REGISTRATION_UPDATED', 'registration', identity.uid);
   return reply({ success: true });
 }
 
@@ -312,6 +373,10 @@ async function startTrial(
   if (!billingEnabled(env)) return fail(503, 'A contratação está temporariamente indisponível.');
   const denied = await requireApproved(identity);
   if (denied) return denied;
+  const registration = await env.DB.prepare(
+    'SELECT user_id FROM billing_registrations WHERE user_id = ?'
+  ).bind(identity.uid).first();
+  if (!registration) return fail(409, 'Complete seu cadastro de contratação antes de iniciar o período gratuito.');
   const body = await parseBody(request);
   const planId = typeof body?.planId === 'string' ? body.planId : '';
   if (!OFFICIAL_PLANS.some((plan) => plan.id === planId)) return fail(400, 'Selecione um plano válido.');
@@ -334,7 +399,7 @@ async function startTrial(
   }, 201);
 }
 
-function planAllowed(planId: string, months: number): boolean {
+export function isAllowedPlanCycle(planId: string, months: number): boolean {
   const plan = OFFICIAL_PLANS.find((item) => item.id === planId);
   return Boolean(plan?.cycles.includes(months as never));
 }
@@ -352,11 +417,15 @@ async function createCheckout(
   if (!env.MERCADOPAGO_ACCESS_TOKEN) return fail(503, 'A integração de pagamentos não está configurada.');
   const denied = await requireApproved(identity);
   if (denied) return denied;
+  const registration = await env.DB.prepare(
+    'SELECT user_id FROM billing_registrations WHERE user_id = ?'
+  ).bind(identity.uid).first();
+  if (!registration) return fail(409, 'Complete seu cadastro antes de contratar um plano.');
   const body = await parseBody(request);
   const planId = typeof body?.planId === 'string' ? body.planId : '';
   const months = Number(body?.durationMonths);
   if (body?.consent !== true) return fail(400, 'É necessário autorizar expressamente a cobrança recorrente.');
-  if (!planAllowed(planId, months)) return fail(400, 'Plano ou ciclo inválido.');
+  if (!isAllowedPlanCycle(planId, months)) return fail(400, 'Plano ou ciclo inválido.');
   if (!(await rateLimit(env.DB, identity.uid, renewal ? 'renewal' : 'checkout'))) return fail(429, 'Muitas solicitações.');
   const price = await env.DB.prepare(
     `SELECT pp.price_cents, pp.currency, pp.duration_months FROM plan_prices pp
@@ -406,7 +475,7 @@ async function createCheckout(
   });
   if (!response.ok) {
     await env.DB.prepare(
-      `UPDATE subscriptions SET status = 'payment_pending', updated_at = ? WHERE id = ?`
+      `UPDATE subscriptions SET status = 'expired', updated_at = ? WHERE id = ?`
     ).bind(Date.now(), id).run();
     return fail(502, 'O Mercado Pago não iniciou a autorização. Nenhum acesso foi liberado.');
   }
@@ -418,10 +487,16 @@ async function createCheckout(
   const url = env.MERCADOPAGO_MODE === 'sandbox'
     ? preapproval.sandbox_init_point || preapproval.init_point
     : preapproval.init_point;
-  if (!preapproval.id || !url) return fail(502, 'O Mercado Pago não retornou o checkout esperado.');
+  if (!preapproval.id || !url) {
+    await env.DB.prepare(
+      `UPDATE subscriptions SET status = 'expired', updated_at = ? WHERE id = ?`
+    ).bind(Date.now(), id).run();
+    return fail(502, 'O Mercado Pago não retornou o checkout esperado.');
+  }
   await env.DB.prepare(
     'UPDATE subscriptions SET mp_preapproval_id = ?, checkout_url = ?, updated_at = ? WHERE id = ?'
   ).bind(preapproval.id, url, Date.now(), id).run();
+  await recordBillingAudit(env.DB, identity, renewal ? 'SUBSCRIPTION_RENEWAL_REQUESTED' : 'SUBSCRIPTION_CHECKOUT_CREATED', 'subscription', id);
   return reply({ success: true, subscriptionId: id, checkoutUrl: url }, 201);
 }
 
@@ -447,7 +522,202 @@ async function cancelSubscription(
   await env.DB.prepare(
     `UPDATE subscriptions SET status = 'cancelled', cancelled_at = ?, updated_at = ? WHERE id = ? AND user_id = ?`
   ).bind(now, now, row.id, identity.uid).run();
+  await recordBillingAudit(env.DB, identity, 'SUBSCRIPTION_CANCELLED', 'subscription', row.id);
   return reply({ success: true, status: 'cancelled', effectiveAt: now });
+}
+
+async function changePlan(
+  request: Request,
+  env: BillingApiEnv,
+  identity: Identity
+): Promise<Response> {
+  if (!billingEnabled(env) || !env.MERCADOPAGO_ACCESS_TOKEN) return fail(503, 'A mudança de plano está temporariamente indisponível.');
+  const denied = await requireApproved(identity);
+  if (denied) return denied;
+  const body = await parseBody(request);
+  const planId = typeof body?.planId === 'string' ? body.planId : '';
+  const durationMonths = Number(body?.durationMonths);
+  if (body?.consent !== true || !isAllowedPlanCycle(planId, durationMonths) || planId === 'municipal') {
+    return fail(400, 'Plano, ciclo ou consentimento inválido.');
+  }
+  if (!(await rateLimit(env.DB, identity.uid, 'change_plan'))) return fail(429, 'Muitas solicitações.');
+  const price = await env.DB.prepare(
+    `SELECT pp.price_cents, pp.currency FROM plan_prices pp
+     JOIN plans p ON p.code = pp.plan_id
+     WHERE pp.plan_id = ? AND pp.duration_months = ? AND pp.active = 1 AND p.active = 1`
+  ).bind(planId, durationMonths).first() as { price_cents: number; currency: string } | null;
+  if (!price) return fail(400, 'O preço desse plano/ciclo não está disponível.');
+  const subscription = await env.DB.prepare(
+    `SELECT id, mp_preapproval_id FROM subscriptions
+     WHERE user_id = ? AND status = 'active' AND ends_at > ? ORDER BY created_at DESC LIMIT 1`
+  ).bind(identity.uid, Date.now()).first() as { id: string; mp_preapproval_id?: string } | null;
+  if (!subscription?.mp_preapproval_id) return fail(409, 'Não há assinatura ativa para mudar de plano.');
+
+  const now = Date.now();
+  const changeId = crypto.randomUUID();
+  const consentText = `Autorizo a mudança para o plano ${planId}, por R$ ${(price.price_cents / 100).toFixed(2)} a cada ${durationMonths} meses.`;
+  await env.DB.prepare(
+    `INSERT INTO subscription_changes
+      (id, subscription_id, user_id, plan_id, amount_cents, duration_months,
+       consented_at, consent_text, status, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`
+  ).bind(changeId, subscription.id, identity.uid, planId, price.price_cents, durationMonths,
+    now, consentText, now, now).run();
+
+  const provider = await fetch(`${MP_API}/preapproval/${encodeURIComponent(subscription.mp_preapproval_id)}`, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${env.MERCADOPAGO_ACCESS_TOKEN}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      auto_recurring: {
+        frequency: durationMonths,
+        frequency_type: 'months',
+        transaction_amount: price.price_cents / 100,
+        currency_id: price.currency,
+      },
+    }),
+  });
+  if (!provider.ok) {
+    await env.DB.prepare(
+      `UPDATE subscription_changes SET status = 'rejected', updated_at = ? WHERE id = ?`
+    ).bind(Date.now(), changeId).run();
+    await recordBillingAudit(env.DB, identity, 'SUBSCRIPTION_CHANGE_REJECTED', 'subscription', subscription.id);
+    return fail(502, 'O Mercado Pago não confirmou a mudança. O plano atual foi preservado.');
+  }
+  await recordBillingAudit(env.DB, identity, 'SUBSCRIPTION_CHANGE_REQUESTED', 'subscription', subscription.id);
+  return reply({ success: true, status: 'pending_confirmation', message: 'A mudança será efetivada após a confirmação do Mercado Pago.' }, 202);
+}
+
+async function requestMunicipalProposal(
+  request: Request,
+  env: BillingApiEnv,
+  identity: Identity
+): Promise<Response> {
+  if (request.method === 'GET') {
+    const result = await env.DB.prepare(
+      `SELECT id, organization_name AS organizationName, requested_terms_json AS requestedTerms,
+        status, created_at AS createdAt, updated_at AS updatedAt
+       FROM municipal_proposal_requests WHERE user_id = ? ORDER BY created_at DESC LIMIT 20`
+    ).bind(identity.uid).all();
+    const proposals = await env.DB.prepare(
+      `SELECT id, organization_name AS organizationName, terms_json AS terms,
+        amount_cents AS amountCents, currency, duration_months AS durationMonths,
+        status, expires_at AS expiresAt
+       FROM municipal_proposals WHERE user_id = ? ORDER BY created_at DESC LIMIT 20`
+    ).bind(identity.uid).all();
+    return reply({ success: true, requests: result.results || [], proposals: proposals.results || [] });
+  }
+  if (request.method !== 'POST') return fail(405, 'Método não permitido.');
+  const body = await parseBody(request);
+  const organization = typeof body?.organizationName === 'string' ? body.organizationName.trim() : '';
+  const terms = body?.terms && typeof body.terms === 'object' && !Array.isArray(body.terms)
+    ? body.terms as Record<string, unknown>
+    : null;
+  if (organization.length < 2 || organization.length > 160 || !terms) return fail(400, 'Informe o município/instituição e as condições solicitadas.');
+  if (!(await rateLimit(env.DB, identity.uid, 'municipal_proposal'))) return fail(429, 'Muitas solicitações.');
+  const now = Date.now();
+  const id = crypto.randomUUID();
+  await env.DB.prepare(
+    `INSERT INTO municipal_proposal_requests
+      (id, user_id, organization_name, requested_terms_json, status, created_at, updated_at)
+     VALUES (?, ?, ?, ?, 'pending', ?, ?)`
+  ).bind(id, identity.uid, organization, JSON.stringify(terms), now, now).run();
+  await recordBillingAudit(env.DB, identity, 'MUNICIPAL_PROPOSAL_REQUESTED', 'organization', id);
+  return reply({ success: true, id }, 201);
+}
+
+async function acceptMunicipalProposal(
+  request: Request,
+  env: BillingApiEnv,
+  identity: Identity,
+  proposalId: string
+): Promise<Response> {
+  if (!billingEnabled(env) || !env.MERCADOPAGO_ACCESS_TOKEN ||
+      !['sandbox', 'production'].includes(env.MERCADOPAGO_MODE || '')) {
+    return fail(503, 'A contratação da proposta está temporariamente indisponível.');
+  }
+  const denied = await requireApproved(identity);
+  if (denied) return denied;
+  const body = await parseBody(request);
+  if (body?.consent !== true) return fail(400, 'Autorize expressamente o valor e a frequência da proposta.');
+  const proposal = await env.DB.prepare(
+    `SELECT id, organization_name, amount_cents, currency, duration_months, status, expires_at AS expiresAt
+     FROM municipal_proposals WHERE id = ? AND user_id = ?`
+  ).bind(proposalId, identity.uid).first() as {
+    id: string; organization_name: string; amount_cents: number; currency: string;
+    duration_months: number; status: string; expiresAt: number | null;
+  } | null;
+  if (!proposal || proposal.status !== 'offered' ||
+      (proposal.expiresAt !== null && proposal.expiresAt <= Date.now())) {
+    return fail(404, 'A proposta não está disponível para contratação.');
+  }
+  if (![3, 6].includes(proposal.duration_months)) {
+    return fail(409, 'Este ciclo municipal ainda precisa ser habilitado na configuração de cobrança.');
+  }
+  if (!(await rateLimit(env.DB, identity.uid, 'municipal_checkout'))) return fail(429, 'Muitas solicitações.');
+  const existing = await env.DB.prepare(
+    `SELECT id FROM subscriptions WHERE user_id = ?
+     AND status IN ('pending', 'payment_pending', 'active', 'overdue') LIMIT 1`
+  ).bind(identity.uid).first();
+  if (existing) return fail(409, 'Já existe uma contratação em andamento ou ativa.');
+
+  const now = Date.now();
+  const id = crypto.randomUUID();
+  const externalReference = `${identity.uid}.municipal.${proposal.id}.${id}`;
+  const consentText = `Autorizo a proposta Municipal ${proposal.id} para ${proposal.organization_name}, por R$ ${(proposal.amount_cents / 100).toFixed(2)} a cada ${proposal.duration_months} meses.`;
+  await env.DB.prepare(
+    `INSERT INTO subscriptions (id, user_id, plan_id, status, amount_cents, currency,
+      duration_months, external_reference, consented_at, consent_text, created_at, updated_at)
+     VALUES (?, ?, 'municipal', 'pending', ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).bind(id, identity.uid, proposal.amount_cents, proposal.currency, proposal.duration_months,
+    externalReference, now, consentText, now, now).run();
+  const origin = new URL(request.url).origin;
+  const provider = await fetch(`${MP_API}/preapproval`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${env.MERCADOPAGO_ACCESS_TOKEN}`,
+      'Content-Type': 'application/json',
+      'X-Idempotency-Key': id,
+    },
+    body: JSON.stringify({
+      reason: `Saluve - proposta Municipal ${proposal.organization_name}`,
+      external_reference: externalReference,
+      payer_email: identity.email,
+      back_url: `${origin}/?billing=return`,
+      auto_recurring: {
+        frequency: proposal.duration_months,
+        frequency_type: 'months',
+        transaction_amount: proposal.amount_cents / 100,
+        currency_id: proposal.currency,
+      },
+      status: 'pending',
+    }),
+  });
+  if (!provider.ok) {
+    await env.DB.prepare(
+      `UPDATE subscriptions SET status = 'expired', updated_at = ? WHERE id = ?`
+    ).bind(Date.now(), id).run();
+    return fail(502, 'O Mercado Pago não iniciou a autorização; nenhum acesso foi liberado.');
+  }
+  const result = await provider.json() as { id?: string; init_point?: string; sandbox_init_point?: string };
+  const checkoutUrl = env.MERCADOPAGO_MODE === 'sandbox'
+    ? result.sandbox_init_point || result.init_point
+    : result.init_point;
+  if (!result.id || !checkoutUrl) {
+    await env.DB.prepare(
+      `UPDATE subscriptions SET status = 'expired', updated_at = ? WHERE id = ?`
+    ).bind(Date.now(), id).run();
+    return fail(502, 'O checkout da proposta não retornou uma autorização válida.');
+  }
+  await env.DB.batch([
+    env.DB.prepare(
+      'UPDATE subscriptions SET mp_preapproval_id = ?, checkout_url = ?, updated_at = ? WHERE id = ?'
+    ).bind(result.id, checkoutUrl, Date.now(), id),
+    env.DB.prepare(
+      `UPDATE municipal_proposals SET status = 'accepted', updated_at = ? WHERE id = ? AND user_id = ?`
+    ).bind(Date.now(), proposal.id, identity.uid),
+  ]);
+  await recordBillingAudit(env.DB, identity, 'MUNICIPAL_PROPOSAL_ACCEPTED', 'proposal', proposal.id);
+  return reply({ success: true, checkoutUrl }, 201);
 }
 
 async function hmacHex(secret: string, message: string): Promise<string> {
@@ -534,12 +804,38 @@ async function reconcilePreapproval(env: BillingApiEnv, preapprovalId: string): 
     id: string; amount_cents: number; currency: string; duration_months: number;
   } | null;
   if (!sub || remote.id !== preapprovalId) throw new Error('subscription_mismatch');
-  if (
-    Math.round((remote.auto_recurring?.transaction_amount || 0) * 100) !== sub.amount_cents ||
-    remote.auto_recurring?.currency_id !== sub.currency ||
-    remote.auto_recurring?.frequency !== sub.duration_months ||
-    remote.auto_recurring?.frequency_type !== 'months'
-  ) throw new Error('terms_mismatch');
+  const remoteAmount = Math.round((remote.auto_recurring?.transaction_amount || 0) * 100);
+  const pendingChange = await env.DB.prepare(
+    `SELECT id, plan_id, amount_cents, duration_months
+     FROM subscription_changes WHERE subscription_id = ? AND status = 'pending'
+     ORDER BY created_at DESC LIMIT 1`
+  ).bind(sub.id).first() as {
+    id: string; plan_id: string; amount_cents: number; duration_months: number;
+  } | null;
+  const changeConfirmed = Boolean(pendingChange &&
+    remoteAmount === pendingChange.amount_cents &&
+    remote.auto_recurring?.currency_id === sub.currency &&
+    remote.auto_recurring?.frequency === pendingChange.duration_months &&
+    remote.auto_recurring?.frequency_type === 'months');
+  const currentTermsMatch = remoteAmount === sub.amount_cents &&
+    remote.auto_recurring?.currency_id === sub.currency &&
+    remote.auto_recurring?.frequency === sub.duration_months &&
+    remote.auto_recurring?.frequency_type === 'months';
+  if (!currentTermsMatch && !changeConfirmed) throw new Error('terms_mismatch');
+  if (changeConfirmed && pendingChange) {
+    const now = Date.now();
+    await env.DB.batch([
+      env.DB.prepare(
+        `UPDATE subscriptions SET plan_id = ?, amount_cents = ?, duration_months = ?, consented_at = ?,
+          consent_text = (SELECT consent_text FROM subscription_changes WHERE id = ?), updated_at = ?
+         WHERE id = ?`
+      ).bind(pendingChange.plan_id, pendingChange.amount_cents, pendingChange.duration_months, now,
+        pendingChange.id, now, sub.id),
+      env.DB.prepare(
+        `UPDATE subscription_changes SET status = 'accepted', updated_at = ? WHERE id = ?`
+      ).bind(now, pendingChange.id),
+    ]);
+  }
   const status = remote.status === 'cancelled' ? 'cancelled'
     : remote.status === 'paused' ? 'overdue'
       : remote.status === 'authorized' ? 'payment_pending' : 'pending';
@@ -599,14 +895,20 @@ async function reconcilePayment(env: BillingApiEnv, paymentId: string): Promise<
       `UPDATE subscriptions SET status = 'payment_pending', updated_at = ? WHERE id = ? AND status != 'active'`
     ).bind(Date.now(), sub.id).run();
   }
+  await env.DB.prepare(
+    `INSERT INTO billing_audit
+      (id, actor_uid, action, target_type, target_id, details_json, created_at)
+     VALUES (?, 'mercadopago', 'PAYMENT_STATUS_UPDATED', 'payment', ?, ?, ?)`
+  ).bind(crypto.randomUUID(), paymentId, JSON.stringify({ status: state }), Date.now()).run();
 }
 
 async function adminOverview(env: BillingApiEnv): Promise<Response> {
-  const [users, subscriptions, payments, proposals, audit] = await Promise.all([
+  const [users, subscriptions, payments, proposals, requests, audit] = await Promise.all([
     env.DB.prepare('SELECT * FROM billing_registrations ORDER BY created_at DESC LIMIT 500').all(),
     env.DB.prepare('SELECT * FROM subscriptions ORDER BY created_at DESC LIMIT 500').all(),
     env.DB.prepare('SELECT * FROM payments ORDER BY created_at DESC LIMIT 500').all(),
     env.DB.prepare('SELECT * FROM municipal_proposals ORDER BY created_at DESC LIMIT 500').all(),
+    env.DB.prepare('SELECT * FROM municipal_proposal_requests ORDER BY created_at DESC LIMIT 500').all(),
     env.DB.prepare('SELECT * FROM billing_audit ORDER BY created_at DESC LIMIT 500').all(),
   ]);
   return reply({
@@ -615,6 +917,7 @@ async function adminOverview(env: BillingApiEnv): Promise<Response> {
     subscriptions: subscriptions.results || [],
     payments: payments.results || [],
     proposals: proposals.results || [],
+    proposalRequests: requests.results || [],
     audit: audit.results || [],
   });
 }
@@ -632,12 +935,16 @@ async function adminUpdatePlan(
   const professionals = body?.professionals === null ? null : Number(body?.professionals);
   const users = body?.users === null ? null : Number(body?.users);
   const patients = body?.patients === null ? null : Number(body?.patients);
-  if (!OFFICIAL_PLANS.some((plan) => plan.id === planId) ||
+  if (planId === 'municipal' || !OFFICIAL_PLANS.some((plan) => plan.id === planId) ||
       name !== OFFICIAL_PLANS.find((plan) => plan.id === planId)?.name ||
-      !planAllowed(planId, months) || !Number.isInteger(price) || price <= 0 ||
+      !isAllowedPlanCycle(planId, months) || !Number.isInteger(price) || price <= 0 ||
+      price > 100_000_000 ||
       !Number.isInteger(professionals) && professionals !== null ||
       !Number.isInteger(users) && users !== null ||
-      !Number.isInteger(patients) && patients !== null) {
+      !Number.isInteger(patients) && patients !== null ||
+      (professionals !== null && (professionals < 1 || professionals > 1000)) ||
+      (users !== null && (users < 1 || users > 5000)) ||
+      (patients !== null && (patients < 1 || patients > 100_000))) {
     return fail(400, 'Configuração de plano inválida.');
   }
   const time = Date.now();
@@ -667,7 +974,7 @@ async function adminSetApproval(
 ): Promise<Response> {
   const body = await parseBody(request);
   const status = body?.status;
-  if (!['approved', 'rejected', 'suspended'].includes(String(status))) return fail(400, 'Status de aprovação inválido.');
+  if (!['approved', 'rejected', 'suspended', 'pending'].includes(String(status))) return fail(400, 'Status de aprovação inválido.');
   const profileUrl = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/${DATABASE}/documents/users/${encodeURIComponent(uid)}`;
   const timestamp = new Date().toISOString();
   const response = await fetch(`${profileUrl}?updateMask.fieldPaths=status&updateMask.fieldPaths=approvedAt&updateMask.fieldPaths=updatedAt`, {
@@ -682,7 +989,10 @@ async function adminSetApproval(
     }),
   });
   if (!response.ok) return fail(502, 'Não foi possível registrar a aprovação no Firestore.');
-  await recordAdminAudit(env.DB, identity, `USER_${String(status).toUpperCase()}`, 'user', uid);
+  await env.DB.prepare(
+    'UPDATE billing_registrations SET status = ?, updated_at = ? WHERE user_id = ?'
+  ).bind(status, Date.now(), uid).run();
+  await recordBillingAudit(env.DB, identity, `USER_${String(status).toUpperCase()}`, 'user', uid);
   return reply({ success: true });
 }
 
@@ -698,6 +1008,14 @@ async function adminProposal(
     ).all();
     return reply({ success: true, proposals: result.results || [] });
   }
+  if (request.method === 'DELETE' && proposalId) {
+    const now = Date.now();
+    await env.DB.prepare(
+      `UPDATE municipal_proposals SET status = 'cancelled', updated_at = ? WHERE id = ?`
+    ).bind(now, proposalId).run();
+    await recordBillingAudit(env.DB, identity, 'MUNICIPAL_PROPOSAL_DELETE', 'proposal', proposalId);
+    return reply({ success: true });
+  }
   const body = await parseBody(request);
   if (!body) return fail(400, 'Proposta inválida.');
   const uid = typeof body.userId === 'string' ? body.userId : '';
@@ -709,15 +1027,20 @@ async function adminProposal(
       !Number.isSafeInteger(amount) || amount <= 0 || ![3, 6, 12].includes(months)) {
     return fail(400, 'Informe organização, valor, ciclo e usuário válidos.');
   }
+  if (amount > 100_000_000 || !await env.DB.prepare(
+    'SELECT user_id FROM billing_registrations WHERE user_id = ?'
+  ).bind(uid).first()) return fail(400, 'A conta deve estar cadastrada e o valor deve ser válido.');
+  for (const key of ['professionals', 'units', 'users', 'patients']) {
+    const value = (terms as Record<string, unknown>)[key];
+    if (value !== undefined && value !== null &&
+        (!Number.isSafeInteger(value) || Number(value) < 1 || Number(value) > 100_000)) {
+      return fail(400, 'As condições negociadas devem ser limites inteiros positivos.');
+    }
+  }
   const id = proposalId || crypto.randomUUID();
-  const status = body.status === 'offered' || body.status === 'accepted' ? body.status : 'draft';
+  const status = body.status === 'offered' ? 'offered' : 'draft';
   const now = Date.now();
-  if (request.method === 'DELETE' && proposalId) {
-    await env.DB.prepare(
-      `UPDATE municipal_proposals SET status = 'cancelled', updated_at = ? WHERE id = ?`
-    ).bind(now, proposalId).run();
-  } else {
-    await env.DB.prepare(
+  await env.DB.prepare(
       `INSERT INTO municipal_proposals
         (id, user_id, organization_name, terms_json, amount_cents, currency, duration_months,
          status, created_by, created_at, updated_at, expires_at)
@@ -730,9 +1053,89 @@ async function adminProposal(
       id, uid, organization, JSON.stringify(terms), amount, months, status, identity.uid,
       now, now, Number(body.expiresAt) || null
     ).run();
+  if (proposalId) {
+    await env.DB.prepare(
+      `UPDATE municipal_proposal_requests SET status = 'offered', updated_at = ?
+       WHERE user_id = ? AND organization_name = ? AND status = 'pending'`
+    ).bind(now, uid, organization).run();
   }
-  await recordAdminAudit(env.DB, identity, `MUNICIPAL_PROPOSAL_${request.method}`, 'proposal', id);
+  await recordBillingAudit(env.DB, identity, `MUNICIPAL_PROPOSAL_${request.method}`, 'proposal', id);
   return reply({ success: true, id }, request.method === 'POST' && !proposalId ? 201 : 200);
+}
+
+async function adminUpdateSettings(
+  request: Request,
+  env: BillingApiEnv,
+  identity: Identity
+): Promise<Response> {
+  const body = await parseBody(request);
+  const gracePeriodDays = Number(body?.gracePeriodDays);
+  if (!Number.isInteger(gracePeriodDays) || gracePeriodDays < 0 || gracePeriodDays > 30) {
+    return fail(400, 'A tolerância deve ser um número inteiro entre 0 e 30 dias.');
+  }
+  const now = Date.now();
+  await env.DB.prepare(
+    `INSERT INTO billing_settings (key, value, updated_at, updated_by)
+     VALUES ('grace_period_days', ?, ?, ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value,
+       updated_at = excluded.updated_at, updated_by = excluded.updated_by`
+  ).bind(String(gracePeriodDays), now, identity.uid).run();
+  await recordBillingAudit(env.DB, identity, 'BILLING_GRACE_PERIOD_UPDATED', 'setting', 'grace_period_days');
+  return reply({ success: true, gracePeriodDays });
+}
+
+async function adminReadSettings(env: BillingApiEnv): Promise<Response> {
+  const result = await env.DB.prepare(
+    "SELECT value, updated_at AS updatedAt, updated_by AS updatedBy FROM billing_settings WHERE key = 'grace_period_days'"
+  ).first() as { value?: string; updatedAt?: number; updatedBy?: string } | null;
+  return reply({ success: true, gracePeriodDays: Number(result?.value) || 0, updatedAt: result?.updatedAt || null, updatedBy: result?.updatedBy || null });
+}
+
+async function checkPlanLimit(
+  env: BillingApiEnv,
+  identity: Identity,
+  metric: string
+): Promise<Response> {
+  const access = await getAccess(env.DB, identity.uid, env.BILLING_ENFORCEMENT === 'true');
+  if (!access.allowed) return fail(403, 'Uma assinatura ativa ou trial válido é necessário.');
+  if (access.kind === 'legacy_approved') return reply({ success: true, supported: false, allowed: true });
+  if (metric !== 'patients') {
+    return reply({
+      success: true,
+      supported: false,
+      allowed: true,
+      reason: 'Limites de equipe exigem vínculo organizacional explícito.',
+    });
+  }
+  const limits = access.limits as { patients?: number | null } | null;
+  const maximum = Number(limits?.patients);
+  if (!Number.isInteger(maximum) || maximum < 1) return fail(503, 'O limite de pacientes não está configurado.');
+
+  const response = await fetch(
+    `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/${DATABASE}/documents:runQuery`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${identity.token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: 'patients' }],
+          where: {
+            fieldFilter: {
+              field: { fieldPath: 'ownerId' },
+              op: 'EQUAL',
+              value: { stringValue: identity.uid },
+            },
+          },
+          select: { fields: [{ fieldPath: 'ownerId' }] },
+          limit: maximum + 1,
+        },
+      }),
+    }
+  );
+  if (!response.ok) return fail(502, 'Não foi possível verificar o limite de pacientes com segurança.');
+  const rows = await response.json() as { document?: { name?: string } }[];
+  const count = rows.filter((row) => Boolean(row.document?.name)).length;
+  return reply({ success: true, supported: true, metric, count, maximum, allowed: count < maximum });
 }
 
 export async function handleBillingApi(
@@ -755,10 +1158,30 @@ export async function handleBillingApi(
   if (path === '/api/billing/registration' && request.method === 'POST') {
     return registerAccount(request, env, auth);
   }
+  if (path === '/api/billing/registration' && request.method === 'GET') {
+    const result = await env.DB.prepare(
+      `SELECT display_name AS displayName, email, phone, tax_id AS document,
+        contract_type AS contractType, organization, plan_id AS planId, created_at AS createdAt
+       FROM billing_registrations WHERE user_id = ?`
+    ).bind(auth.uid).first();
+    return reply({ success: true, registration: result || null });
+  }
   if (path === '/api/billing/access' && request.method === 'GET') {
     const denied = await requireApproved(auth);
     if (denied) return denied;
     return reply({ success: true, access: await getAccess(env.DB, auth.uid, env.BILLING_ENFORCEMENT === 'true') });
+  }
+  if (path === '/api/billing/limits/check' && request.method === 'GET') {
+    const denied = await requireApproved(auth);
+    if (denied) return denied;
+    return checkPlanLimit(env, auth, url.searchParams.get('metric') || '');
+  }
+  if (path === '/api/billing/proposals' && (request.method === 'GET' || request.method === 'POST')) {
+    return requestMunicipalProposal(request, env, auth);
+  }
+  const proposalAcceptMatch = path.match(/^\/api\/billing\/proposals\/([A-Za-z0-9_-]+)\/accept$/);
+  if (proposalAcceptMatch && request.method === 'POST') {
+    return acceptMunicipalProposal(request, env, auth, proposalAcceptMatch[1]);
   }
   if (path === '/api/billing/trial' && request.method === 'POST') return startTrial(request, env, auth);
   if (path === '/api/billing/trial' && request.method === 'GET') {
@@ -769,6 +1192,7 @@ export async function handleBillingApi(
   }
   if (path === '/api/billing/checkout' && request.method === 'POST') return createCheckout(request, env, auth);
   if (path === '/api/billing/renew' && request.method === 'POST') return createCheckout(request, env, auth, true);
+  if (path === '/api/billing/change-plan' && request.method === 'POST') return changePlan(request, env, auth);
   if (path === '/api/billing/cancel' && request.method === 'POST') return cancelSubscription(env, auth);
   if (path === '/api/billing/subscription' && request.method === 'GET') {
     return readOwnSubscription(env.DB, auth);
@@ -788,6 +1212,14 @@ export async function handleBillingApi(
   if (path === '/api/billing/admin/plans' && request.method === 'PUT') {
     if (!await requireAdmin(auth)) return fail(403, 'Acesso administrativo negado.');
     return adminUpdatePlan(request, env, auth);
+  }
+  if (path === '/api/billing/admin/settings' && request.method === 'PUT') {
+    if (!await requireAdmin(auth)) return fail(403, 'Acesso administrativo negado.');
+    return adminUpdateSettings(request, env, auth);
+  }
+  if (path === '/api/billing/admin/settings' && request.method === 'GET') {
+    if (!await requireAdmin(auth)) return fail(403, 'Acesso administrativo negado.');
+    return adminReadSettings(env);
   }
   const approvalMatch = path.match(/^\/api\/billing\/admin\/users\/([A-Za-z0-9_-]+)\/status$/);
   if (approvalMatch && request.method === 'POST') {

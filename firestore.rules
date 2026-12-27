@@ -441,6 +441,7 @@ service cloud.firestore {
       allow create: if isValidId(userId) && isVerified() &&
         request.auth.uid == userId &&
         isValidUserProfile(incoming()) &&
+        !incoming().keys().hasAny(['planId', 'plan_id', 'priceCents', 'statusBilling', 'subscriptionStatus', 'permissions']) &&
         incoming().uid == request.auth.uid &&
         incoming().requestedAt == request.time &&
         incoming().lastAccessAt == request.time &&
@@ -451,6 +452,7 @@ service cloud.firestore {
         );
 
       allow update: if isValidId(userId) && isValidUserProfile(incoming()) &&
+        !incoming().keys().hasAny(['planId', 'plan_id', 'priceCents', 'statusBilling', 'subscriptionStatus', 'permissions']) &&
         incoming().uid == existing().uid &&
         incoming().email == existing().email &&
         incoming().requestedAt == existing().requestedAt &&
