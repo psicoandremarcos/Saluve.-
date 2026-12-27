@@ -103,7 +103,7 @@ Mantenha o conteúdo apropriado para crianças. Não peça endereço, telefone, 
 Responda de forma breve, em até 4 frases curtas. Não dê conselhos médicos, psicológicos ou de segurança fora do ensino de idiomas.`;
 
 async function handleLanguageChat(request: CfRequest, env: Env): Promise<Response> {
-  const origin = request.headers.get('Origin');   const requestOrigin = new URL(request.url).origin;   if (origin && origin !== requestOrigin && origin !== 'https://saluve.ai.studio') {     return Response.json({ success: false, error: 'Origem não permitida.' }, { status: 403 });   }   if (!env.FIREBASE_API_KEY || !env.GEMINI_API_KEY) {
+  const origin = request.headers.get('Origin');   const requestOrigin = new URL(request.url).origin;   if (origin && origin !== requestOrigin && origin !== 'https://saluve.ai.studio') {     return Response.json({ success: false, error: 'Origem não permitida.' }, { status: 403 });   }   if (!env.GEMINI_API_KEY) {
     return Response.json(
       { success: false, error: "O tutor de idiomas ainda não está configurado no servidor." },
       { status: 503 }
@@ -122,19 +122,7 @@ async function handleLanguageChat(request: CfRequest, env: Env): Promise<Respons
   }
 
   try {
-    const identityResponse = await fetch(
-      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(env.FIREBASE_API_KEY)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idToken }),
-      }
-    );
-    if (!identityResponse.ok) {
-      return Response.json({ success: false, error: "Sessão expirada. Entre novamente no Saluve." }, { status: 401 });
-    }
-    const identity = await identityResponse.json() as { users?: Array<{ localId?: string }> };
-    const uid = identity.users?.[0]?.localId;
+    const uid = await verifyFirebaseIdToken(idToken);
     if (!uid) {
       return Response.json({ success: false, error: "Sessão não autorizada." }, { status: 401 });
     }
@@ -150,6 +138,28 @@ async function handleLanguageChat(request: CfRequest, env: Env): Promise<Respons
     if (profile.fields?.status?.stringValue !== "approved") {
       return Response.json({ success: false, error: "A conta profissional ainda não está autorizada a usar este recurso." }, { status: 403 });
     }
+
+async function verifyFirebaseIdToken(idToken: string): Promise<string | null> {
+  const parts = idToken.split('.');
+  if (parts.length !== 3) return null;
+  const decode = (value: string) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(value.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(value.length / 4) * 4, '=')), (c) => c.charCodeAt(0)))) as Record<string, unknown>;
+  const header = decode(parts[0]);
+  const payload = decode(parts[1]);
+  const now = Math.floor(Date.now() / 1000);
+  if (header.alg !== 'RS256' || typeof header.kid !== 'string') return null;
+  if (payload.aud !== 'quadratic-infinity-zskhn' || payload.iss !== 'https://securetoken.google.com/quadratic-infinity-zskhn') return null;
+  if (typeof payload.exp !== 'number' || payload.exp <= now || typeof payload.iat !== 'number' || payload.iat > now + 300) return null;
+  if (typeof payload.sub !== 'string' || !payload.sub) return null;
+  const jwksResponse = await fetch('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com');
+  if (!jwksResponse.ok) return null;
+  const jwks = await jwksResponse.json() as { keys?: JsonWebKey[] };
+  const jwk = jwks.keys?.find((key) => (key as { kid?: string }).kid === header.kid);
+  if (!jwk) return null;
+  const cryptoKey = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  const signature = Uint8Array.from(atob(parts[2].replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(parts[2].length / 4) * 4, '=')), (c) => c.charCodeAt(0));
+  const valid = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', cryptoKey, signature, new TextEncoder().encode(`${parts[0]}.${parts[1]}`));
+  return valid ? payload.sub : null;
+}
 
     const body = await request.json() as {
       language?: unknown;
