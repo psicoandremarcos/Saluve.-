@@ -79,6 +79,7 @@ import { ArticulatedMascot } from './mascots/ArticulatedMascot';
 import type { ArticulatedAction, FoxHitZone } from './mascots/rigManifests';
 import { FoxCareOverlay, type BathStep } from './play/FoxCareOverlay';
 import { ActivityCatalogPanel } from './play/ActivityCatalogPanel';
+import { LanguagesHub } from './play/LanguagesHub';
 import { UniversalPetWorld } from './play/UniversalPetWorld';
 import type {
   FoodKey,
@@ -243,7 +244,9 @@ export function SaluvePlayView({
   const [tapSpeech, setTapSpeech] = useState<string | null>(null);
   const [tapCounter, setTapCounter] = useState(0);
   const [petMessage, setPetMessage] = useState<string | null>(null);
-  const [subTab, setSubTab] = useState<'island' | 'sanctuary' | 'catalog' | 'history'>('island');
+  const [subTab, setSubTab] = useState<
+    'island' | 'sanctuary' | 'languages' | 'catalog' | 'history'
+  >('island');
   const [careMode, setCareMode] = useState<'none' | 'bath' | 'play'>('none');
   const [bathStep, setBathStep] = useState<BathStep>('wet');
   const [calmMode, setCalmMode] = useState(false);
@@ -1113,6 +1116,7 @@ export function SaluvePlayView({
                   id: 'sanctuary' as const,
                   label: 'Mundo dos mascotes',
                 },
+                { id: 'languages' as const, label: 'Idiomas' },
                 ...(!isChildLocked
                   ? [
                       { id: 'catalog' as const, label: 'Catálogo' },
@@ -1418,6 +1422,21 @@ export function SaluvePlayView({
           onAddFoodToInventory={handleAddFoodToInventory}
           onFetchPetDoc={handleFetchPetDoc}
           onSyncPetWorld={handleSyncPetWorld}
+        />
+      )}
+
+      {/* INTERACTIVE LANGUAGES HUB (EN / ES) */}
+      {subTab === 'languages' && (
+        <LanguagesHub
+          ownerUid={ownerUid}
+          patient={activePatient || null}
+          petName={pet.name}
+          species={petDef.id}
+          mascotImage={petDef.image}
+          onAwardReward={(xpDelta, foodKey) => {
+            void handleAwardXp(xpDelta);
+            void handleAddFoodToInventory(foodKey, 1);
+          }}
         />
       )}
 
