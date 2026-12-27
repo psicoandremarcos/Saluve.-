@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Loader2, Mic, MicOff, Send, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, Keyboard, Loader2, Mic, MicOff, RotateCcw, Send, Square, Volume2, VolumeX } from 'lucide-react';
 import {
   sendLanguageTutorTurn,
   type LanguageTutorMessage,
@@ -40,6 +40,8 @@ export function LanguageConversationTutor({
   const [speaking, setSpeaking] = useState(true);
   const [micConsent, setMicConsent] = useState(false);
   const [listening, setListening] = useState(false);
+  const [inputMode, setInputMode] = useState<'text' | 'voice'>('text');
+  const [voicePlaying, setVoicePlaying] = useState(false);
   const [error, setError] = useState('');
   const listRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
@@ -58,7 +60,10 @@ export function LanguageConversationTutor({
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = locale;
-    utterance.rate = 0.86;
+    utterance.rate = age !== null && age <= 6 ? 0.72 : age !== null && age <= 9 ? 0.8 : 0.9;
+    utterance.onstart = () => setVoicePlaying(true);
+    utterance.onend = () => setVoicePlaying(false);
+    utterance.onerror = () => setVoicePlaying(false);
     window.speechSynthesis.speak(utterance);
   };
 
@@ -80,6 +85,9 @@ export function LanguageConversationTutor({
       setBusy(false);
     }
   };
+
+  const stopSpeaking = () => { window.speechSynthesis?.cancel(); setVoicePlaying(false); };
+  const lastAssistantMessage = [...messages].reverse().find((m) => m.role === 'assistant')?.content;
 
   const startListening = () => {
     const Recognition = getRecognitionConstructor();
@@ -138,13 +146,15 @@ export function LanguageConversationTutor({
           type="button"
           onClick={() => {
             setSpeaking((v) => !v);
-            if (speaking) window.speechSynthesis?.cancel();
+            if (speaking) stopSpeaking();
           }}
           aria-label={speaking ? 'Desativar voz' : 'Ativar voz'}
           className="rounded-xl bg-white/10 p-2"
         >
           {speaking ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
         </button>
+        <button type="button" disabled={!lastAssistantMessage} onClick={() => lastAssistantMessage && speak(lastAssistantMessage)} aria-label="Ouvir a última resposta de novo" title="Ouvir de novo" className="rounded-xl bg-white/10 p-2 disabled:opacity-40"><RotateCcw className="h-5 w-5" /></button>
+        {voicePlaying && (<button type="button" onClick={stopSpeaking} aria-label="Interromper a voz" title="Interromper a voz" className="rounded-xl bg-white/20 p-2"><Square className="h-5 w-5" /></button>)}
       </header>
 
       <div ref={listRef} className="h-[min(52vh,460px)] space-y-3 overflow-y-auto bg-[#F7FBFA] p-4">
@@ -187,13 +197,18 @@ export function LanguageConversationTutor({
           <span>Sou responsável e autorizo o uso do microfone nesta sessão. O reconhecimento de fala é fornecido pelo navegador e pode processar o áudio fora do Saluve; o Saluve envia ao tutor somente o texto reconhecido e não salva gravações.</span>
         </label>
 
+        <div className="mb-2 flex gap-2" role="group" aria-label="Modo de resposta">
+          <button type="button" aria-pressed={inputMode === 'text'} onClick={() => setInputMode('text')} className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold ${inputMode === 'text' ? 'bg-[#3978F6] text-white' : 'bg-white text-[#3978F6] border border-[#B9D2F7]'}`}><Keyboard className="h-4 w-4" /> Digitar</button>
+          <button type="button" aria-pressed={inputMode === 'voice'} onClick={() => setInputMode('voice')} className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold ${inputMode === 'voice' ? 'bg-[#3978F6] text-white' : 'bg-white text-[#3978F6] border border-[#B9D2F7]'}`}><Mic className="h-4 w-4" /> Falar</button>
+          {voicePlaying && <span className="self-center text-xs font-bold text-[#3978F6]">Ouvindo o tutor…</span>}
+        </div>
         <div className="flex items-end gap-2">
           <button
             type="button"
             onClick={startListening}
             disabled={listening || busy || !micConsent}
             aria-label={listening ? 'Ouvindo' : 'Falar'}
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white disabled:opacity-40 ${listening ? 'bg-[#D97706]' : 'bg-[#3978F6]'}`}
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white disabled:opacity-40 ${listening ? 'bg-[#D97706] animate-pulse' : 'bg-[#3978F6]'} ${inputMode === 'voice' ? 'ring-4 ring-[#B9D2F7]' : ''}`}
           >
             {listening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
           </button>
