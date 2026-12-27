@@ -35,7 +35,7 @@ export function PetCommandPanel({ species, onCommand }: { species: PetSpecies; o
     else if (/(vem|venha|aqui|chegue perto)/.test(text)) command = 'come-here';
     if (!command) { setMessage('Não entendi. Tente “pegue a bola” ou “pule no lago”.'); return; }
 
-    foxAudio.setSpecies(species === 'rabbit' ? 'rabbit' : 'fox');
+    foxAudio.setSpecies(species);
     const sounds: Record<PetCommand, 'run' | 'jump' | 'play' | 'sleep' | 'chirp'> = {
       'fetch-ball': 'run', 'jump-water': 'jump', jump: 'jump', dance: 'play', rest: 'sleep', 'come-here': 'chirp'
     };
