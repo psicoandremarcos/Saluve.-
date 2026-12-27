@@ -1,3 +1,4 @@
+
 import type {
   D1Database,
   Fetcher,
@@ -9,6 +10,8 @@ export interface Env {
   ASSETS: Fetcher;
   DB: D1Database;
   MERCADOPAGO_ACCESS_TOKEN: string;
+  FIREBASE_API_KEY?: string;
+  GEMINI_API_KEY?: string;
 }
 
 export default {
@@ -35,6 +38,10 @@ export default {
       return fetch(firebaseUrl.toString(), proxyInit);
     }
 
+
+    if (url.pathname === "/api/language/chat" && request.method === "POST") {
+      return handleLanguageChat(request, env);
+    }
 
     if (url.pathname === "/api/status") {
       return Response.json({
@@ -84,3 +91,129 @@ export default {
     return assetResponse;
   },
 };
+
+const LANGUAGE_SYSTEM_PROMPT = `Você é o tutor de idiomas do Saluve Play, uma experiência educativa infantil.
+Ensine somente o idioma solicitado (inglês ou espanhol), com apoio em português quando a criança precisar.
+Adapte vocabulário, extensão das frases, ritmo e dificuldade à idade informada. Se a idade não estiver disponível, use linguagem simples e acolhedora.
+Converse de verdade: responda ao que a criança disse, faça uma pergunta curta para manter a conversa e varie os assuntos cotidianos.
+Quando houver erro, corrija apenas UM ponto por vez, sem constranger. Mostre a forma correta, explique brevemente em português e convide a criança a repetir.
+Não invente que ouviu pronúncia: você recebe texto transcrito, não áudio. Não avalie sotaque nem pronúncia com base em texto.
+Se a criança travar, ofereça duas opções simples ou uma pista em português. Elogie esforço de forma natural, sem exagero.
+Mantenha o conteúdo apropriado para crianças. Não peça endereço, telefone, escola, sobrenome, fotos, senhas ou outros dados pessoais. Não incentive segredo dos responsáveis.
+Responda de forma breve, em até 4 frases curtas. Não dê conselhos médicos, psicológicos ou de segurança fora do ensino de idiomas.`;
+
+async function handleLanguageChat(request: CfRequest, env: Env): Promise<Response> {
+  const origin = request.headers.get('Origin');   const requestOrigin = new URL(request.url).origin;   if (origin && origin !== requestOrigin && origin !== 'https://saluve.ai.studio') {     return Response.json({ success: false, error: 'Origem não permitida.' }, { status: 403 });   }   if (!env.GEMINI_API_KEY) {
+    return Response.json(
+      { success: false, error: "O tutor de idiomas ainda não está configurado no servidor." },
+      { status: 503 }
+    );
+  }
+
+  const authorization = request.headers.get("Authorization") || "";
+  const idToken = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+  if (!idToken || idToken.length > 5000) {
+    return Response.json({ success: false, error: "Sessão não autorizada." }, { status: 401 });
+  }
+
+  const contentLength = Number(request.headers.get("Content-Length") || 0);
+  if (contentLength > 16000) {
+    return Response.json({ success: false, error: "A conversa ficou muito longa. Envie uma mensagem menor." }, { status: 413 });
+  }
+
+  try {
+    const uid = await verifyFirebaseIdToken(idToken);
+    if (!uid) {
+      return Response.json({ success: false, error: "Sessão não autorizada." }, { status: 401 });
+    }
+
+    const profileUrl = `https://firestore.googleapis.com/v1/projects/quadratic-infinity-zskhn/databases/ai-studio-00310001-4a99-4660-ba34-a302c66dfd24/documents/users/${encodeURIComponent(uid)}`;
+    const profileResponse = await fetch(profileUrl, {
+      headers: { Authorization: `Bearer ${idToken}` },
+    });
+    if (!profileResponse.ok) {
+      return Response.json({ success: false, error: "Não foi possível confirmar a autorização da conta." }, { status: 403 });
+    }
+    const profile = await profileResponse.json() as { fields?: { status?: { stringValue?: string } } };
+    if (profile.fields?.status?.stringValue !== "approved") {
+      return Response.json({ success: false, error: "A conta profissional ainda não está autorizada a usar este recurso." }, { status: 403 });
+    }
+
+async function verifyFirebaseIdToken(idToken: string): Promise<string | null> {
+  const parts = idToken.split('.');
+  if (parts.length !== 3) return null;
+  const decode = (value: string) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(value.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(value.length / 4) * 4, '=')), (c) => c.charCodeAt(0)))) as Record<string, unknown>;
+  const header = decode(parts[0]);
+  const payload = decode(parts[1]);
+  const now = Math.floor(Date.now() / 1000);
+  if (header.alg !== 'RS256' || typeof header.kid !== 'string') return null;
+  if (payload.aud !== 'quadratic-infinity-zskhn' || payload.iss !== 'https://securetoken.google.com/quadratic-infinity-zskhn') return null;
+  if (typeof payload.exp !== 'number' || payload.exp <= now || typeof payload.iat !== 'number' || payload.iat > now + 300) return null;
+  if (typeof payload.sub !== 'string' || !payload.sub) return null;
+  const jwksResponse = await fetch('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com');
+  if (!jwksResponse.ok) return null;
+  const jwks = await jwksResponse.json() as { keys?: JsonWebKey[] };
+  const jwk = jwks.keys?.find((key) => (key as { kid?: string }).kid === header.kid);
+  if (!jwk) return null;
+  const cryptoKey = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  const signature = Uint8Array.from(atob(parts[2].replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(parts[2].length / 4) * 4, '=')), (c) => c.charCodeAt(0));
+  const valid = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', cryptoKey, signature, new TextEncoder().encode(`${parts[0]}.${parts[1]}`));
+  return valid ? payload.sub : null;
+}
+
+    const body = await request.json() as {
+      language?: unknown;
+      age?: unknown;
+      messages?: unknown;
+    };
+    const language = body.language === "en" ? "inglês" : body.language === "es" ? "espanhol" : "";
+    if (!language || !Array.isArray(body.messages) || body.messages.length === 0 || body.messages.length > 12) {
+      return Response.json({ success: false, error: "Envie o idioma e a mensagem para iniciar a conversa." }, { status: 400 });
+    }
+    const age = typeof body.age === "number" && Number.isFinite(body.age)
+      ? Math.max(2, Math.min(18, Math.round(body.age)))
+      : null;
+    const messages = body.messages.slice(-12).map((item: any) => {
+      const role = item?.role === "assistant" ? "model" : item?.role === "user" ? "user" : "";
+      const content = typeof item?.content === "string" ? item.content.trim().slice(0, 800) : "";
+      return role && content ? { role, parts: [{ text: content }] } : null;
+    }).filter(Boolean) as Array<{ role: "user" | "model"; parts: Array<{ text: string }> }>;
+    if (!messages.length || messages[messages.length - 1].role !== "user") {
+      return Response.json({ success: false, error: "A última mensagem precisa ser da criança." }, { status: 400 });
+    }
+
+    const aiResponse = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": env.GEMINI_API_KEY,
+        },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{ text: `${LANGUAGE_SYSTEM_PROMPT}\nIdioma-alvo: ${language}. Idade aproximada: ${age ? `${age} anos` : "não informada"}.` }],
+          },
+          contents: messages,
+          generationConfig: { temperature: 0.65, maxOutputTokens: 220 },
+        }),
+      }
+    );
+    if (!aiResponse.ok) {
+      return Response.json({ success: false, error: `O tutor não conseguiu responder agora (Gemini ${aiResponse.status}). Tente novamente.` }, { status: 502 });
+    }
+    const aiData = await aiResponse.json() as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    const reply = aiData.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("").trim();
+    if (!reply) {
+      return Response.json({ success: false, error: "Não recebi uma resposta do tutor. Tente novamente." }, { status: 502 });
+    }
+    return Response.json({ success: true, reply });
+  } catch {
+    return Response.json({ success: false, error: "Falha temporária ao conversar com o tutor." }, { status: 500 });
+  }
+}
+
+// Tutor de idiomas: FIREBASE_API_KEY e GEMINI_API_KEY são secrets do Worker (produção e prévia), nunca do frontend.
+
