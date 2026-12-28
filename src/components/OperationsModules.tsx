@@ -29,6 +29,7 @@ import {
   saveFinancialEntry,
   saveLibraryItem,
 } from '../lib/firestoreService';
+import { PreCadastroAgenda } from './PreCadastroAgenda';
 import { ModuleHeader } from './ModuleHeader';
 import { SaluveLogo } from './SaluveLogo';
 import type {
@@ -538,6 +539,7 @@ export function ScheduleView({
         }
       />
 
+      <PreCadastroAgenda ownerUid={ownerUid} patients={patients} appointments={appointments} onRefresh={onRefresh} />
       <div className="bg-white border border-[#CFE0DC] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <select
           value={statusFilter}
@@ -549,6 +551,9 @@ export function ScheduleView({
           <option value="confirmed">Confirmados</option>
           <option value="completed">Realizados</option>
           <option value="cancelled">Cancelados</option>
+          <option value="pre_cadastrado">Pré-cadastrados</option>
+          <option value="in_progress">Em atendimento</option>
+          <option value="no_show">Não compareceu</option>
         </select>
 
         <div className="inline-flex p-1 bg-[#E3ECE9] border border-[#CFE0DC] rounded-2xl">

@@ -246,9 +246,9 @@ function isAdmin() {
 
     function isValidPatient(data) {
       return data.keys().hasAll(['ownerId', 'name', 'birthDate', 'status', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['ownerId', 'patientId', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'name', 'birthDate', 'guardianName', 'guardianPhone', 'guardianEmail', 'secondaryContact', 'address', 'school', 'schoolStage', 'teacherName', 'shift', 'medicalTeam', 'allergiesCare', 'status', 'notes', 'createdAt', 'updatedAt']) &&
-        optionalOwnershipFieldsValid(data) &&
-        (!('patientId' in data) || data.patientId is string) &&
+      data.keys().hasOnly(['ownerId', 'patientId', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'name', 'birthDate', 'guardianName', 'guardianPhone', 'guardianEmail', 'secondaryContact', 'address', 'school', 'schoolStage', 'teacherName', 'shift', 'medicalTeam', 'allergiesCare', 'status', 'notes', 'convertedAt', 'createdAt', 'updatedAt']) &&
+      optionalOwnershipFieldsValid(data) &&
+      (!('patientId' in data) || data.patientId is string) &&
         isValidId(data.ownerId) &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 140 &&
         data.birthDate is string && data.birthDate.size() >= 4 && data.birthDate.size() <= 20 &&
@@ -263,7 +263,9 @@ function isAdmin() {
         optStr(data, 'shift', 40) &&
         optStr(data, 'medicalTeam', 240) &&
         optStr(data, 'allergiesCare', 400) &&
-        data.status in ['active', 'paused', 'discharged'] &&
+        data.status in ['active', 'paused', 'discharged', 'pre_cadastro'] &&
+        optStr(data, 'createdBy', 128) &&
+        optStr(data, 'convertedAt', 40) &&
         optStr(data, 'notes', 2000) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
@@ -485,8 +487,8 @@ function isAdmin() {
 
     function isValidAppointment(data) {
       return data.keys().hasAll(['ownerId', 'patientId', 'patientName', 'date', 'time', 'durationMin', 'sessionType', 'status', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['ownerId', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'patientId', 'patientName', 'date', 'time', 'durationMin', 'sessionType', 'status', 'notes', 'createdAt', 'updatedAt']) &&
-        optionalOwnershipFieldsValid(data) &&
+      data.keys().hasOnly(['ownerId', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'patientId', 'patientName', 'date', 'time', 'durationMin', 'sessionType', 'status', 'notes', 'origin', 'guardianName', 'createdAt', 'updatedAt']) &&
+      optionalOwnershipFieldsValid(data) &&
         isValidId(data.ownerId) &&
         isValidId(data.patientId) &&
         data.patientName is string && data.patientName.size() >= 1 && data.patientName.size() <= 140 &&
@@ -494,7 +496,10 @@ function isAdmin() {
         data.time is string && data.time.size() <= 10 &&
         data.durationMin is number && data.durationMin >= 10 && data.durationMin <= 480 &&
         data.sessionType is string && data.sessionType.size() <= 80 &&
-        data.status in ['scheduled', 'confirmed', 'completed', 'cancelled'] &&
+        data.status in ['pre_cadastrado', 'scheduled', 'confirmed', 'in_progress', 'completed', 'cancelled', 'no_show'] &&
+        (!('origin' in data) || data.origin in ['pre_cadastro', 'agenda']) &&
+        optStr(data, 'createdBy', 128) &&
+        optStr(data, 'guardianName', 140) &&
         optStr(data, 'notes', 1000) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
