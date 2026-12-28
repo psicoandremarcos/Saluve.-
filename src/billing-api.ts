@@ -26,7 +26,7 @@ interface Identity {
 interface CatalogPrice {
   price_cents: number;
   currency: string;
-  duration_months: number;
+  duration_months: number; mp_preapproval_id?: string;
 }
 
 export const OFFICIAL_PLANS = [
@@ -647,7 +647,7 @@ async function acceptMunicipalProposal(
      FROM municipal_proposals WHERE id = ? AND user_id = ?`
   ).bind(proposalId, identity.uid).first() as {
     id: string; organization_name: string; amount_cents: number; currency: string;
-    duration_months: number; status: string; expiresAt: number | null;
+    duration_months: number; mp_preapproval_id?: string; status: string; expiresAt: number | null;
   } | null;
   if (!proposal || proposal.status !== 'offered' ||
       (proposal.expiresAt !== null && proposal.expiresAt <= Date.now())) {
@@ -804,7 +804,7 @@ async function reconcilePreapproval(env: BillingApiEnv, preapprovalId: string): 
     `SELECT id, amount_cents, currency, duration_months FROM subscriptions
      WHERE mp_preapproval_id = ? AND external_reference = ?`
   ).bind(preapprovalId, remote.external_reference || '').first() as {
-    id: string; amount_cents: number; currency: string; duration_months: number;
+    id: string; amount_cents: number; currency: string; duration_months: number; mp_preapproval_id?: string;
   } | null;
   if (!sub || remote.id !== preapprovalId) throw new Error('subscription_mismatch');
   const remoteAmount = Math.round((remote.auto_recurring?.transaction_amount || 0) * 100);
@@ -813,7 +813,7 @@ async function reconcilePreapproval(env: BillingApiEnv, preapprovalId: string): 
      FROM subscription_changes WHERE subscription_id = ? AND status = 'pending'
      ORDER BY created_at DESC LIMIT 1`
   ).bind(sub.id).first() as {
-    id: string; plan_id: string; amount_cents: number; duration_months: number;
+    id: string; plan_id: string; amount_cents: number; duration_months: number; mp_preapproval_id?: string;
   } | null;
   const changeConfirmed = Boolean(pendingChange &&
     remoteAmount === pendingChange.amount_cents &&
@@ -848,7 +848,7 @@ async function reconcilePreapproval(env: BillingApiEnv, preapprovalId: string): 
     .bind('active', status, 'payment_pending', status, Date.now(), sub.id);
 }
 
-async function reconcilePayment(env: BillingApiEnv, paymentId: string): Promise<void> {
+async function reconcilePayment(env: BillingApiEnv, paymentId: string, expectedPreapprovalId?: string): Promise<void> {
   const response = await fetch(`${MP_API}/v1/payments/${encodeURIComponent(paymentId)}`, {
     headers: { Authorization: `Bearer ${env.MERCADOPAGO_ACCESS_TOKEN}` },
   });
@@ -861,12 +861,12 @@ async function reconcilePayment(env: BillingApiEnv, paymentId: string): Promise<
     throw new Error('payment_identity_mismatch');
   }
   const sub = await env.DB.prepare(
-    `SELECT id, user_id, plan_id, amount_cents, currency, duration_months
-     FROM subscriptions WHERE external_reference = ? AND mp_preapproval_id = ?`
-  ).bind(remote.external_reference, remote.preapproval_id).first() as {
-    id: string; user_id: string; plan_id: string; amount_cents: number; currency: string; duration_months: number;
+    `SELECT id, user_id, plan_id, amount_cents, currency, duration_months, mp_preapproval_id
+     FROM subscriptions WHERE external_reference = ?`
+  ).bind(remote.external_reference).first() as {
+    id: string; user_id: string; plan_id: string; amount_cents: number; currency: string; duration_months: number; mp_preapproval_id?: string;
   } | null;
-  if (!sub || Math.round((remote.transaction_amount || 0) * 100) !== sub.amount_cents ||
+  if (!sub || (remote.preapproval_id && String(remote.preapproval_id) !== String(sub.mp_preapproval_id || '')) || (expectedPreapprovalId && expectedPreapprovalId !== String(sub.mp_preapproval_id || '')) || Math.round((remote.transaction_amount || 0) * 100) !== sub.amount_cents ||
       remote.currency_id !== sub.currency) throw new Error('payment_terms_mismatch');
   const state = remote.status === 'approved' ? 'approved'
     : remote.status === 'rejected' ? 'rejected'
@@ -1170,8 +1170,8 @@ export async function reconcileOwnSubscription(env: BillingApiEnv, identity: Ide
   const data = await search.json() as { results?: Array<{ id?: string | number }> };
   for (const item of (data.results || []).slice(0, 5)) {
     if (item.id === undefined) continue;
-    try { await reconcilePayment(env, String(item.id)); }
-    catch (error) { console.error('reconcile payment skipped', String(item.id), error); }
+    try { await reconcilePayment(env, String(item.id), row.mp_preapproval_id); }
+    catch (error) { console.error('reconcile payment skipped', String(item.id), error instanceof Error ? error.message : String(error)); }
   }
   return true;
 }

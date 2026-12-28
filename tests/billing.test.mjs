@@ -383,13 +383,15 @@ test('plan change requires renewed consent and leaves existing terms until provi
 test('valid signed payment webhook records approval idempotently', async () => {
   const db = new BillingDbMock();
   db.firstResolver = (sql) => {
-    if (sql.includes('FROM subscriptions WHERE external_reference')) return {
+    if (sql.includes('FROM subscriptions')) return {
         id: 'sub-1',
         user_id: 'billing-test-user',
         plan_id: 'individual',
         amount_cents: 29700,
         currency: 'BRL',
         duration_months: 3,
+      external_reference: 'billing-test-user.individual.sub-1',
+      mp_preapproval_id: 'mp-preapproval-1',
       };
     if (sql.includes('FROM webhook_events')) return { status: db.webhookStatus };
     return null;
@@ -410,7 +412,7 @@ test('valid signed payment webhook records approval idempotently', async () => {
     test('valid signature with mismatched payment terms never activates the subscription', async () => {
       const db = new BillingDbMock();
       db.firstResolver = (sql) => {
-        if (sql.includes('FROM subscriptions WHERE external_reference')) {
+        if (sql.includes('FROM subscriptions')) {
           return {
             id: 'sub-1',
             user_id: 'billing-test-user',
@@ -418,6 +420,8 @@ test('valid signed payment webhook records approval idempotently', async () => {
             amount_cents: 29700,
             currency: 'BRL',
             duration_months: 3,
+          external_reference: 'billing-test-user.individual.sub-1',
+          mp_preapproval_id: 'mp-preapproval-1',
           };
         }
         return null;
@@ -561,7 +565,7 @@ test('reconciliacao server-side confirma preapproval e busca pagamentos na API o
   await withBillingEnvironment(async ({ db, providerCalls, env }) => {
     db.firstResolver = (sql) => {
       if (sql.includes('SELECT mp_preapproval_id, external_reference')) return { mp_preapproval_id: 'mp-preapproval-1', external_reference: 'billing-test-user.individual.sub-1' };
-      if (sql.includes('WHERE mp_preapproval_id = ?')) return { id: 'sub-1', amount_cents: 29700, currency: 'BRL', duration_months: 3 };
+      if (sql.includes('WHERE external_reference = ?') || sql.includes('WHERE mp_preapproval_id = ?')) return { id: 'sub-1', amount_cents: 29700, currency: 'BRL', duration_months: 3, mp_preapproval_id: 'mp-preapproval-1', external_reference: 'billing-test-user.individual.sub-1' };
       return null;
     };
     const ok = await reconcileOwnSubscription(env, { uid: 'user-1', email: 'a@test', token: 't' }, true);
