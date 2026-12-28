@@ -1,6 +1,8 @@
 # Changelog
 
-## Não lançado
+## 1.1.1 — 2026-12-28
+
+- Homologação sandbox concluída em 28/12/2026: pagamento aprovado reconciliado e assinatura ativa na prévia isolada, webhook inválido recusado (401) e duplicado idempotente. `BILLING_ENABLED` ligado em produção com `MERCADOPAGO_MODE=production`; `BILLING_ENFORCEMENT` permanece desligado até deliberação, para não bloquear contas reais existentes.
 
 - Webhook Mercado Pago: diagnostico do 503 (painel apontando para producao com billing desligado), reconciliacao server-side segura na leitura da assinatura e em POST /api/billing/reconcile (confirmacao oficial de preapproval/pagamentos, sem liberar sem validacao), webhook assinado com billing desligado confirmado sem gravar/liberar. Pix avulso permanece pendente e nao bloqueia o cartao.
 - Homologação: ADMIN_EMAIL versionado nas prévias (sincronização Wrangler/painel), erro de configuração do billing com mensagem amigável e prévia isolada em sandbox com atendimento habilitado.

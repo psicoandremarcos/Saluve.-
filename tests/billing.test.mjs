@@ -41,7 +41,8 @@ test('migration seeds exactly the approved prices and does not repeat trials', (
   assert.match(migration, /'municipal', 'Municipal', NULL, NULL, NULL, NULL, NULL, 1/);
   assert.match(migration, /user_id TEXT NOT NULL UNIQUE/);
   assert.match(migration, /normalized_email TEXT NOT NULL UNIQUE/);
-  assert.equal(wrangler.vars.BILLING_ENABLED, 'false');
+  assert.equal(wrangler.vars.BILLING_ENABLED, 'true');
+  assert.equal(wrangler.vars.MERCADOPAGO_MODE, 'production');
   assert.equal(wrangler.vars.BILLING_ENFORCEMENT, 'false');
 });
 
