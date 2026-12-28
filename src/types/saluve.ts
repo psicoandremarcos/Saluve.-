@@ -25,6 +25,8 @@ export interface AuditLog {
   targetType: string;
   targetId: string;
   details?: string;
+  patientId?: string;
+  reason?: string;
   createdAt: Timestamp | null;
 }
 
@@ -46,9 +48,17 @@ export type NavModule =
   | 'billing'
   | 'admin';
 
-export interface Patient {
+export interface OwnershipMetadata {
+  createdBy?: string;
+  assignedProfessionalIds?: string[];
+  clinicId?: string;
+  institutionId?: string;
+}
+
+export interface Patient extends OwnershipMetadata {
   id: string;
   ownerId: string;
+  patientId?: string;
   name: string;
   birthDate: string;
   guardianName?: string;
@@ -76,7 +86,7 @@ export interface AnamnesisStageData {
   notes: string;
 }
 
-export interface Anamnesis {
+export interface Anamnesis extends OwnershipMetadata {
   id: string;
   ownerId: string;
   patientId: string;
@@ -91,7 +101,7 @@ export interface Anamnesis {
   updatedAt: Timestamp | null;
 }
 
-export interface Evaluation {
+export interface Evaluation extends OwnershipMetadata {
   id: string;
   ownerId: string;
   patientId: string;
@@ -108,7 +118,7 @@ export interface Evaluation {
   updatedAt: Timestamp | null;
 }
 
-export interface Intervention {
+export interface Intervention extends OwnershipMetadata {
   id: string;
   ownerId: string;
   patientId: string;
@@ -126,7 +136,7 @@ export interface Intervention {
   updatedAt: Timestamp | null;
 }
 
-export interface AbaProgram {
+export interface AbaProgram extends OwnershipMetadata {
   id: string;
   ownerId: string;
   patientId: string;
@@ -143,7 +153,7 @@ export interface AbaProgram {
   updatedAt: Timestamp | null;
 }
 
-export interface AbaSession {
+export interface AbaSession extends OwnershipMetadata {
   id: string;
   ownerId: string;
   patientId: string;
@@ -312,7 +322,7 @@ export interface MissionLog {
   createdAt: Timestamp | null;
 }
 
-export interface Screening {
+export interface Screening extends OwnershipMetadata {
   id: string;
   ownerId: string;
   patientId: string;
@@ -337,7 +347,7 @@ export interface Screening {
   updatedAt: Timestamp | null;
 }
 
-export interface Evolution {
+export interface Evolution extends OwnershipMetadata {
   id: string;
   ownerId: string;
   patientId: string;
@@ -350,7 +360,7 @@ export interface Evolution {
   updatedAt: Timestamp | null;
 }
 
-export interface Appointment {
+export interface Appointment extends OwnershipMetadata {
   id: string;
   ownerId: string;
   patientId: string;
@@ -368,7 +378,7 @@ export interface Appointment {
   updatedAt: Timestamp | null;
 }
 
-export interface FinancialEntry {
+export interface FinancialEntry extends OwnershipMetadata {
   id: string;
   ownerId: string;
   patientId?: string;
@@ -456,7 +466,7 @@ export interface ActivityItem {
 
 export type MissionAssignmentStatus = 'assigned' | 'in_progress' | 'completed' | 'paused';
 
-export interface MissionAssignment {
+export interface MissionAssignment extends OwnershipMetadata {
   id: string;
   ownerId: string;
   patientId: string;
@@ -476,7 +486,7 @@ export interface MissionAssignment {
 
 export type ActivityExecutionMode = 'guided' | 'independent' | 'play';
 
-export interface ActivityResult {
+export interface ActivityResult extends OwnershipMetadata {
   id: string;
   ownerId: string;
   patientId: string;

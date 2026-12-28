@@ -13,6 +13,8 @@ export interface BillingApiEnv {
   MERCADOPAGO_MODE?: 'sandbox' | 'production';
   BILLING_ENABLED?: string;
   BILLING_ENFORCEMENT?: string;
+  ADMIN_EMAIL?: string;
+
 }
 
 interface Identity {
@@ -328,6 +330,7 @@ async function readOwnSubscription(db: D1Database, identity: Identity): Promise<
 }
 
 async function registerAccount(
+
   request: Request,
   env: BillingApiEnv,
   identity: Identity
@@ -1261,4 +1264,460 @@ async function routeBillingApi(
     return adminProposal(request, env, auth, proposalId === 'proposals' ? undefined : proposalId);
   }
   return fail(404, 'Rota de cobrança não encontrada.');
+}
+
+const ADMIN_FIRESTORE_COLLECTIONS = new Set([
+  'admins', 'users', 'patients', 'anamneses', 'evaluations', 'interventions',
+  'aba_programs', 'aba_sessions', 'aba_trials', 'screenings', 'evolutions',
+  'reports', 'documents', 'atendimento_sessoes', 'appointments',
+  'financial_records', 'financial_entries', 'pets', 'pet_feeds', 'mission_logs',
+  'audit_logs', 'library_items', 'activities', 'mission_assignments', 'activity_results',
+]);
+const ADMIN_CLINICAL_COLLECTIONS = new Set([
+  'patients', 'anamneses', 'evaluations', 'interventions', 'aba_programs',
+  'aba_sessions', 'aba_trials', 'screenings', 'evolutions', 'reports', 'documents',
+  'atendimento_sessoes', 'appointments', 'financial_records', 'financial_entries',
+  'pets', 'pet_feeds', 'mission_logs', 'mission_assignments', 'activity_results',
+]);
+const FIRESTORE_TIMESTAMP_FIELDS = new Set([
+  'createdAt', 'updatedAt', 'requestedAt', 'approvedAt', 'lastAccessAt',
+  'startedAt', 'endedAt', 'lastSeenAt', 'expiresAt',
+]);
+const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
+
+// Reservado para quando o Blaze permitir chave de conta de serviço (caminho recomendado).
+export interface ServiceAccount {
+  project_id: string;
+  client_email: string;
+  private_key: string;
+}
+
+type FirestoreDocument = {
+  name?: string;
+  fields?: Record<string, unknown>;
+};
+
+function base64UrlEncode(value: string | Uint8Array): string {
+  const bytes = typeof value === 'string' ? new TextEncoder().encode(value) : value;
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+}
+
+function decodePem(value: string): Uint8Array {
+  const base64 = value.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, '');
+  const binary = atob(base64);
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+}
+
+export async function createServiceAccountToken(
+  account: ServiceAccount,
+  now = Math.floor(Date.now() / 1000)
+): Promise<string> {
+  const header = base64UrlEncode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const claims = base64UrlEncode(JSON.stringify({
+    iss: account.client_email,
+    scope: 'https://www.googleapis.com/auth/datastore',
+    aud: GOOGLE_TOKEN_URL,
+    iat: now,
+    exp: now + 3600,
+  }));
+  const unsigned = `${header}.${claims}`;
+  const key = await crypto.subtle.importKey(
+    'pkcs8',
+    decodePem(account.private_key).buffer as ArrayBuffer,
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const signature = await crypto.subtle.sign(
+    'RSASSA-PKCS1-v1_5',
+    key,
+    new TextEncoder().encode(unsigned)
+  );
+  const assertion = `${unsigned}.${base64UrlEncode(new Uint8Array(signature))}`;
+  const response = await fetch(GOOGLE_TOKEN_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion,
+    }),
+  });
+  if (!response.ok) throw new Error('service_account_token_failed');
+  const token = await response.json() as { access_token?: string };
+  if (!token.access_token) throw new Error('service_account_token_missing');
+  return token.access_token;
+}
+
+function encodeFirestoreValue(key: string, value: unknown): Record<string, unknown> {
+  if (value === null) return { nullValue: null };
+  if (FIRESTORE_TIMESTAMP_FIELDS.has(key) && typeof value === 'string' && Number.isFinite(Date.parse(value))) {
+    return { timestampValue: new Date(value).toISOString() };
+  }
+  if (typeof value === 'string') return { stringValue: value };
+  if (typeof value === 'boolean') return { booleanValue: value };
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return Number.isInteger(value)
+      ? { integerValue: String(value) }
+      : { doubleValue: value };
+  }
+  if (Array.isArray(value)) {
+    return { arrayValue: { values: value.map((item) => encodeFirestoreValue('', item)) } };
+  }
+  if (typeof value === 'object' && value !== null) {
+    return {
+      mapValue: {
+        fields: Object.fromEntries(
+          Object.entries(value as Record<string, unknown>)
+            .map(([childKey, childValue]) => [childKey, encodeFirestoreValue(childKey, childValue)])
+        ),
+      },
+    };
+  }
+  throw new Error('unsupported_firestore_value');
+}
+
+function decodeFirestoreValue(value: unknown): unknown {
+  if (!value || typeof value !== 'object') return undefined;
+  const item = value as Record<string, unknown>;
+  if ('stringValue' in item) return item.stringValue;
+  if ('integerValue' in item) return Number(item.integerValue);
+  if ('doubleValue' in item) return item.doubleValue;
+  if ('booleanValue' in item) return item.booleanValue;
+  if ('nullValue' in item) return null;
+  if (typeof item.timestampValue === 'string') return item.timestampValue;
+  if (item.mapValue && typeof item.mapValue === 'object') {
+    const fields = (item.mapValue as { fields?: Record<string, unknown> }).fields || {};
+    return Object.fromEntries(
+      Object.entries(fields).map(([key, child]) => [key, decodeFirestoreValue(child)])
+    );
+  }
+  if (item.arrayValue && typeof item.arrayValue === 'object') {
+    const values = (item.arrayValue as { values?: unknown[] }).values || [];
+    return values.map(decodeFirestoreValue);
+  }
+  return undefined;
+}
+
+function decodeFirestoreDocument(document: FirestoreDocument): Record<string, unknown> {
+  const fields = Object.fromEntries(
+    Object.entries(document.fields || {})
+      .map(([key, value]) => [key, decodeFirestoreValue(value)])
+  );
+  const id = document.name?.split('/').at(-1);
+  return { ...(id ? { id } : {}), ...fields };
+}
+
+function encodeFirestoreDocument(data: Record<string, unknown>): { fields: Record<string, unknown> } {
+  return {
+    fields: Object.fromEntries(
+      Object.entries(data).filter(([, value]) => value !== undefined)
+        .map(([key, value]) => [key, encodeFirestoreValue(key, value)])
+    ),
+  };
+}
+
+function firestoreDocumentsUrl(projectId: string, documentPath = ''): string {
+  const base = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}` +
+    `/databases/${encodeURIComponent(DATABASE)}/documents`;
+  return documentPath
+    ? `${base}/${documentPath.split('/').map(encodeURIComponent).join('/')}`
+    : base;
+}
+
+function adminCollectionAllowed(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length > 256) return false;
+  return ADMIN_FIRESTORE_COLLECTIONS.has(value) ||
+    /^atendimento_sessoes\/[A-Za-z0-9_-]{1,128}\/anotacoes$/.test(value);
+}
+
+async function readAdminBody(request: Request): Promise<Record<string, unknown> | null> {
+  if (Number(request.headers.get('Content-Length') || 0) > 32_000) return null;
+  try {
+    const text = await request.text();
+    if (new TextEncoder().encode(text).byteLength > 32_000) return null;
+    const data: unknown = JSON.parse(text);
+    return data && typeof data === 'object' && !Array.isArray(data)
+      ? data as Record<string, unknown>
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+async function appendAdminAudit(
+  projectId: string,
+  accessToken: string,
+  actor: Identity,
+  details: {
+    action: string;
+    collection: string;
+    id: string;
+    patientId?: string;
+    reason?: string;
+    details?: string;
+  }
+): Promise<void> {
+  const url = firestoreDocumentsUrl(projectId, 'audit_logs');
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(encodeFirestoreDocument({
+      actorUid: actor.uid,
+      actorEmail: actor.email,
+      action: details.action.slice(0, 80),
+      targetType: details.collection.slice(0, 60),
+      targetId: details.id.slice(0, 128),
+      ...(details.patientId ? { patientId: details.patientId } : {}),
+      ...(details.reason ? { reason: details.reason.slice(0, 500) } : {}),
+      ...(details.details ? { details: details.details.slice(0, 500) } : {}),
+      createdAt: new Date().toISOString(),
+    })),
+  });
+  if (!response.ok) { console.error('admin_audit_write_failed', response.status, (await response.text().catch(() => '')).slice(0, 800)); throw new Error('admin_audit_write_failed'); }
+}
+
+function isClinicalAdminCollection(collectionName: string): boolean {
+  return ADMIN_CLINICAL_COLLECTIONS.has(collectionName) ||
+    collectionName.startsWith('atendimento_sessoes/');
+}
+
+function firestoreFields(data: Record<string, unknown>): Record<string, unknown> {
+  return encodeFirestoreDocument(data).fields;
+}
+
+async function adminFirestoreOperation(
+  request: Request,
+  env: BillingApiEnv,
+  identity: Identity,
+  projectId: string,
+  accessToken: string,
+  body: Record<string, unknown>
+): Promise<Response> {
+  const operation = body.operation;
+  const collectionName = body.collection;
+  const id = typeof body.id === 'string' ? body.id : '';
+  const data = body.data && typeof body.data === 'object' && !Array.isArray(body.data)
+    ? body.data as Record<string, unknown>
+    : {};
+  const reason = typeof body.reason === 'string' ? body.reason.trim().slice(0, 500) : '';
+  if (!adminCollectionAllowed(collectionName) ||
+      !['list', 'get', 'create', 'update', 'delete', 'audit'].includes(String(operation)) ||
+      (operation !== 'list' && operation !== 'audit' && !/^[A-Za-z0-9_-]{1,128}$/.test(id))) {
+    return fail(400, 'Operação administrativa inválida.');
+  }
+  if (operation === 'audit') {
+    const action = typeof data.action === 'string' ? data.action : '';
+    const targetType = typeof data.targetType === 'string' ? data.targetType : '';
+    const targetId = typeof data.targetId === 'string' ? data.targetId : '';
+    if (!action || !targetType || !targetId || action.length > 80 ||
+        targetType.length > 60 || targetId.length > 128) {
+      return fail(400, 'Registro de auditoria inválido.');
+    }
+    await appendAdminAudit(projectId, accessToken, identity, {
+      action, collection: targetType, id: targetId,
+      ...(typeof data.patientId === 'string' ? { patientId: data.patientId } : {}),
+      ...(reason ? { reason } : {}),
+      ...(typeof data.details === 'string' ? { details: data.details } : {}),
+    });
+    return reply({ success: true });
+  }
+
+  const clinical = isClinicalAdminCollection(collectionName);
+  if (clinical && !reason) return fail(400, 'Informe o motivo do acesso administrativo ao prontuário.');
+  if (collectionName === 'users' && !['list', 'get', 'update'].includes(String(operation))) {
+    return fail(403, 'Operação de conta não permitida.');
+  }
+  if (collectionName === 'audit_logs' && operation !== 'list' && operation !== 'get') {
+    return fail(403, 'A trilha de auditoria é imutável.');
+  }
+  if (collectionName === 'admins' && ['create', 'update', 'delete'].includes(String(operation))) {
+    return fail(403, 'O cadastro de administradores só pode ser alterado por configuração segura do servidor.');
+  }
+  if (collectionName === 'users' && operation === 'update' &&
+      (Object.keys(data).some((key) => !['status', 'approvedAt', 'notes', 'updatedAt'].includes(key)) ||
+       !['pending', 'approved', 'rejected', 'suspended'].includes(String(data.status)))) {
+    return fail(400, 'Alteração de conta inválida.');
+  }
+
+  const resourcePath = `${collectionName}${operation === 'list' ? '' : `/${id}`}`;
+  const baseUrl = firestoreDocumentsUrl(projectId, resourcePath);
+  let existingData: Record<string, unknown> | null = null;
+  let response: Response;
+  let result: unknown;
+  if (operation === 'list') {
+    const listUrl = new URL(baseUrl);
+    listUrl.searchParams.set('pageSize', '500');
+    response = collectionName.includes('/') ? await fetch(listUrl, { headers: { Authorization: `Bearer ${accessToken}` } }) : await fetch(`${firestoreDocumentsUrl(projectId, '')}:runQuery`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: collectionName }], limit: 500 } }) });
+    if (!response.ok) return fail(503, 'Não foi possível consultar os dados administrativos no Firestore.');
+    const snapshot = await response.json() as { documents?: FirestoreDocument[] } | Array<{ document?: FirestoreDocument }>;
+    const documents = (Array.isArray(snapshot) ? snapshot.map((entry) => entry.document).filter(Boolean) as FirestoreDocument[] : snapshot.documents || []).map(decodeFirestoreDocument);
+    const auditEntries = clinical && documents.length
+      ? documents.map((document) => ({
+        action: 'ADMIN_LIST',
+        collection: collectionName,
+        id: String(document.id || ''),
+        ...(typeof document.patientId === 'string'
+          ? { patientId: document.patientId }
+          : collectionName === 'patients' ? { patientId: String(document.id || '') } : {}),
+      }))
+      : [{ action: 'ADMIN_LIST', collection: collectionName, id: '*' }];
+    await Promise.all(auditEntries.map((entry) => appendAdminAudit(
+      projectId, accessToken, identity, { ...entry, reason: reason || 'Consulta administrativa no painel' }
+    )));
+    return reply({ success: true, documents });
+  }
+
+  const patientIdFromRequest = typeof body.patientId === 'string' && body.patientId.length <= 128
+    ? body.patientId
+    : '';
+  if (operation === 'get' || operation === 'update' || operation === 'delete') {
+    const read = await fetch(baseUrl, { headers: { Authorization: `Bearer ${accessToken}` } });
+    if (!read.ok) return fail(read.status === 404 ? 404 : 503, 'Registro administrativo indisponível.');
+    existingData = decodeFirestoreDocument(await read.json() as FirestoreDocument);
+  }
+  const recordPatientId = collectionName === 'patients'
+    ? id
+    : patientIdFromRequest || (typeof existingData?.patientId === 'string' ? existingData.patientId : '');
+  if (clinical && !recordPatientId &&
+      collectionName !== 'financial_entries' && collectionName !== 'financial_records') {
+    return fail(400, 'O paciente vinculado é obrigatório para auditar este acesso.');
+  }
+
+  if (operation === 'get') {
+    await appendAdminAudit(projectId, accessToken, identity, {
+      action: 'ADMIN_GET', collection: collectionName, id,
+      ...(recordPatientId ? { patientId: recordPatientId } : {}),
+      ...(clinical ? { reason } : {}),
+    });
+    return reply({ success: true, document: existingData });
+  }
+
+  const auditAction = operation === 'create' ? 'ADMIN_CREATE'
+    : operation === 'update' ? 'ADMIN_UPDATE' : 'ADMIN_DELETE';
+  await appendAdminAudit(projectId, accessToken, identity, {
+    action: auditAction, collection: collectionName, id,
+    ...(recordPatientId ? { patientId: recordPatientId } : {}),
+    ...(clinical ? { reason } : {}),
+    ...(typeof data.reason === 'string' ? { details: data.reason } : {}),
+  });
+
+  if (operation === 'delete') {
+    response = await fetch(baseUrl, { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } });
+    if (!response.ok) return fail(503, 'Não foi possível remover o registro administrativo.');
+    return reply({ success: true });
+  }
+
+  const merged: Record<string, unknown> = operation === 'update'
+    ? { ...(existingData || {}), ...data, id: undefined }
+    : { ...data };
+  const now = new Date().toISOString();
+  if (collectionName === 'users') {
+    delete merged.role;
+    delete merged.uid;
+  }
+  if (operation === 'create' && clinical) {
+    merged.ownerId = identity.uid;
+    merged.createdBy = identity.uid;
+    merged.patientId = collectionName === 'patients' ? id : recordPatientId;
+  }
+  if (operation === 'create') {
+    merged.createdAt = typeof merged.createdAt === 'string' ? merged.createdAt : now;
+    merged.updatedAt = typeof merged.updatedAt === 'string' ? merged.updatedAt : now;
+    if (clinical && collectionName !== 'patients' && recordPatientId) {
+      const parent = await fetch(firestoreDocumentsUrl(projectId, `patients/${recordPatientId}`), {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      if (!parent.ok) return fail(404, 'Paciente vinculado não encontrado.');
+      const patientData = decodeFirestoreDocument(await parent.json() as FirestoreDocument);
+      if (typeof patientData.ownerId === 'string') merged.ownerId = patientData.ownerId;
+    }
+  } else if (operation === 'update') {
+    merged.updatedAt = now;
+  }
+  if (operation === 'update' && existingData?.id) delete merged.id;
+  const writeUrl = operation === 'create'
+    ? `${firestoreDocumentsUrl(projectId, collectionName)}?documentId=${encodeURIComponent(id)}`
+    : baseUrl;
+  response = await fetch(writeUrl, {
+    method: operation === 'create' ? 'POST' : 'PATCH',
+    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fields: firestoreFields(merged) }),
+  });
+  if (!response.ok) return fail(503, 'Não foi possível salvar o registro administrativo.');
+  result = decodeFirestoreDocument(await response.json() as FirestoreDocument);
+  return reply({ success: true, document: result });
+}
+
+// Contorno sem Blaze/service account: o Worker usa o ID token do admin principal e abre,
+// atomicamente com um audit_log imutavel, uma sessao curta que as regras Firestore exigem.
+async function openAdminSession(identity: Identity, body: Record<string, unknown>): Promise<void> {
+  const auditId = crypto.randomUUID();
+  const now = new Date();
+  const reason = typeof body.reason === 'string' && body.reason.trim()
+    ? body.reason.trim().slice(0, 500) : 'Acesso administrativo';
+  const collection = typeof body.collection === 'string' ? body.collection.slice(0, 60) : 'admin';
+  const targetId = typeof body.id === 'string' && body.id ? body.id.slice(0, 128) : '*';
+  const patientId = typeof body.patientId === 'string' && body.patientId.length <= 128
+    ? body.patientId : collection === 'patients' && targetId !== '*' ? targetId : '';
+  const root = `projects/${PROJECT}/databases/${DATABASE}/documents`;
+  const response = await fetch(`${firestoreDocumentsUrl(PROJECT)}:commit`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${identity.token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ writes: [
+      { update: { name: `${root}/audit_logs/${auditId}`, fields: firestoreFields({
+        actorUid: identity.uid, actorEmail: identity.email, action: 'ADMIN_SESSION_OPEN',
+        targetType: collection, targetId, ...(patientId ? { patientId } : {}), reason,
+        createdAt: now.toISOString(),
+      }) } },
+      { update: { name: `${root}/admin_access_sessions/${identity.uid}`, fields: firestoreFields({
+        actorUid: identity.uid, actorEmail: identity.email, reason, auditId,
+        createdAt: now.toISOString(), expiresAt: new Date(now.getTime() + 4 * 60_000).toISOString(),
+      }) } },
+    ] }),
+  });
+  if (!response.ok) { console.error('admin_session_open_failed', response.status, (await response.text().catch(() => '')).slice(0, 800)); throw new Error('admin_session_open_failed'); }
+}
+async function closeAdminSession(identity: Identity): Promise<void> {
+  try {
+    await fetch(firestoreDocumentsUrl(PROJECT, `admin_access_sessions/${identity.uid}`), {
+      method: 'DELETE', headers: { Authorization: `Bearer ${identity.token}` },
+    });
+  } catch { /* a sessao expira sozinha em ate 4 minutos */ }
+}
+
+export async function handleAdminApi(
+  request: Request,
+  env: BillingApiEnv
+): Promise<Response | null> {
+  const url = new URL(request.url);
+  if (url.pathname !== '/api/admin/firestore') return null;
+  if (request.method !== 'POST') return fail(405, 'Método não permitido.');
+  if (!sameOrigin(request)) return fail(403, 'Origem não permitida.');
+  const identity = await authenticate(request);
+  if (identity instanceof Response) return identity;
+  const configuredEmail = env.ADMIN_EMAIL?.trim().toLowerCase();
+  if (!configuredEmail) {
+    return fail(503, 'Acesso administrativo indisponível: ADMIN_EMAIL não configurado no Worker.');
+  }
+  if (identity.email !== configuredEmail) return fail(403, 'Acesso administrativo negado.');
+  try {
+    const body = await readAdminBody(request);
+    if (!body) return fail(400, 'Solicitação administrativa inválida.');
+    const collectionName = typeof body.collection === 'string' ? body.collection : '';
+    const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
+    if (isClinicalAdminCollection(collectionName) && !reason) {
+      return fail(400, 'Informe o motivo do acesso administrativo ao prontuário.');
+    }
+    await openAdminSession(identity, body);
+    try {
+      return await adminFirestoreOperation(request, env, identity, PROJECT, identity.token, body);
+    } finally {
+      /* sessao curta expira sozinha; nao revogar entre chamadas paralelas */
+    }
+  } catch (error) {
+    console.error('Admin Firestore API request failed.', error);
+    return fail(503, 'A operação administrativa falhou com segurança.');
+  }
 }
