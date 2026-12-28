@@ -1323,7 +1323,7 @@ async function createServiceAccountToken(
   const unsigned = `${header}.${claims}`;
   const key = await crypto.subtle.importKey(
     'pkcs8',
-    decodePem(account.private_key),
+    decodePem(account.private_key).buffer as ArrayBuffer,
     { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
     false,
     ['sign']
@@ -1607,7 +1607,7 @@ async function adminFirestoreOperation(
     return reply({ success: true });
   }
 
-  const merged = operation === 'update'
+  const merged: Record<string, unknown> = operation === 'update'
     ? { ...(existingData || {}), ...data, id: undefined }
     : { ...data };
   const now = new Date().toISOString();
