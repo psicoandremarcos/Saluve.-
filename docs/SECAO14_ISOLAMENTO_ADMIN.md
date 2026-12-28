@@ -1,60 +1,38 @@
 # Seção 14 — isolamento de pacientes e acesso do administrador principal
 
-## Escopo e estado desta entrega
+## Estado desta entrega
 
-Esta branch contém a primeira etapa das regras de isolamento por paciente e da API administrativa autenticada pelo Worker. **A implementação ainda não está pronta para produção nem para merge**: os vínculos de profissionais não têm um fluxo seguro de atribuição, os testes do Firestore Emulator e o passo correspondente no CI não foram adicionados, e a validação completa de lint/build não foi executada. Não foi feito deploy, alteração de dados reais, merge ou migração em massa.
+Branch `feature/secao-14-isolamento-admin`, PR draft #31. **Não mergear nem publicar em produção sem autorização explícita do André após validação em prévia.** Nenhum dado real foi usado ou alterado; não houve migração em massa nem etapa destrutiva.
 
-| Requisito | Estado | Evidência e pendência |
+| Requisito | Estado | Evidência |
 | --- | --- | --- |
-| 1. Propriedade aditiva e compatibilidade com legados | Parcial | Tipos e serviços incluem `patientId`, `ownerId`, `createdBy`, `assignedProfessionalIds`, `clinicId` e `institutionId` quando disponíveis. Não há backfill em massa. Validar todos os fluxos de escrita e a compatibilidade dos documentos legados antes de publicar. |
-| 2. Isolamento backend e Firestore | Parcial | As regras removem o bypass administrativo das coleções clínicas, autorizam o dono ou profissional explicitamente atribuído no documento do paciente e não usam `clinicId`/`institutionId` para conceder acesso. A atribuição de profissionais ainda não tem fluxo autorizado funcional; queries por profissionais atribuídos e testes para acesso por ID/URL ainda precisam de validação no emulador. |
-| 3. Admin global somente pelo backend | Parcial | O endpoint `POST /api/admin/firestore` valida o ID token, compara o e-mail autenticado com `ADMIN_EMAIL` configurado no Worker e falha fechado com `503` se faltar `FIREBASE_SERVICE_ACCOUNT_JSON`. As principais leituras administrativas usam essa API. Cobrir e validar todos os fluxos de contas, aprovações, planos, suporte e auditoria antes do rollout. |
-| 4. Auditoria administrativa | Parcial | A API grava eventos com uid/e-mail, ação, coleção, documento, horário do servidor e paciente/motivo quando aplicável antes de responder ou aplicar alterações; falha de auditoria interrompe a operação. Regras negam leitura/escrita direta de `audit_logs`. Faltam validação de ponta a ponta e confirmação de cobertura de todos os caminhos administrativos. |
-| 5. Testes automatizados | Incompleto | Há testes unitários com mocks para autenticação, auditoria fail-closed e leitura administrativa. Não há testes do Firestore Emulator nem configuração deles no CI; os cenários exigidos com contas fictícias A, B e profissional atribuído continuam pendentes. |
-| 6. Documentação e rollout | Parcial | Este documento descreve limitações, rollout e checklist manual. |
-| 7. Revisão e autorização antes de publicação | Pendente | Abrir como PR draft para revisão. Não mergear nem publicar regras sem autorização explícita do André após os testes e validação manual. |
+| 1. Propriedade | Implementado, aditivo | Tipos/serviços incluem `patientId`, `ownerId`, `createdBy`, `assignedProfessionalIds`, `clinicId` e `institutionId` quando aplicável. Documentos legados sem os novos campos continuam acessíveis ao dono (teste de emulador). Sem backfill em massa. |
+| 2. Isolamento backend + Firestore | Implementado e testado em emulador | `firestore.rules` autoriza dono ou profissional explicitamente atribuído no paciente; `clinicId`/`institutionId` nunca concedem acesso. Cobre pacientes, anamneses, evoluções, avaliações, pareceres, ABA (programas/sessões/trials), screenings, atendimentos, agenda e financeiro. |
+| 3. Admin global só pelo backend | Implementado, aguarda secrets/prévia | `POST /api/admin/firestore` no Worker valida Firebase ID token, exige e-mail igual a `ADMIN_EMAIL` do Worker e `FIREBASE_SERVICE_ACCOUNT_JSON`; sem secret retorna 503 (fail-closed). Admin não lê dados clínicos direto pelo SDK. Usuário comum não cria `admins/{uid}`, não altera `role`/status/plano nem se autoatribui (testado). |
+| 4. Auditoria administrativa | Implementado | Acesso/alteração clínica administrativa exige `reason` e grava `audit_logs` (admin uid/e-mail, ação, coleção, documento, `patientId`, motivo, data/hora do servidor) antes de responder/aplicar; se a auditoria falhar, a operação falha. Cliente comum/admin direto não lê nem escreve `audit_logs`. |
+| 5. Clínicas/municípios | Implementado | Compartilhamento não é automático: mesmo `clinicId`/`institutionId` sem vínculo explícito é negado (teste de emulador). Vínculo é `assignedProfessionalIds` no paciente, alterável somente pelo backend administrativo auditado; cliente comum não edita esse campo. |
+| 6. Testes A/B/admin | Emulador verde; prévia pendente | `tests/firestore-rules.emulator.mjs` (6 testes, contas/pacientes fictícios): A acessa o próprio paciente; B não lista, não abre por ID, não cria filho, não atualiza nem exclui em nenhuma coleção clínica; vinculado acessa só o paciente compartilhado; legado preservado; admin sem leitura clínica direta; autopromoção e forja de auditoria negadas. |
+| 7. Entrega | PR draft | Este documento + descrição do PR com evidências. Merge/publicação dependem de autorização do André. |
 
-## Modelo de propriedade e vínculos
+## Validação registrada
 
-- `patients/{patientId}.ownerId` continua sendo a fonte da propriedade. O dono mantém acesso aos seus documentos existentes.
-- Um profissional aprovado acessa um paciente quando seu uid está em `assignedProfessionalIds` **no documento do paciente**. Atribuição explícita não é implementada nesta etapa; alteração direta desse campo pelas regras é negada.
-- `clinicId` e `institutionId` são apenas metadados e nunca concedem acesso.
-- Documentos clínicos relacionados carregam os campos de propriedade/vínculo opcionais quando criados pelos serviços atualizados. Registros legados não são reescritos em massa; atualizações devem ser oportunistas e aditivas, sem substituir ou remover campos preexistentes.
-- Os testes automatizados e a validação manual devem usar apenas contas e pacientes fictícios em emulador/prévia.
+- CI da branch (GitHub Actions, execução #230, commit `9d31cbb`): **sucesso** — verificação estática das regras (`scripts/check-security-rules.mjs`), instalação, `npm audit --audit-level=critical`, testes unitários, testes de isolamento no Firestore Emulator (`npm run test:rules:emulator`), lint e build.
+- Os testes de emulador encontraram e corrigiram falhas reais de listagem de pacientes (regra `list` não pode depender do wildcard do documento; consultas de dono e de vinculado precisam de regras `list` separadas e prováveis a partir da query).
+- `package-lock.json` não foi regenerado para as novas devDependencies de teste; o CI usa `npm install`. Regenerar o lockfile de forma controlada antes do merge, se o André preferir.
 
-## Regras e API administrativa
+## Rollout seguro (não executado)
 
-As regras de `firestore.rules` aplicam dono/vínculo em leituras, listagens, criação, atualização e exclusão das coleções clínicas, incluindo registros vinculados ao paciente. O bypass direto do administrador principal foi removido dessas coleções. O acesso de administrador principal a dados globais deve passar pelo Worker, autenticado por Firebase ID token e e-mail principal configurado no servidor, usando `FIREBASE_SERVICE_ACCOUNT_JSON` apenas como secret do Worker.
+1. Configurar `ADMIN_EMAIL` e o secret `FIREBASE_SERVICE_ACCOUNT_JSON` no Worker (nunca no repositório/frontend/logs).
+2. Publicar o Worker com o endpoint administrativo e validar em prévia, com contas e pacientes fictícios, o checklist abaixo.
+3. **Somente depois** publicar as novas regras Firestore (elas removem o acesso clínico direto do admin; publicar antes do backend quebraria o painel administrativo).
+4. Obter autorização explícita do André antes de merge/publicação em produção.
 
-Não incluir a chave de serviço em código, frontend, repositório ou logs. A API retorna indisponibilidade se o secret estiver ausente ou inválido. O endpoint exige motivo em operações clínicas e grava a auditoria antes de responder ou persistir a alteração.
+## Checklist manual em prévia (pendente, só dados fictícios)
 
-## Rollout seguro
-
-1. Completar o fluxo seguro de atribuição, os testes de emulador e a validação de todas as rotas administrativas.
-2. Configurar `ADMIN_EMAIL` e `FIREBASE_SERVICE_ACCOUNT_JSON` como secrets/variáveis do Worker autorizado, sem colocar a chave no repositório.
-3. Implantar o Worker com o endpoint administrativo e verificar, em prévia e com dados fictícios, que a autenticação, auditoria e operações falham fechadas.
-4. **Somente depois** publicar as regras Firestore que removem o acesso clínico direto do administrador. Sem o Worker configurado primeiro, o admin fica intencionalmente sem acesso global.
-5. Executar o checklist abaixo em prévia e obter autorização explícita do André antes de qualquer merge/publicação.
-
-Nenhuma etapa de rollout ou publicação foi executada nesta branch.
-
-## Checklist manual em prévia
-
-- [ ] Criar contas fictícias A e B e um paciente fictício pertencente a A.
-- [ ] Com A, criar/ler/atualizar os registros vinculados necessários para anamnese, evolução, ABA, documento, atendimento, agenda e financeiro.
-- [ ] Com B, confirmar negação de listagem, get por ID, criação de filho para o paciente de A, atualização, exclusão e tentativa de autoatribuição.
-- [ ] Confirmar que B não ganha acesso apenas por compartilhar `clinicId`/`institutionId`.
-- [ ] Vincular explicitamente um profissional fictício ao paciente e confirmar que ele acessa somente os pacientes atribuídos, não outros registros de A.
-- [ ] Confirmar que o admin principal não lê documentos clínicos diretamente pelo SDK Firestore, mas acessa via Worker com motivo e evento de auditoria.
-- [ ] Confirmar que admin sem secret e profissional comum recebem negação/indisponibilidade e que nenhum deles consegue ler, criar, alterar ou excluir `audit_logs` diretamente.
-- [ ] Verificar que falha ao gravar auditoria impede a consulta ou alteração administrativa.
-
-## Validação registrada nesta branch
-
-- Testes Node com mocks: `node --experimental-strip-types --test tests/*.test.mjs` — 29 aprovados.
-- Verificador estático de regras: `node scripts/check-security-rules.mjs` — aprovado.
-- `npm run lint -- --pretty false` não concluiu: `tsc` não está instalado no ambiente.
-- `node scripts/verify-play-catalog.mjs` não concluiu porque `esbuild` não está instalado; portanto a suíte `npm test` completa não foi validada.
-- `npm run build` não concluiu: `vite` não está instalado no ambiente.
-- Testes do Firestore Emulator e passo CI do emulador permanecem pendentes.
-- Nenhum paciente real ou dado real foi usado nos testes; não houve deploy, merge ou alteração de dados.
+- [ ] Contas fictícias A e B; A cadastra paciente fictício e registros de anamnese, evolução, ABA, documento, atendimento, agenda e financeiro.
+- [ ] B não localiza em listagem/busca, não abre por URL/ID, não cria filho para o paciente de A, não atualiza nem exclui.
+- [ ] Mesmo `clinicId`/`institutionId` sem vínculo não concede acesso a B.
+- [ ] Profissional vinculado explicitamente (via backend admin) acessa somente o paciente vinculado.
+- [ ] Admin principal consulta globalmente pelo backend, com motivo; sem secret ou como profissional comum, recebe negação/indisponibilidade.
+- [ ] Cada consulta/alteração clínica do admin gera `audit_logs`; profissional comum não lê/altera/apaga auditoria; falha de auditoria bloqueia a operação.
+- [ ] Tentativas de autopromoção (`admins/{uid}`, `role`, status/plano, autoatribuição) são negadas.
