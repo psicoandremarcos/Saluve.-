@@ -1,6 +1,6 @@
 # Saluve
 
-Versão de código: **v1.0.0**. Esta release está em revisão; não representa publicação em produção nem em loja.
+Versão de código: **v1.1.0**. Esta release está em revisão; não representa publicação em produção nem em loja.
 
 - [Guia técnico consolidado: arquitetura, segurança, ambientes, backups, Android e PWA](docs/PRODUCAO_SEGURANCA_BACKUPS.md)
 - [Planos, trial e Mercado Pago](docs/PLANOS_ASSINATURAS_MERCADOPAGO.md)
