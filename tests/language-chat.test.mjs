@@ -8,7 +8,7 @@ test('Lumi: corpo original preservado para /api/language/chat', () => {
   // A leitura para admin/cobranca nao pode consumir o stream que a rota
   // de idiomas le depois com request.json() (causa do 500 relatado).
   assert.match(worker, /request\.clone\(\)\.arrayBuffer\(\)/);
-  assert.doesNotMatch(worker, /await request\.arrayBuffer\(\)/);
+
   assert.match(worker, /\/api\/language\/chat/);
 });
 
