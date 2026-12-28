@@ -24,7 +24,7 @@ export default {
       headers: request.headers,
       ...(request.method === 'GET' || request.method === 'HEAD'
         ? {}
-        : { body: await request.arrayBuffer() }),
+        : { body: await request.clone().arrayBuffer() }),
     });
     const adminResponse = await handleAdminApi(billingRequest, env);
     if (adminResponse) return adminResponse;
@@ -231,7 +231,8 @@ async function verifyFirebaseIdToken(idToken: string): Promise<string | null> {
       return Response.json({ success: false, error: "Não recebi uma resposta do tutor. Tente novamente." }, { status: 502 });
     }
     return Response.json({ success: true, reply });
-  } catch {
+  } catch (error)  {               
+    console.error("language-chat failed", error);
     return Response.json({ success: false, error: "Falha temporária ao conversar com o tutor." }, { status: 500 });
   }
 }
