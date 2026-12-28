@@ -97,8 +97,8 @@ test('admin global reads require the configured principal and audited session', 
     throw new Error('Firestore must not be called without the secret');
   }, async () => {
     const response = await handleAdminApi(
-      requestWithToken(fixture.token, { operation: 'list', collection: 'patients' }),
-      { ADMIN_EMAIL }
+      requestWithToken(fixture.token, { operation: 'list', collection: 'patients', reason: 'teste ficticio' }),
+      {}
     );
     assert.equal(response.status, 503);
   });
@@ -120,7 +120,7 @@ test('admin clinical data is withheld when the audit write fails', async () => {
         }],
       });
     }
-    if (url.pathname.endsWith('/audit_logs')) {
+    if (url.pathname.endsWith(':commit')) {
       return Response.json({ error: 'audit unavailable' }, { status: 503 });
     }
     throw new Error(`Unexpected request: ${url.href}`);
@@ -134,7 +134,7 @@ test('admin clinical data is withheld when the audit write fails', async () => {
       serviceEnv(fixture.servicePem)
     );
     assert.equal(response.status, 503);
-    assert.deepEqual(events.map((entry) => entry.split(' ')[0]), ['POST']);
+    assert.deepEqual(events.map((entry) => entry.split(' ')[0]), ['POST', 'DELETE']);
   });
 });
 
@@ -160,7 +160,7 @@ test('admin clinical reads return data only after an audit containing patient an
       assert.equal(audit.fields.reason.stringValue, 'Revisão de suporte fictícia');
       return Response.json({ name: 'fake-audit-log' });
     }
-    throw new Error(`Unexpected request: ${url.href}`);
+    if (url.pathname.endsWith(':commit')) { const body = JSON.parse(init.body); assert.equal(body.writes.length, 2); assert.match(body.writes[0].update.name, /audit_logs\//); assert.equal(body.writes[0].update.fields.action.stringValue, 'ADMIN_SESSION_OPEN'); assert.equal(body.writes[0].update.fields.reason.stringValue, 'Revisão de suporte fictícia'); assert.match(body.writes[1].update.name, /admin_access_sessions\//); assert.ok(body.writes[1].update.fields.expiresAt.timestampValue); return Response.json({ writeResults: [{}, {}] }); } if (url.pathname.includes('/admin_access_sessions/')) { return Response.json({}); } throw new Error(`Unexpected request: ${url.href}`);
   }, async () => {
     const response = await handleAdminApi(
       requestWithToken(fixture.token, {
@@ -173,6 +173,6 @@ test('admin clinical reads return data only after an audit containing patient an
     assert.equal(response.status, 200);
     const result = await response.json();
     assert.equal(result.documents[0].id, 'fake-patient');
-    assert.deepEqual(events.map((entry) => entry.split(' ')[0]), ['POST']);
+    assert.deepEqual(events.map((entry) => entry.split(' ')[0]), ['POST', 'GET', 'POST', 'DELETE']);
   });
 });
