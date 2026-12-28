@@ -1,0 +1,40 @@
+name: Correção temporária seção 14
+on:
+  push:
+    branches: [feature/secao-14-isolamento-admin]
+    paths: ['.github/workflows/patch-secao14-fix.yml']
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/secao-14-isolamento-admin
+      - name: Mover sessão para o endpoint admin
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('src/billing-api.ts')
+          s = p.read_text()
+          start = s.index('// Contorno sem Blaze')
+          marker = 'export async function handleAdminApi(\n  request: Request,\n  env: BillingApiEnv,\n  identity: Identity\n): Promise<Response> {\n'
+          end = s.index(marker, start) + len(marker)
+          session = s[start:s.index(marker, start)]
+          s = s[:start] + '  request: Request,\n  env: BillingApiEnv,\n  identity: Identity\n): Promise<Response> {\n' + s[end:]
+          orphan = '  request: Request,\n  env: BillingApiEnv\n): Promise<Response | null> {\n  const url = new URL(request.url);\n  if (url.pathname !== \'/api/admin/firestore\') return null;'
+          assert orphan in s, 'orfao nao encontrado'
+          s = s.replace(orphan, session + 'export async function handleAdminApi(\n' + orphan, 1)
+          assert s.count('async function openAdminSession') == 1
+          assert s.count('export async function handleAdminApi') == 1
+          p.write_text(s)
+          print('corrigido')
+          PY
+      - name: Commit e push
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/billing-api.ts
+          git commit -m 'fix(secao14): mover sessao auditada para o endpoint admin'
+          git push origin feature/secao-14-isolamento-admin
