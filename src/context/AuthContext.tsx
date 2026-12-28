@@ -1,8 +1,11 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { Capacitor } from '@capacitor/core';
 import {
   getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
+  GoogleAuthProvider,
+  signInWithCredential,
   signOut as firebaseSignOut,
   type User,
 } from 'firebase/auth';
@@ -60,6 +63,13 @@ function getLoginErrorMessage(error: unknown): string {
     case 'auth/web-storage-unsupported':
     case 'auth/operation-not-supported-in-this-environment':
       return 'Este navegador não está permitindo salvar a sessão do Google. Abra o Saluve diretamente no Chrome, fora de uma janela interna de outro aplicativo.';
+    case 'SIGN_IN_CANCELED':
+    case 'auth/sign-in-canceled':
+      return '';
+    case 'CREDENTIAL_NOT_AVAILABLE':
+      return 'Nenhuma conta Google disponivel neste aparelho. Adicione uma conta Google nas configuracoes do Android e tente novamente.';
+    case 'DEVELOPER_ERROR':
+      return 'Configuracao do login Google no Android incompleta (SHA-1/cliente OAuth). Avise o suporte.';
     default: {
       if (code) {
         return `Falha no login (${code}). Verifique a configuração do Google/Firebase para este endereço.`;
@@ -180,9 +190,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signInWithGoogle = useCallback(async () => {
     setAuthError(null);
     try {
-      // Popup sign-in is the Firebase-recommended alternative when redirect
-      // sign-in is affected by browsers that partition or block session storage.
-      await signInWithPopup(auth, googleProvider);
+      if (Capacitor.isNativePlatform()) {
+        // No APK o popup do Firebase fica em tela branca dentro da WebView;
+        // usa o seletor de contas nativo do Android e entrega a credencial
+        // ao SDK JS (skipNativeAuth), mantendo a sessao usada pelo Firestore.
+        const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication');
+        const result = await FirebaseAuthentication.signInWithGoogle();
+        const idToken = result.credential?.idToken;
+        if (!idToken) throw new Error('O login nativo do Google nao retornou credencial.');
+        await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+      } else {
+        await signInWithPopup(auth, googleProvider);
+      }
     } catch (err) {
       const message = getLoginErrorMessage(err);
       if (message) setAuthError(message);
@@ -190,6 +209,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    if (Capacitor.isNativePlatform()) {
+      try {
+        const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication');
+        await FirebaseAuthentication.signOut();
+      } catch { /* sessao JS e encerrada abaixo de qualquer forma */ }
+    }
     await firebaseSignOut(auth);
     setProfile(null);
   }, []);

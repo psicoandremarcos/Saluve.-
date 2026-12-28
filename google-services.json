@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "420222286149",
+    "project_id": "quadratic-infinity-zskhn",
+    "storage_bucket": "quadratic-infinity-zskhn.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:420222286149:android:5354b64013dc5cd732662c",
+        "android_client_info": {
+          "package_name": "com.saluve.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "420222286149-j7rip1r7blrqt3fuahra7pdbtp5bnijo.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC0QCxRg6e8L440naTIpndmKrTPOymnocE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "420222286149-j7rip1r7blrqt3fuahra7pdbtp5bnijo.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
