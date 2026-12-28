@@ -1,6 +1,11 @@
 name: Patch temporário seção 14 (sessão auditada)
 on:
   workflow_dispatch:
+  push:
+    branches: [feature/secao-14-isolamento-admin]
+    paths: ['.github/workflows/patch-secao14.yml']
+  
+  
 permissions:
   contents: write
 jobs:
