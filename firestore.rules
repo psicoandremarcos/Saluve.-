@@ -14,7 +14,7 @@ service cloud.firestore {
         && request.resource.data.reason is string
         && request.resource.data.reason.size() >= 1 && request.resource.data.reason.size() <= 500
         && request.resource.data.auditId is string && request.resource.data.auditId.size() >= 8
-        && request.resource.data.createdAt is string
+        && (request.resource.data.createdAt is string || request.resource.data.createdAt is timestamp)
         && request.resource.data.expiresAt is timestamp
         && request.resource.data.expiresAt > request.time
         && request.resource.data.expiresAt <= request.time + duration.value(5, 'm')
@@ -30,7 +30,7 @@ service cloud.firestore {
         && request.resource.data.actorEmail == request.auth.token.email
         && request.resource.data.action is string && request.resource.data.action.size() >= 1
         && request.resource.data.reason is string && request.resource.data.reason.size() >= 1
-        && request.resource.data.createdAt is string;
+        && (request.resource.data.createdAt is string || request.resource.data.createdAt is timestamp);
       allow get, list: if hasAdminSession();
       allow update, delete: if false;
     }
