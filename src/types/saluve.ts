@@ -72,7 +72,9 @@ export interface Patient extends OwnershipMetadata {
   shift?: string;
   medicalTeam?: string;
   allergiesCare?: string;
-  status: 'active' | 'paused' | 'discharged';
+  status: 'active' | 'paused' | 'discharged' | 'pre_cadastro';
+  createdBy?: string;
+  convertedAt?: string;
   notes?: string;
   createdAt: Timestamp | null;
   updatedAt: Timestamp | null;
@@ -367,7 +369,10 @@ export interface Appointment extends OwnershipMetadata {
   time: string;
   durationMin: number;
   sessionType: string;
-  status: 'scheduled' | 'confirmed' | 'completed' | 'cancelled';
+  status: 'pre_cadastrado' | 'scheduled' | 'confirmed' | 'in_progress' | 'completed' | 'cancelled' | 'no_show';
+  origin?: 'pre_cadastro' | 'agenda';
+  createdBy?: string;
+  guardianName?: string;
   notes?: string;
   createdAt: Timestamp | null;
   updatedAt: Timestamp | null;
