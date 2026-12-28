@@ -248,7 +248,6 @@ export async function savePatient(
       await setDoc(doc(db, 'patients', id), {
         ownerId: ownerUid,
         patientId: id,
-        createdBy: ownerUid,
         ...payload,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
