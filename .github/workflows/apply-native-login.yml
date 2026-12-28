@@ -1,0 +1,124 @@
+name: Aplicar login Google nativo (temporario)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  aplicar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Aplicar alteracoes
+        run: |
+          python3 - <<'PY'
+          import json, pathlib
+
+          p = pathlib.Path('package.json')
+          data = json.loads(p.read_text())
+          deps = data.setdefault('dependencies', {})
+          deps['@capacitor-firebase/authentication'] = '^7.0.0'
+          data['dependencies'] = dict(sorted(deps.items()))
+          p.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n')
+
+          p = pathlib.Path('capacitor.config.json')
+          data = json.loads(p.read_text())
+          data['plugins'] = {'FirebaseAuthentication': {'skipNativeAuth': True, 'providers': ['google.com']}}
+          p.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n')
+
+          p = pathlib.Path('src/context/AuthContext.tsx')
+          s = p.read_text()
+          s = s.replace("from 'react';", "from 'react';\nimport { Capacitor } from '@capacitor/core';", 1)
+          s = s.replace('  signInWithPopup,\n', '  signInWithPopup,\n  GoogleAuthProvider,\n  signInWithCredential,\n', 1)
+          old = """      // Popup sign-in is the Firebase-recommended alternative when redirect
+        // sign-in is affected by browsers that partition or block session storage.
+        await signInWithPopup(auth, googleProvider);"""
+          new = """      if (Capacitor.isNativePlatform()) {
+          // No APK o popup do Firebase fica em tela branca dentro da WebView;
+          // usa o seletor de contas nativo do Android e entrega a credencial
+          // ao SDK JS (skipNativeAuth), mantendo a sessao usada pelo Firestore.
+          const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication');
+          const result = await FirebaseAuthentication.signInWithGoogle();
+          const idToken = result.credential?.idToken;
+          if (!idToken) throw new Error('O login nativo do Google nao retornou credencial.');
+          await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+        } else {
+          await signInWithPopup(auth, googleProvider);
+        }"""
+          assert old in s, 'trecho signInWithPopup nao encontrado'
+          s = s.replace(old, new, 1)
+          old_out = """  const signOut = useCallback(async () => {
+      await firebaseSignOut(auth);"""
+          new_out = """  const signOut = useCallback(async () => {
+      if (Capacitor.isNativePlatform()) {
+        try {
+          const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication');
+          await FirebaseAuthentication.signOut();
+        } catch { /* sessao JS e encerrada abaixo de qualquer forma */ }
+      }
+      await firebaseSignOut(auth);"""
+          assert old_out in s, 'trecho signOut nao encontrado'
+          s = s.replace(old_out, new_out, 1)
+          marker = "    default: {"
+          cases = """    case 'SIGN_IN_CANCELED':
+      case 'auth/sign-in-canceled':
+        return '';
+      case 'CREDENTIAL_NOT_AVAILABLE':
+        return 'Nenhuma conta Google disponivel neste aparelho. Adicione uma conta Google nas configuracoes do Android e tente novamente.';
+      case 'DEVELOPER_ERROR':
+        return 'Configuracao do login Google no Android incompleta (SHA-1/cliente OAuth). Avise o suporte.';
+"""
+          assert marker in s
+          s = s.replace(marker, cases + marker, 1)
+          p.write_text(s)
+
+          p = pathlib.Path('.github/workflows/android.yml')
+          s = p.read_text()
+          anchor = "      - name: Adicionar plataforma Android\n        run: npx cap add android\n"
+          assert anchor in s, 'ancora cap add nao encontrada'
+          extra = anchor + '''
+            - name: Configurar Firebase Android
+              run: cp google-services.json android/app/google-services.json
+            - name: Assinatura fixa do APK (SHA-1 estavel)
+              env:
+                KEYSTORE_PASSWORD: ${{ secrets.SALUVE_KEYSTORE_ENCRYPTION_PASSWORD }}
+                GH_TOKEN: ${{ github.token }}
+              run: |
+                mkdir -p ~/.android
+                if git fetch --depth=1 origin android-signing-key 2>/dev/null && git cat-file -e FETCH_HEAD:debug.keystore.enc 2>/dev/null; then
+                  git show FETCH_HEAD:debug.keystore.enc > /tmp/debug.keystore.enc
+                  openssl enc -d -aes-256-cbc -pbkdf2 -pass env:KEYSTORE_PASSWORD -in /tmp/debug.keystore.enc -out ~/.android/debug.keystore
+                  echo "Keystore fixa restaurada da branch android-signing-key."
+                else
+                  keytool -genkeypair -v -keystore ~/.android/debug.keystore -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Android Debug,O=Saluve,C=BR"
+                  openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:KEYSTORE_PASSWORD -in ~/.android/debug.keystore -out /tmp/debug.keystore.enc
+                  rm -rf /tmp/signing && mkdir /tmp/signing && cd /tmp/signing
+                  git init -q && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                  cp /tmp/debug.keystore.enc . && git add debug.keystore.enc && git commit -qm "chore: keystore de debug criptografada (SHA-1 estavel)"
+                  git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:android-signing-key
+                  cd - >/dev/null
+                  echo "Keystore fixa gerada e guardada criptografada na branch android-signing-key."
+                fi
+                echo "Impressoes digitais da assinatura do APK:"
+                keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android | grep -E "SHA1|SHA256"
+          '''
+          s = s.replace(anchor, extra, 1)
+          old_rel = "      - name: Publicar APK em release p\u00fablica\n        env:"
+          assert old_rel in s, 'ancora release nao encontrada'
+          s = s.replace(old_rel, old_rel.replace('env:', "if: github.ref == 'refs/heads/main'\n        env:"), 1)
+          p.write_text(s)
+          print('Alteracoes aplicadas.')
+          PY
+      - name: Remover este workflow e commitar
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-native-login.yml
+          git add package.json capacitor.config.json src/context/AuthContext.tsx .github/workflows/android.yml
+          git commit -m "feat(android): login Google nativo via @capacitor-firebase/authentication"
+          git push origin HEAD:${{ github.ref_name }}
