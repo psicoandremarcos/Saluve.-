@@ -1,3 +1,4 @@
+- Pix avulso Mercado Pago (endpoint/UI/webhook) em homologação sandbox, enforcement de plano com grandfather/admin, atendimento em produção e retry/fallback Gemini da Lumi (EN/ES). Sem cobrança real e sem tocar pacientes reais.
 # Changelog
 
 ## 1.1.1 — 2026-12-28

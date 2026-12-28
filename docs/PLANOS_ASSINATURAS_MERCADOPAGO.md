@@ -65,3 +65,11 @@ Ordem de ativação futura: **backup verificado → reconciliar/aplicar a migra�
 
 Reversão antes de qualquer migração: não publicar Worker; manter branch/PR. Após migração autorizada, interromper checkout por configuração, manter registros financeiros e dados clínicos, e restaurar apenas a partir do backup verificado sob procedimento aprovado. Não apagar tabelas, pacientes, histórico ou contas como rollback.
 > Atualizacao 2026-12-28: notificacoes do painel podem chegar a origem com billing desligado (503). A assinatura e reconciliada server-side na leitura e em POST /api/billing/reconcile, sempre confirmando preapproval/pagamentos na API oficial; webhook assinado com billing desligado e apenas confirmado, sem gravar nem liberar acesso. Pix avulso: pendente (fora do escopo da assinatura por cartao), sem bloquear a homologacao do cartao.
+
+## Pix avulso, enforcement e atendimento (2026-12-28)
+
+- `POST /api/billing/pix` cria pagamento Pix avulso no Mercado Pago com preço do catálogo D1, assinatura `pending`, `external_reference` própria e `notification_url` para o webhook existente; o webhook `payment` aprovado ativa a assinatura pelo mesmo fluxo de reconciliação. A UI exibe QR Code e copia-e-cola.
+- Homologação: em `sandbox` o Pix é permitido; em produção fica bloqueado enquanto `BILLING_PIX_ENABLED=false`, portanto nenhuma cobrança real é criada por este deploy.
+- Enforcement ligado em produção com `BILLING_GRANDFATHER_CUTOFF=2026-12-28T16:51:56.000Z`: admin e contas existentes/legadas (registro até o corte ou sem registro de billing) não são bloqueados; registros novos após o corte seguem trial/assinatura.
+- Atendimento ligado no build de produção (`VITE_ATENDIMENTO_ENABLED=true`), mantendo rascunho local, retomada após interrupção e retorno à home ao encerrar.
+- Lumi: retry com backoff exponencial + jitter e fallback de modelo Gemini em respostas transitórias (408/425/429/5xx), com testes EN/ES.
