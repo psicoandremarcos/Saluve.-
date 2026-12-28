@@ -16,7 +16,7 @@
   },
   "d1_databases": [{"binding": "DB", "database_name": "saluve-assinaturas", "database_id": "0ca9fa53-b2f8-4fcb-81dc-c46b1a4f9868"}],
   "previews": {
-    "vars": {"BILLING_ENABLED": "true", "MERCADOPAGO_MODE": "sandbox"},
+    "vars": {"ADMIN_EMAIL": "andremarcos.am11@gmail.com", "BILLING_ENABLED": "true", "BILLING_ENFORCEMENT": "true", "MERCADOPAGO_MODE": "sandbox"},
     "d1_databases": [{"binding": "DB", "database_name": "saluve-assinaturas-preview", "database_id": "d2f000b9-1c8d-44e7-bee3-d0325f0aa73d"}]
   }
 }
