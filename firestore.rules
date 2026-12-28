@@ -4,13 +4,60 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // Default-deny global safety net
+    // Secao 14 sem Blaze: sessao administrativa curta, aberta atomicamente com auditoria.
+    match /admin_access_sessions/{sessionUid} {
+      allow get, delete: if isMainAdmin() && sessionUid == request.auth.uid;
+      allow create, update: if isMainAdmin() && sessionUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['actorUid','actorEmail','reason','auditId','createdAt','expiresAt'])
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.actorEmail == request.auth.token.email
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() >= 1 && request.resource.data.reason.size() <= 500
+        && request.resource.data.auditId is string && request.resource.data.auditId.size() >= 8
+        && (request.resource.data.createdAt is string || request.resource.data.createdAt is timestamp)
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(5, 'm')
+        && getAfter(/databases/$(database)/documents/audit_logs/$(request.resource.data.auditId)).data.actorUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/audit_logs/$(request.resource.data.auditId)).data.actorEmail == request.auth.token.email
+        && getAfter(/databases/$(database)/documents/audit_logs/$(request.resource.data.auditId)).data.action == 'ADMIN_SESSION_OPEN'
+        && getAfter(/databases/$(database)/documents/audit_logs/$(request.resource.data.auditId)).data.reason == request.resource.data.reason;
+      allow list: if false;
+    }
+    match /audit_logs/{auditId} {
+      allow create: if isMainAdmin()
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.actorEmail == request.auth.token.email
+        && request.resource.data.action is string && request.resource.data.action.size() >= 1
+        && request.resource.data.reason is string && request.resource.data.reason.size() >= 1
+        && (request.resource.data.createdAt is string || request.resource.data.createdAt is timestamp);
+      allow get, list: if hasAdminSession();
+      allow update, delete: if false;
+    }
+    match /admins/{adminId} {
+      allow get, list: if hasAdminSession();
+    }
+    match /users/{adminUserId} {
+      allow get, list: if hasAdminSession();
+      allow update: if hasAdminSession()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','approvedAt','notes','updatedAt']);
+    }
+    match /{adminCollection}/{adminDocId} {
+      allow get, list, create, update, delete: if hasAdminSession()
+        && adminCollection in ['patients','anamneses','evolutions','evaluations','reports','aba_programs','aba_sessions','aba_trials','screenings','atendimento_sessoes','appointments','financial_entries','financial_records','documents','interventions','pets','pet_feeds','mission_logs','mission_assignments','activity_results','library_items','activities'];
+    }
+    match /atendimento_sessoes/{adminSessionId}/anotacoes/{adminNoteId} {
+      allow get, list, create, update, delete: if hasAdminSession();
+    }
     // Sessao de atendimento: isolamento por profissional/proprietario.
     match /atendimento_sessoes/{sessionId} {
-      function isSessionOwner() { return isApproved() && resource.data.ownerId == request.auth.uid && resource.data.professionalId == request.auth.uid; }
+      function isSessionOwner() { return isApproved() && canAccessPatient(resource.data.patientId); }
       function validSession(data) {
-        return data.keys().hasOnly(['ownerId','professionalId','professionalName','patientId','patientName','status','startedAt','endedAt','lastSeenAt','createdAt','updatedAt'])
-          && data.ownerId == request.auth.uid && data.professionalId == request.auth.uid
+        return data.keys().hasOnly(['ownerId','createdBy','assignedProfessionalIds','clinicId','institutionId','professionalId','professionalName','patientId','patientName','status','startedAt','endedAt','lastSeenAt','createdAt','updatedAt'])
+          && optionalOwnershipFieldsValid(data)
+          && isValidId(data.ownerId) && isValidId(data.professionalId)
           && ownsPatient(data.patientId)
+          && data.ownerId == get(patientPath(data.patientId)).data.ownerId
           && data.patientName is string && data.patientName.size() <= 200
           && data.professionalName is string && data.professionalName.size() <= 200
           && data.status in ['em_atendimento','concluido']
@@ -18,27 +65,36 @@ service cloud.firestore {
           && (data.endedAt == null || data.endedAt is string);
       }
       allow get, list: if isSessionOwner();
-      allow create: if isApproved() && validSession(request.resource.data) && request.resource.data.status == 'em_atendimento' && request.resource.data.endedAt == null;
+      allow create: if isApproved() && validSession(request.resource.data)
+        && request.resource.data.professionalId == request.auth.uid
+        && request.resource.data.status == 'em_atendimento'
+        && request.resource.data.endedAt == null;
       // Vinculo paciente/profissional/inicio imutavel; conclusao e irreversivel; sem apagar.
       allow update: if isSessionOwner() && validSession(request.resource.data)
         && request.resource.data.patientId == resource.data.patientId
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.professionalId == resource.data.professionalId
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId','createdBy','assignedProfessionalIds','clinicId','institutionId'])
         && request.resource.data.startedAt == resource.data.startedAt
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','endedAt','lastSeenAt','updatedAt'])
         && resource.data.status == 'em_atendimento';
       allow delete: if false;
       match /anotacoes/{noteId} {
         function parentSession() { return get(/databases/$(database)/documents/atendimento_sessoes/$(sessionId)).data; }
         function validNote(data) {
-          return data.keys().hasOnly(['ownerId','professionalId','professionalName','patientId','sessionId','text','status','createdAt','updatedAt'])
-            && data.ownerId == request.auth.uid && data.professionalId == request.auth.uid
+          return data.keys().hasOnly(['ownerId','createdBy','assignedProfessionalIds','clinicId','institutionId','professionalId','professionalName','patientId','sessionId','text','status','createdAt','updatedAt'])
+            && optionalOwnershipFieldsValid(data)
+            && data.ownerId == parentSession().ownerId && data.professionalId == request.auth.uid
             && data.sessionId == sessionId && data.patientId == parentSession().patientId
-            && parentSession().ownerId == request.auth.uid
+            && canAccessPatient(data.patientId)
             && data.text is string && data.text.size() >= 1 && data.text.size() <= 20000
             && data.status == 'registrada' && data.createdAt is string && data.updatedAt is string;
         }
-        allow get, list: if isApproved() && resource.data.ownerId == request.auth.uid;
+        allow get, list: if canAccessPatient(resource.data.patientId);
         allow create: if isApproved() && validNote(request.resource.data) && parentSession().status == 'em_atendimento';
         // Autosave da mesma anotacao sem trocar paciente/sessao/autor/criacao; sem apagar.
-        allow update: if isApproved() && resource.data.ownerId == request.auth.uid && validNote(request.resource.data)
+        allow update: if canAccessPatient(resource.data.patientId) && validNote(request.resource.data)
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId','createdBy','assignedProfessionalIds','clinicId','institutionId'])
           && request.resource.data.createdAt == resource.data.createdAt && parentSession().status == 'em_atendimento';
         allow delete: if false;
       }
@@ -68,7 +124,14 @@ service cloud.firestore {
         request.auth.token.email is string &&
         request.auth.token.email.lower() == 'andremarcos.am11@gmail.com';
     }
-    function isAdmin() {
+    function isMainAdmin() { return isBootstrappedAdmin(); }
+function hasAdminSession() {
+  return isMainAdmin()
+    && exists(/databases/$(database)/documents/admin_access_sessions/$(request.auth.uid))
+    && get(/databases/$(database)/documents/admin_access_sessions/$(request.auth.uid)).data.actorUid == request.auth.uid
+    && get(/databases/$(database)/documents/admin_access_sessions/$(request.auth.uid)).data.expiresAt > request.time;
+}
+function isAdmin() {
       return isBootstrappedAdmin() || (
         isVerified() &&
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
@@ -84,13 +147,66 @@ service cloud.firestore {
     function isOwner(ownerId) {
       return isVerified() && request.auth.uid == ownerId;
     }
-    function ownsPatient(patientId) {
-      return isAdmin() || (
-        isApproved() &&
+    function patientPath(patientId) {
+      return /databases/$(database)/documents/patients/$(patientId);
+    }
+    function canAccessPatient(patientId) {
+      return isApproved() &&
         isValidId(patientId) &&
-        exists(/databases/$(database)/documents/patients/$(patientId)) &&
-        get(/databases/$(database)/documents/patients/$(patientId)).data.ownerId == request.auth.uid
-      );
+        exists(patientPath(patientId)) &&
+        (
+          get(patientPath(patientId)).data.ownerId == request.auth.uid ||
+          (
+            'assignedProfessionalIds' in get(patientPath(patientId)).data &&
+            get(patientPath(patientId)).data.assignedProfessionalIds is list &&
+            request.auth.uid in get(patientPath(patientId)).data.assignedProfessionalIds
+          )
+        );
+    }
+    function canAccessRecord(data) {
+      return isApproved() &&
+        (
+          (
+            'patientId' in data &&
+            data.patientId is string &&
+            exists(patientPath(data.patientId)) &&
+            canAccessPatient(data.patientId)
+          ) ||
+          (
+            (!('patientId' in data) || data.patientId == '') &&
+            data.ownerId == request.auth.uid
+          )
+        );
+    }
+    function canListRecord(data) {
+      return canAccessRecord(data);
+    }
+    function linkedRecordOwner(data) {
+      return !('patientId' in data) || data.patientId == '' ||
+        (
+          data.patientId is string &&
+          exists(patientPath(data.patientId)) &&
+          get(patientPath(data.patientId)).data.ownerId == data.ownerId
+        );
+    }
+    function createdByIsActor(data) {
+      return !('createdBy' in data) || data.createdBy == request.auth.uid;
+    }
+    function optionalOwnershipFieldsValid(data) {
+      return
+        (!('createdBy' in data) || isValidId(data.createdBy)) &&
+        (!('assignedProfessionalIds' in data) ||
+          (data.assignedProfessionalIds is list && data.assignedProfessionalIds.size() <= 100)) &&
+        optStr(data, 'clinicId', 128) &&
+        optStr(data, 'institutionId', 128);
+    }
+    function protectedOwnershipFieldsUnchanged() {
+      return !incoming().diff(existing()).affectedKeys().hasAny([
+        'ownerId', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId'
+      ]);
+    }
+    function ownsPatient(patientId) {
+      return canAccessPatient(patientId);
     }
     function financialPatientOk(data) { return !('patientId' in data) || data.patientId == '' || ownsPatient(data.patientId); } function optStr(data, key, maxLen) {
       return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
@@ -115,7 +231,7 @@ service cloud.firestore {
 
     function isValidAuditLog(data) {
       return data.keys().hasAll(['actorUid', 'actorEmail', 'action', 'targetType', 'targetId', 'createdAt']) &&
-        data.keys().hasOnly(['actorUid', 'actorEmail', 'action', 'targetType', 'targetId', 'details', 'createdAt']) &&
+        data.keys().hasOnly(['actorUid', 'actorEmail', 'action', 'targetType', 'targetId', 'details', 'patientId', 'reason', 'createdAt']) &&
         isValidId(data.actorUid) &&
         data.actorUid == request.auth.uid &&
         data.actorEmail is string && data.actorEmail.size() >= 3 && data.actorEmail.size() <= 160 &&
@@ -123,12 +239,16 @@ service cloud.firestore {
         data.targetType is string && data.targetType.size() >= 2 && data.targetType.size() <= 60 &&
         data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
         optStr(data, 'details', 500) &&
+        (!('patientId' in data) || isValidId(data.patientId)) &&
+        optStr(data, 'reason', 500) &&
         data.createdAt is timestamp;
     }
 
     function isValidPatient(data) {
       return data.keys().hasAll(['ownerId', 'name', 'birthDate', 'status', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['ownerId', 'name', 'birthDate', 'guardianName', 'guardianPhone', 'guardianEmail', 'secondaryContact', 'address', 'school', 'schoolStage', 'teacherName', 'shift', 'medicalTeam', 'allergiesCare', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'patientId', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'name', 'birthDate', 'guardianName', 'guardianPhone', 'guardianEmail', 'secondaryContact', 'address', 'school', 'schoolStage', 'teacherName', 'shift', 'medicalTeam', 'allergiesCare', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+        optionalOwnershipFieldsValid(data) &&
+        (!('patientId' in data) || data.patientId is string) &&
         isValidId(data.ownerId) &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 140 &&
         data.birthDate is string && data.birthDate.size() >= 4 && data.birthDate.size() <= 20 &&
@@ -151,7 +271,8 @@ service cloud.firestore {
 
     function isValidAnamnesis(data) {
       return data.keys().hasAll(['ownerId', 'patientId', 'version', 'status', 'currentStage', 'completedStagesCount', 'stages', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['ownerId', 'patientId', 'version', 'status', 'currentStage', 'completedStagesCount', 'stages', 'informantType', 'summary', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'patientId', 'version', 'status', 'currentStage', 'completedStagesCount', 'stages', 'informantType', 'summary', 'createdAt', 'updatedAt']) &&
+        optionalOwnershipFieldsValid(data) &&
         isValidId(data.ownerId) &&
         isValidId(data.patientId) &&
         data.version in ['structured-v2', 'legacy'] &&
@@ -167,7 +288,8 @@ service cloud.firestore {
 
     function isValidEvaluation(data) {
       return data.keys().hasAll(['ownerId', 'patientId', 'title', 'area', 'status', 'date', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['ownerId', 'patientId', 'title', 'area', 'instrument', 'performanceLevel', 'hypotheses', 'status', 'date', 'summary', 'observations', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'patientId', 'title', 'area', 'instrument', 'performanceLevel', 'hypotheses', 'status', 'date', 'summary', 'observations', 'createdAt', 'updatedAt']) &&
+        optionalOwnershipFieldsValid(data) &&
         isValidId(data.ownerId) &&
         isValidId(data.patientId) &&
         data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
@@ -185,7 +307,8 @@ service cloud.firestore {
 
     function isValidIntervention(data) {
       return data.keys().hasAll(['ownerId', 'patientId', 'title', 'domain', 'objective', 'progress', 'status', 'linkedMissionIds', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['ownerId', 'patientId', 'title', 'domain', 'objective', 'strategies', 'targetDate', 'weeklyFrequency', 'reviewCriteria', 'progress', 'status', 'linkedMissionIds', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'patientId', 'title', 'domain', 'objective', 'strategies', 'targetDate', 'weeklyFrequency', 'reviewCriteria', 'progress', 'status', 'linkedMissionIds', 'createdAt', 'updatedAt']) &&
+        optionalOwnershipFieldsValid(data) &&
         isValidId(data.ownerId) &&
         isValidId(data.patientId) &&
         data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
@@ -205,7 +328,8 @@ service cloud.firestore {
 
     function isValidAbaProgram(data) {
       return data.keys().hasAll(['ownerId', 'patientId', 'programName', 'domain', 'promptLevel', 'criterionPercent', 'trialsCount', 'independentCount', 'status', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['ownerId', 'patientId', 'programName', 'domain', 'targetBehavior', 'promptLevel', 'criterionPercent', 'trialsCount', 'independentCount', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'patientId', 'programName', 'domain', 'targetBehavior', 'promptLevel', 'criterionPercent', 'trialsCount', 'independentCount', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+        optionalOwnershipFieldsValid(data) &&
         isValidId(data.ownerId) &&
         isValidId(data.patientId) &&
         data.programName is string && data.programName.size() >= 1 && data.programName.size() <= 160 &&
@@ -223,7 +347,8 @@ service cloud.firestore {
 
     function isValidAbaSession(data) {
       return data.keys().hasAll(['ownerId', 'patientId', 'programId', 'programName', 'date', 'durationSec', 'frequencyCount', 'trialsTotal', 'independentCount', 'promptedCount', 'errorCount', 'noResponseCount', 'dominantPromptLevel', 'createdAt']) &&
-        data.keys().hasOnly(['ownerId', 'patientId', 'programId', 'programName', 'date', 'durationSec', 'frequencyCount', 'trialsTotal', 'independentCount', 'promptedCount', 'errorCount', 'noResponseCount', 'dominantPromptLevel', 'abcAntecedent', 'abcBehavior', 'abcConsequence', 'notes', 'createdAt']) &&
+        data.keys().hasOnly(['ownerId', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'patientId', 'programId', 'programName', 'date', 'durationSec', 'frequencyCount', 'trialsTotal', 'independentCount', 'promptedCount', 'errorCount', 'noResponseCount', 'dominantPromptLevel', 'abcAntecedent', 'abcBehavior', 'abcConsequence', 'notes', 'createdAt']) &&
+        optionalOwnershipFieldsValid(data) &&
         isValidId(data.ownerId) &&
         isValidId(data.patientId) &&
         isValidId(data.programId) &&
@@ -264,7 +389,8 @@ service cloud.firestore {
       let xp = data.get('xp', 0);
       let cn = data.get('coins', 0);
       return data.size() <= 54 &&
-        data.keys().hasOnly(['ownerId', 'patientId', 'name', 'species', 'accessory', 'decoration', 'stage', 'xp', 'feedsCount', 'missionsCompleted', 'inventory', 'careStats', 'worldVersion', 'needs', 'mood', 'currentRoom', 'coins', 'xpBonus', 'poopPresent', 'poopSpot', 'condition', 'conditionRecovery', 'lightOn', 'pillowPlaced', 'blanketOn', 'isSleeping', 'soapCoverage', 'rinseCoverage', 'outfit', 'roomTheme', 'discoveredForest', 'voiceReplyEnabled', 'soundVolume', 'soundMuted', 'reducedMotion', 'ownedShopIds', 'unlockedAchievements', 'coinLedger', 'careCount', 'bathCount', 'feedCount', 'playCount', 'shopPurchases', 'minigameStats', 'adaptiveDifficulty', 'therapistSettings', 'shortHistory', 'minigameProgress', 'lastTickAt', 'lastInteractionAt', 'lastMealAt', 'mealsSinceToilet', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'patientId', 'name', 'species', 'accessory', 'decoration', 'stage', 'xp', 'feedsCount', 'missionsCompleted', 'inventory', 'careStats', 'worldVersion', 'needs', 'mood', 'currentRoom', 'coins', 'xpBonus', 'poopPresent', 'poopSpot', 'condition', 'conditionRecovery', 'lightOn', 'pillowPlaced', 'blanketOn', 'isSleeping', 'soapCoverage', 'rinseCoverage', 'outfit', 'roomTheme', 'discoveredForest', 'voiceReplyEnabled', 'soundVolume', 'soundMuted', 'reducedMotion', 'ownedShopIds', 'unlockedAchievements', 'coinLedger', 'careCount', 'bathCount', 'feedCount', 'playCount', 'shopPurchases', 'minigameStats', 'adaptiveDifficulty', 'therapistSettings', 'shortHistory', 'minigameProgress', 'lastTickAt', 'lastInteractionAt', 'lastMealAt', 'mealsSinceToilet', 'createdAt', 'updatedAt']) &&
+        optionalOwnershipFieldsValid(data) &&
         nm is string && nm.size() >= 1 && nm.size() <= 60 &&
         sp in ['fox', 'turtle', 'bird', 'capybara', 'hedgehog', 'rabbit'] &&
         st is number && st >= 1 && st <= 5 &&
@@ -277,18 +403,19 @@ service cloud.firestore {
       let inc = request.resource.data;
       let ext = resource.data;
       return isValidId(patientId) &&
-        (isAdmin() || (isApproved() && ext.ownerId == request.auth.uid)) &&
+        isApproved() && canAccessPatient(patientId) &&
         inc.ownerId == ext.ownerId &&
         inc.patientId == ext.patientId &&
         inc.createdAt == ext.createdAt &&
         inc.updatedAt == request.time &&
-        !inc.diff(ext).affectedKeys().hasAny(['ownerId', 'patientId', 'createdAt']) &&
+        !inc.diff(ext).affectedKeys().hasAny(['ownerId', 'patientId', 'createdAt', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId']) &&
         isValidPet(inc);
     }
 
     function isValidPetFeedLog(data) {
       return data.keys().hasAll(['ownerId', 'patientId', 'foodKey', 'foodLabel', 'xpGained', 'createdAt']) &&
-        data.keys().hasOnly(['ownerId', 'patientId', 'foodKey', 'foodLabel', 'xpGained', 'createdAt']) &&
+        data.keys().hasOnly(['ownerId', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'patientId', 'foodKey', 'foodLabel', 'xpGained', 'createdAt']) &&
+        optionalOwnershipFieldsValid(data) &&
         isValidId(data.ownerId) &&
         isValidId(data.patientId) &&
         data.foodKey is string && data.foodKey.size() <= 40 &&
@@ -299,7 +426,8 @@ service cloud.firestore {
 
     function isValidMissionLog(data) {
       return data.keys().hasAll(['ownerId', 'patientId', 'missionId', 'missionTitle', 'domain', 'difficulty', 'attempts', 'correctCount', 'errorCount', 'durationSec', 'promptLevel', 'rewardFood', 'rewardQty', 'status', 'createdAt']) &&
-        data.keys().hasOnly(['ownerId', 'patientId', 'missionId', 'missionTitle', 'domain', 'difficulty', 'attempts', 'correctCount', 'errorCount', 'durationSec', 'promptLevel', 'rewardFood', 'rewardQty', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['ownerId', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'patientId', 'missionId', 'missionTitle', 'domain', 'difficulty', 'attempts', 'correctCount', 'errorCount', 'durationSec', 'promptLevel', 'rewardFood', 'rewardQty', 'status', 'createdAt']) &&
+        optionalOwnershipFieldsValid(data) &&
         isValidId(data.ownerId) &&
         isValidId(data.patientId) &&
         data.missionId is string && data.missionId.size() >= 1 && data.missionId.size() <= 80 &&
@@ -319,7 +447,8 @@ service cloud.firestore {
 
     function isValidScreening(data) {
       return data.keys().hasAll(['ownerId', 'patientId', 'domain', 'instrumentName', 'respondentType', 'classificationLevel', 'appliedDate', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['ownerId', 'patientId', 'domain', 'instrumentName', 'instrumentVersion', 'ageRange', 'referencePopulation', 'purpose', 'technicalReference', 'licensingNotes', 'respondentType', 'classificationLevel', 'appliedDate', 'attentionPoints', 'observations', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'patientId', 'domain', 'instrumentName', 'instrumentVersion', 'ageRange', 'referencePopulation', 'purpose', 'technicalReference', 'licensingNotes', 'respondentType', 'classificationLevel', 'appliedDate', 'attentionPoints', 'observations', 'createdAt', 'updatedAt']) &&
+        optionalOwnershipFieldsValid(data) &&
         isValidId(data.ownerId) &&
         isValidId(data.patientId) &&
         data.domain is string && data.domain.size() >= 1 && data.domain.size() <= 120 &&
@@ -341,7 +470,8 @@ service cloud.firestore {
 
     function isValidEvolution(data) {
       return data.keys().hasAll(['ownerId', 'patientId', 'type', 'title', 'date', 'content', 'status', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['ownerId', 'patientId', 'type', 'title', 'date', 'content', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'patientId', 'type', 'title', 'date', 'content', 'status', 'createdAt', 'updatedAt']) &&
+        optionalOwnershipFieldsValid(data) &&
         isValidId(data.ownerId) &&
         isValidId(data.patientId) &&
         data.type in ['evolution', 'report'] &&
@@ -355,7 +485,8 @@ service cloud.firestore {
 
     function isValidAppointment(data) {
       return data.keys().hasAll(['ownerId', 'patientId', 'patientName', 'date', 'time', 'durationMin', 'sessionType', 'status', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['ownerId', 'patientId', 'patientName', 'date', 'time', 'durationMin', 'sessionType', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'patientId', 'patientName', 'date', 'time', 'durationMin', 'sessionType', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+        optionalOwnershipFieldsValid(data) &&
         isValidId(data.ownerId) &&
         isValidId(data.patientId) &&
         data.patientName is string && data.patientName.size() >= 1 && data.patientName.size() <= 140 &&
@@ -371,7 +502,8 @@ service cloud.firestore {
 
     function isValidFinancialEntry(data) {
       return data.keys().hasAll(['ownerId', 'type', 'category', 'description', 'amount', 'date', 'status', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['ownerId', 'patientId', 'patientName', 'type', 'category', 'description', 'amount', 'date', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'patientId', 'patientName', 'type', 'category', 'description', 'amount', 'date', 'status', 'createdAt', 'updatedAt']) &&
+        optionalOwnershipFieldsValid(data) &&
         isValidId(data.ownerId) &&
         optStr(data, 'patientId', 128) &&
         optStr(data, 'patientName', 140) &&
@@ -383,6 +515,44 @@ service cloud.firestore {
         data.status in ['paid', 'pending', 'overdue'] &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
+    }
+
+    function isValidLinkedDocument(data) {
+      return data.keys().hasAll(['ownerId', 'patientId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'patientId', 'title', 'name', 'fileName', 'fileUrl', 'storagePath', 'type', 'contentType', 'notes', 'createdAt', 'updatedAt']) &&
+        optionalOwnershipFieldsValid(data) &&
+        isValidId(data.ownerId) && isValidId(data.patientId) &&
+        optStr(data, 'title', 180) && optStr(data, 'name', 180) &&
+        optStr(data, 'fileName', 240) && optStr(data, 'fileUrl', 2000) &&
+        optStr(data, 'storagePath', 1000) && optStr(data, 'type', 80) &&
+        optStr(data, 'contentType', 120) && optStr(data, 'notes', 2000) &&
+        data.createdAt is timestamp && data.updatedAt is timestamp;
+    }
+
+    function isValidAbaTrial(data) {
+      return data.keys().hasAll(['ownerId', 'patientId', 'createdAt']) &&
+        data.keys().hasOnly(['ownerId', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'patientId', 'programId', 'sessionId', 'abaSessionId', 'trialNumber', 'target', 'promptLevel', 'response', 'outcome', 'notes', 'date', 'createdAt', 'updatedAt']) &&
+        optionalOwnershipFieldsValid(data) &&
+        isValidId(data.ownerId) && isValidId(data.patientId) &&
+        optStr(data, 'programId', 128) && optStr(data, 'sessionId', 128) &&
+        optStr(data, 'abaSessionId', 128) && optStr(data, 'target', 240) &&
+        optStr(data, 'promptLevel', 60) && optStr(data, 'response', 200) &&
+        optStr(data, 'outcome', 40) && optStr(data, 'notes', 1000) &&
+        optStr(data, 'date', 20) &&
+        (!('trialNumber' in data) || (data.trialNumber is number && data.trialNumber >= 0 && data.trialNumber <= 10000)) &&
+        data.createdAt is timestamp && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll(['ownerId', 'patientId', 'title', 'date', 'content', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'patientId', 'title', 'date', 'content', 'status', 'createdAt', 'updatedAt']) &&
+        optionalOwnershipFieldsValid(data) &&
+        isValidId(data.ownerId) && isValidId(data.patientId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 180 &&
+        data.date is string && data.date.size() <= 20 &&
+        data.content is string && data.content.size() <= 16000 &&
+        (!('status' in data) || data.status in ['draft', 'pending_review', 'finalized']) &&
+        data.createdAt is timestamp && data.updatedAt is timestamp;
     }
 
     function isValidLibraryItem(data) {
@@ -427,7 +597,8 @@ service cloud.firestore {
 
     function isValidMissionAssignment(data) {
       return data.keys().hasAll(['ownerId', 'patientId', 'activityId', 'activityTitle', 'category', 'skillArea', 'difficulty', 'status', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['ownerId', 'patientId', 'activityId', 'activityTitle', 'category', 'skillArea', 'difficulty', 'status', 'dueDate', 'notes', 'targetTrials', 'completedCount', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'patientId', 'activityId', 'activityTitle', 'category', 'skillArea', 'difficulty', 'status', 'dueDate', 'notes', 'targetTrials', 'completedCount', 'createdAt', 'updatedAt']) &&
+        optionalOwnershipFieldsValid(data) &&
         isValidId(data.ownerId) &&
         isValidId(data.patientId) &&
         isValidId(data.activityId) &&
@@ -446,7 +617,8 @@ service cloud.firestore {
 
     function isValidActivityResult(data) {
       return data.keys().hasAll(['ownerId', 'patientId', 'activityId', 'activityTitle', 'category', 'executionMode', 'score', 'attempts', 'promptLevel', 'durationSec', 'points', 'stars', 'status', 'createdAt']) &&
-        data.keys().hasOnly(['ownerId', 'patientId', 'activityId', 'activityTitle', 'category', 'assignmentId', 'executionMode', 'score', 'attempts', 'promptLevel', 'durationSec', 'points', 'stars', 'status', 'metadata', 'createdAt']) &&
+        data.keys().hasOnly(['ownerId', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'patientId', 'activityId', 'activityTitle', 'category', 'assignmentId', 'executionMode', 'score', 'attempts', 'promptLevel', 'durationSec', 'points', 'stars', 'status', 'metadata', 'createdAt']) &&
+        optionalOwnershipFieldsValid(data) &&
         isValidId(data.ownerId) &&
         isValidId(data.patientId) &&
         isValidId(data.activityId) &&
@@ -467,15 +639,14 @@ service cloud.firestore {
 
     // ---------- Admin Registry ----------
     match /admins/{adminUid} {
-      allow get: if isValidId(adminUid) && (isBootstrappedAdmin() || (isVerified() && request.auth.uid == adminUid));
-      allow list: if isBootstrappedAdmin();
-      allow create, update, delete: if isValidId(adminUid) && isBootstrappedAdmin();
+      allow get: if isValidId(adminUid) && isVerified() && request.auth.uid == adminUid;
+      allow list, create, update, delete: if false;
     }
 
     // ---------- Users & Manual Approval Gate ----------
     match /users/{userId} {
-      allow get: if isValidId(userId) && (isAdmin() || (isVerified() && request.auth.uid == userId));
-      allow list: if isAdmin();
+      allow get: if isValidId(userId) && isVerified() && request.auth.uid == userId;
+      allow list: if false;
 
       allow create: if isValidId(userId) && isVerified() &&
         request.auth.uid == userId &&
@@ -497,10 +668,6 @@ service cloud.firestore {
         incoming().requestedAt == existing().requestedAt &&
         incoming().updatedAt == request.time &&
         (
-          (isAdmin() &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'specialty', 'status', 'approvedAt', 'notes', 'lastAccessAt', 'updatedAt']) &&
-            (existing().email.lower() != 'andremarcos.am11@gmail.com' || incoming().status == 'approved')
-          ) ||
           (isOwner(userId) &&
             incoming().role == existing().role &&
             incoming().status == existing().status &&
@@ -513,42 +680,45 @@ service cloud.firestore {
 
     // ---------- Audit Logs (Immutable) ----------
     match /audit_logs/{logId} {
-      allow get: if isValidId(logId) && isAdmin();
-      allow list: if isAdmin();
-      allow create: if isValidId(logId) && isApproved() &&
-        isValidAuditLog(incoming()) &&
-        incoming().createdAt == request.time;
-      allow update, delete: if false;
+      allow read, write: if false;
     }
 
     // ---------- Patients ----------
     match /patients/{patientId} {
-      allow get: if isValidId(patientId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
-      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+      allow get: if isValidId(patientId) && canAccessPatient(patientId);
+      allow list: if isApproved() &&
+       'ownerId' in resource.data &&  (resource.data.ownerId == request.auth.uid);
+        allow list: if isApproved() && (
+            request.auth.uid in resource.data.assignedProfessionalIds);
 
       allow create: if isValidId(patientId) && isApproved() &&
         isValidPatient(incoming()) &&
         incoming().ownerId == request.auth.uid &&
+        !incoming().keys().hasAny(['assignedProfessionalIds']) &&
+        createdByIsActor(incoming()) &&
+        (!('patientId' in incoming()) || incoming().patientId == patientId) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
 
       allow update: if isValidId(patientId) && isValidPatient(incoming()) &&
+        isApproved() && existing().ownerId == request.auth.uid &&
         incoming().ownerId == existing().ownerId &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'birthDate', 'guardianName', 'guardianPhone', 'guardianEmail', 'secondaryContact', 'address', 'school', 'schoolStage', 'teacherName', 'shift', 'medicalTeam', 'allergiesCare', 'status', 'notes', 'updatedAt']) &&
-        (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+        incoming().diff(existing()).affectedKeys().hasOnly(['patientId', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'name', 'birthDate', 'guardianName', 'guardianPhone', 'guardianEmail', 'secondaryContact', 'address', 'school', 'schoolStage', 'teacherName', 'shift', 'medicalTeam', 'allergiesCare', 'status', 'notes', 'updatedAt']) &&
+        !incoming().diff(existing()).affectedKeys().hasAny(['assignedProfessionalIds']) &&
+        !incoming().diff(existing()).affectedKeys().hasAny(['ownerId']);
 
-      allow delete: if isValidId(patientId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow delete: if isValidId(patientId) && isApproved() && existing().ownerId == request.auth.uid;
     }
 
     // ---------- Anamneses ----------
     match /anamneses/{anamnesisId} {
-      allow get: if isValidId(anamnesisId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
-      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+      allow get: if isValidId(anamnesisId) && canAccessRecord(existing());
+      allow list: if canListRecord(resource.data);
       allow create: if isValidId(anamnesisId) && isApproved() &&
         isValidAnamnesis(incoming()) &&
-        incoming().ownerId == request.auth.uid &&
+        linkedRecordOwner(incoming()) && createdByIsActor(incoming()) &&
         ownsPatient(incoming().patientId) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
@@ -557,18 +727,20 @@ service cloud.firestore {
         incoming().patientId == existing().patientId &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'currentStage', 'completedStagesCount', 'stages', 'informantType', 'summary', 'updatedAt']) &&
-        (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
-      allow delete: if isValidId(anamnesisId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+        incoming().diff(existing()).affectedKeys().hasOnly(['createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'status', 'currentStage', 'completedStagesCount', 'stages', 'informantType', 'summary', 'updatedAt']) &&
+        canAccessRecord(existing()) &&
+        (!incoming().diff(existing()).affectedKeys().hasAny(['createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId']) ||
+          get(patientPath(existing().patientId)).data.ownerId == request.auth.uid);
+      allow delete: if isValidId(anamnesisId) && canAccessRecord(existing());
     }
 
     // ---------- Evaluations ----------
     match /evaluations/{evaluationId} {
-      allow get: if isValidId(evaluationId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
-      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+      allow get: if isValidId(evaluationId) && canAccessRecord(existing());
+      allow list: if canListRecord(resource.data);
       allow create: if isValidId(evaluationId) && isApproved() &&
         isValidEvaluation(incoming()) &&
-        incoming().ownerId == request.auth.uid &&
+        linkedRecordOwner(incoming()) && createdByIsActor(incoming()) &&
         ownsPatient(incoming().patientId) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
@@ -577,18 +749,20 @@ service cloud.firestore {
         incoming().patientId == existing().patientId &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'area', 'instrument', 'performanceLevel', 'hypotheses', 'status', 'date', 'summary', 'observations', 'updatedAt']) &&
-        (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
-      allow delete: if isValidId(evaluationId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+        incoming().diff(existing()).affectedKeys().hasOnly(['createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'title', 'area', 'instrument', 'performanceLevel', 'hypotheses', 'status', 'date', 'summary', 'observations', 'updatedAt']) &&
+        canAccessRecord(existing()) &&
+        (!incoming().diff(existing()).affectedKeys().hasAny(['createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId']) ||
+          get(patientPath(existing().patientId)).data.ownerId == request.auth.uid);
+      allow delete: if isValidId(evaluationId) && canAccessRecord(existing());
     }
 
     // ---------- Interventions ----------
     match /interventions/{interventionId} {
-      allow get: if isValidId(interventionId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
-      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+      allow get: if isValidId(interventionId) && canAccessRecord(existing());
+      allow list: if canListRecord(resource.data);
       allow create: if isValidId(interventionId) && isApproved() &&
         isValidIntervention(incoming()) &&
-        incoming().ownerId == request.auth.uid &&
+        linkedRecordOwner(incoming()) && createdByIsActor(incoming()) &&
         ownsPatient(incoming().patientId) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
@@ -597,18 +771,20 @@ service cloud.firestore {
         incoming().patientId == existing().patientId &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'domain', 'objective', 'strategies', 'targetDate', 'weeklyFrequency', 'reviewCriteria', 'progress', 'status', 'linkedMissionIds', 'updatedAt']) &&
-        (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
-      allow delete: if isValidId(interventionId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+        incoming().diff(existing()).affectedKeys().hasOnly(['createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'title', 'domain', 'objective', 'strategies', 'targetDate', 'weeklyFrequency', 'reviewCriteria', 'progress', 'status', 'linkedMissionIds', 'updatedAt']) &&
+        canAccessRecord(existing()) &&
+        (!incoming().diff(existing()).affectedKeys().hasAny(['createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId']) ||
+          get(patientPath(existing().patientId)).data.ownerId == request.auth.uid);
+      allow delete: if isValidId(interventionId) && canAccessRecord(existing());
     }
 
     // ---------- ABA Programs ----------
     match /aba_programs/{programId} {
-      allow get: if isValidId(programId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
-      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+      allow get: if isValidId(programId) && canAccessRecord(existing());
+      allow list: if canListRecord(resource.data);
       allow create: if isValidId(programId) && isApproved() &&
         isValidAbaProgram(incoming()) &&
-        incoming().ownerId == request.auth.uid &&
+        linkedRecordOwner(incoming()) && createdByIsActor(incoming()) &&
         ownsPatient(incoming().patientId) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
@@ -617,72 +793,74 @@ service cloud.firestore {
         incoming().patientId == existing().patientId &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['programName', 'domain', 'targetBehavior', 'promptLevel', 'criterionPercent', 'trialsCount', 'independentCount', 'status', 'notes', 'updatedAt']) &&
-        (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
-      allow delete: if isValidId(programId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+        incoming().diff(existing()).affectedKeys().hasOnly(['createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'programName', 'domain', 'targetBehavior', 'promptLevel', 'criterionPercent', 'trialsCount', 'independentCount', 'status', 'notes', 'updatedAt']) &&
+        canAccessRecord(existing()) &&
+        (!incoming().diff(existing()).affectedKeys().hasAny(['createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId']) ||
+          get(patientPath(existing().patientId)).data.ownerId == request.auth.uid);
+      allow delete: if isValidId(programId) && canAccessRecord(existing());
     }
 
     // ---------- ABA Sessions (Detailed Trials, Frequency, Duration, ABC) ----------
     match /aba_sessions/{sessionId} {
-      allow get: if isValidId(sessionId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
-      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+      allow get: if isValidId(sessionId) && canAccessRecord(existing());
+      allow list: if canListRecord(resource.data);
       allow create: if isValidId(sessionId) && isApproved() &&
         isValidAbaSession(incoming()) &&
-        incoming().ownerId == request.auth.uid &&
+        linkedRecordOwner(incoming()) && createdByIsActor(incoming()) &&
         ownsPatient(incoming().patientId) &&
         incoming().createdAt == request.time;
       allow update: if false;
-      allow delete: if isValidId(sessionId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+      allow delete: if isValidId(sessionId) && canAccessRecord(existing());
     }
 
     // ---------- Saluve Play Pets ----------
     match /pets/{patientId} {
-      allow get: if isValidId(patientId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
-      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+      allow get: if isValidId(patientId) && canAccessRecord(existing());
+      allow list: if canListRecord(resource.data);
       allow create: if isValidId(patientId) && isApproved() &&
         isValidPet(incoming()) &&
         incoming().patientId == patientId &&
-        incoming().ownerId == request.auth.uid &&
+        linkedRecordOwner(incoming()) && createdByIsActor(incoming()) &&
         ownsPatient(patientId) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
       allow update: if canUpdatePet(patientId);
-      allow delete: if isValidId(patientId) && isAdmin();
+      allow delete: if isValidId(patientId) && canAccessRecord(existing());
     }
 
     // ---------- Saluve Play Feeding History ----------
     match /pet_feeds/{feedId} {
-      allow get: if isValidId(feedId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
-      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+      allow get: if isValidId(feedId) && canAccessRecord(existing());
+      allow list: if canListRecord(resource.data);
       allow create: if isValidId(feedId) && isApproved() &&
         isValidPetFeedLog(incoming()) &&
-        incoming().ownerId == request.auth.uid &&
+        linkedRecordOwner(incoming()) && createdByIsActor(incoming()) &&
         ownsPatient(incoming().patientId) &&
         incoming().createdAt == request.time;
       allow update: if false;
-      allow delete: if isValidId(feedId) && isAdmin();
+      allow delete: if isValidId(feedId) && canAccessRecord(existing());
     }
 
     // ---------- Saluve Play Mission Logs ----------
     match /mission_logs/{logId} {
-      allow get: if isValidId(logId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
-      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+      allow get: if isValidId(logId) && canAccessRecord(existing());
+      allow list: if canListRecord(resource.data);
       allow create: if isValidId(logId) && isApproved() &&
         isValidMissionLog(incoming()) &&
-        incoming().ownerId == request.auth.uid &&
+        linkedRecordOwner(incoming()) && createdByIsActor(incoming()) &&
         ownsPatient(incoming().patientId) &&
         incoming().createdAt == request.time;
       allow update: if false;
-      allow delete: if isValidId(logId) && isAdmin();
+      allow delete: if isValidId(logId) && canAccessRecord(existing());
     }
 
     // ---------- DSM-5-TR Screenings ----------
     match /screenings/{screeningId} {
-      allow get: if isValidId(screeningId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
-      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+      allow get: if isValidId(screeningId) && canAccessRecord(existing());
+      allow list: if canListRecord(resource.data);
       allow create: if isValidId(screeningId) && isApproved() &&
         isValidScreening(incoming()) &&
-        incoming().ownerId == request.auth.uid &&
+        linkedRecordOwner(incoming()) && createdByIsActor(incoming()) &&
         ownsPatient(incoming().patientId) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
@@ -691,18 +869,20 @@ service cloud.firestore {
         incoming().patientId == existing().patientId &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['domain', 'instrumentName', 'instrumentVersion', 'ageRange', 'referencePopulation', 'purpose', 'technicalReference', 'licensingNotes', 'respondentType', 'classificationLevel', 'appliedDate', 'attentionPoints', 'observations', 'updatedAt']) &&
-        (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
-      allow delete: if isValidId(screeningId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+        incoming().diff(existing()).affectedKeys().hasOnly(['createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'domain', 'instrumentName', 'instrumentVersion', 'ageRange', 'referencePopulation', 'purpose', 'technicalReference', 'licensingNotes', 'respondentType', 'classificationLevel', 'appliedDate', 'attentionPoints', 'observations', 'updatedAt']) &&
+        canAccessRecord(existing()) &&
+        (!incoming().diff(existing()).affectedKeys().hasAny(['createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId']) ||
+          get(patientPath(existing().patientId)).data.ownerId == request.auth.uid);
+      allow delete: if isValidId(screeningId) && canAccessRecord(existing());
     }
 
     // ---------- Evolutions & Technical Reports ----------
     match /evolutions/{evolutionId} {
-      allow get: if isValidId(evolutionId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
-      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+      allow get: if isValidId(evolutionId) && canAccessRecord(existing());
+      allow list: if canListRecord(resource.data);
       allow create: if isValidId(evolutionId) && isApproved() &&
         isValidEvolution(incoming()) &&
-        incoming().ownerId == request.auth.uid &&
+        linkedRecordOwner(incoming()) && createdByIsActor(incoming()) &&
         ownsPatient(incoming().patientId) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
@@ -711,18 +891,20 @@ service cloud.firestore {
         incoming().patientId == existing().patientId &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['type', 'title', 'date', 'content', 'status', 'updatedAt']) &&
-        (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
-      allow delete: if isValidId(evolutionId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+        incoming().diff(existing()).affectedKeys().hasOnly(['createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'type', 'title', 'date', 'content', 'status', 'updatedAt']) &&
+        canAccessRecord(existing()) &&
+        (!incoming().diff(existing()).affectedKeys().hasAny(['createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId']) ||
+          get(patientPath(existing().patientId)).data.ownerId == request.auth.uid);
+      allow delete: if isValidId(evolutionId) && canAccessRecord(existing());
     }
 
     // ---------- Appointments ----------
     match /appointments/{appointmentId} {
-      allow get: if isValidId(appointmentId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
-      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+      allow get: if isValidId(appointmentId) && canAccessRecord(existing());
+      allow list: if canListRecord(resource.data);
       allow create: if isValidId(appointmentId) && isApproved() &&
         isValidAppointment(incoming()) &&
-        incoming().ownerId == request.auth.uid &&
+        linkedRecordOwner(incoming()) && createdByIsActor(incoming()) &&
         ownsPatient(incoming().patientId) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
@@ -731,27 +913,110 @@ service cloud.firestore {
         incoming().patientId == existing().patientId &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['patientName', 'date', 'time', 'durationMin', 'sessionType', 'status', 'notes', 'updatedAt']) &&
-        (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
-      allow delete: if isValidId(appointmentId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+        incoming().diff(existing()).affectedKeys().hasOnly(['createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'patientName', 'date', 'time', 'durationMin', 'sessionType', 'status', 'notes', 'updatedAt']) &&
+        canAccessRecord(existing()) &&
+        (!incoming().diff(existing()).affectedKeys().hasAny(['createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId']) ||
+          get(patientPath(existing().patientId)).data.ownerId == request.auth.uid);
+      allow delete: if isValidId(appointmentId) && canAccessRecord(existing());
     }
 
     // ---------- Financial Entries ----------
     match /financial_entries/{entryId} {
-      allow get: if isValidId(entryId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
-      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+      allow get: if isValidId(entryId) && canAccessRecord(existing());
+      allow list: if canListRecord(resource.data);
       allow create: if isValidId(entryId) && isApproved() &&
         isValidFinancialEntry(incoming()) && financialPatientOk(incoming()) &&
-        incoming().ownerId == request.auth.uid &&
+        linkedRecordOwner(incoming()) && createdByIsActor(incoming()) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
       allow update: if isValidId(entryId) && isValidFinancialEntry(incoming()) && financialPatientOk(incoming()) &&
         incoming().ownerId == existing().ownerId &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['patientId', 'patientName', 'type', 'category', 'description', 'amount', 'date', 'status', 'updatedAt']) &&
-        (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
-      allow delete: if isValidId(entryId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+        incoming().diff(existing()).affectedKeys().hasOnly(['patientId', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'patientName', 'type', 'category', 'description', 'amount', 'date', 'status', 'updatedAt']) &&
+        canAccessRecord(existing()) &&
+        (!incoming().diff(existing()).affectedKeys().hasAny(['createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId']) ||
+          get(patientPath(existing().patientId)).data.ownerId == request.auth.uid);
+      allow delete: if isValidId(entryId) && canAccessRecord(existing());
+    }
+
+    match /financial_records/{entryId} {
+      allow get: if isValidId(entryId) && canAccessRecord(existing());
+      allow list: if canListRecord(resource.data);
+      allow create: if isValidId(entryId) && isApproved() &&
+        isValidFinancialEntry(incoming()) && financialPatientOk(incoming()) &&
+        linkedRecordOwner(incoming()) && createdByIsActor(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(entryId) && isValidFinancialEntry(incoming()) &&
+        financialPatientOk(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().patientId == existing().patientId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['patientName', 'type', 'category', 'description', 'amount', 'date', 'status', 'updatedAt']) &&
+        canAccessRecord(existing());
+      allow delete: if isValidId(entryId) && canAccessRecord(existing());
+    }
+
+    match /documents/{documentId} {
+      allow get: if isValidId(documentId) && canAccessRecord(existing());
+      allow list: if canListRecord(resource.data);
+      allow create: if isValidId(documentId) && isApproved() &&
+        isValidLinkedDocument(incoming()) &&
+        linkedRecordOwner(incoming()) && createdByIsActor(incoming()) &&
+        ownsPatient(incoming().patientId) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(documentId) && isValidLinkedDocument(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().patientId == existing().patientId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'title', 'name', 'fileName', 'fileUrl', 'storagePath', 'type', 'contentType', 'notes', 'updatedAt']) &&
+        canAccessRecord(existing()) &&
+        (!incoming().diff(existing()).affectedKeys().hasAny(['createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId']) ||
+          get(patientPath(existing().patientId)).data.ownerId == request.auth.uid);
+      allow delete: if isValidId(documentId) && canAccessRecord(existing());
+    }
+
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && canAccessRecord(existing());
+      allow list: if canListRecord(resource.data);
+      allow create: if isValidId(reportId) && isApproved() &&
+        isValidReport(incoming()) &&
+        linkedRecordOwner(incoming()) && createdByIsActor(incoming()) &&
+        ownsPatient(incoming().patientId) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(reportId) && isValidReport(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().patientId == existing().patientId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'title', 'date', 'content', 'status', 'updatedAt']) &&
+        canAccessRecord(existing()) &&
+        (!incoming().diff(existing()).affectedKeys().hasAny(['createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId']) ||
+          get(patientPath(existing().patientId)).data.ownerId == request.auth.uid);
+      allow delete: if isValidId(reportId) && canAccessRecord(existing());
+    }
+
+    match /aba_trials/{trialId} {
+      allow get: if isValidId(trialId) && canAccessRecord(existing());
+      allow list: if canListRecord(resource.data);
+      allow create: if isValidId(trialId) && isApproved() &&
+        isValidAbaTrial(incoming()) &&
+        linkedRecordOwner(incoming()) && createdByIsActor(incoming()) &&
+        ownsPatient(incoming().patientId) &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(trialId) && isValidAbaTrial(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().patientId == existing().patientId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'programId', 'sessionId', 'abaSessionId', 'trialNumber', 'target', 'promptLevel', 'response', 'outcome', 'notes', 'date', 'updatedAt']) &&
+        canAccessRecord(existing()) &&
+        (!incoming().diff(existing()).affectedKeys().hasAny(['createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId']) ||
+          get(patientPath(existing().patientId)).data.ownerId == request.auth.uid);
+      allow delete: if isValidId(trialId) && canAccessRecord(existing());
     }
 
     // ---------- Technical Library ----------
@@ -792,11 +1057,11 @@ service cloud.firestore {
 
     // ---------- Saluve Play Mission Assignments (Selected per Patient) ----------
     match /mission_assignments/{assignmentId} {
-      allow get: if isValidId(assignmentId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
-      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+      allow get: if isValidId(assignmentId) && canAccessRecord(existing());
+      allow list: if canListRecord(resource.data);
       allow create: if isValidId(assignmentId) && isApproved() &&
         isValidMissionAssignment(incoming()) &&
-        incoming().ownerId == request.auth.uid &&
+        linkedRecordOwner(incoming()) && createdByIsActor(incoming()) &&
         ownsPatient(incoming().patientId) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
@@ -806,22 +1071,22 @@ service cloud.firestore {
         incoming().activityId == existing().activityId &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        !incoming().diff(existing()).affectedKeys().hasAny(['ownerId', 'patientId', 'activityId', 'createdAt']) &&
-        (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
-      allow delete: if isValidId(assignmentId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
+        !incoming().diff(existing()).affectedKeys().hasAny(['ownerId', 'patientId', 'activityId', 'createdAt', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId']) &&
+        canAccessRecord(existing());
+      allow delete: if isValidId(assignmentId) && canAccessRecord(existing());
     }
 
     // ---------- Saluve Play Activity Results (Immutable Real Executions) ----------
     match /activity_results/{resultId} {
-      allow get: if isValidId(resultId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
-      allow list: if isAdmin() || (isApproved() && resource.data.ownerId == request.auth.uid);
+      allow get: if isValidId(resultId) && canAccessRecord(existing());
+      allow list: if canListRecord(resource.data);
       allow create: if isValidId(resultId) && isApproved() &&
         isValidActivityResult(incoming()) &&
-        incoming().ownerId == request.auth.uid &&
+        linkedRecordOwner(incoming()) && createdByIsActor(incoming()) &&
         ownsPatient(incoming().patientId) &&
         incoming().createdAt == request.time;
       allow update: if false;
-      allow delete: if isValidId(resultId) && isAdmin();
+      allow delete: if isValidId(resultId) && canAccessRecord(existing());
     }
   }
 }

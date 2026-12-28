@@ -3,6 +3,7 @@ import {
   deleteDoc,
   doc,
   getDocs,
+  getDoc,
   limit,
   query,
   serverTimestamp, writeBatch,
@@ -11,7 +12,8 @@ import {
   where,
   type Timestamp,
 } from 'firebase/firestore';
-import { db, generateSafeId, handleFirestoreError, OperationType } from './firebase';
+import { auth, db, generateSafeId, handleFirestoreError, isMainAdminEmail, OperationType } from './firebase';
+import { adminFirestoreRequest, listAdminCollection } from './adminApi';
 import type {
   ActivityCategoryId,
   ActivityContent,
@@ -51,6 +53,10 @@ const VALID_FORMATS = new Set<ActivityContent['format']>([
   'guided',
 ]);
 const VALID_FOODS = new Set<FoodKey>(['apple', 'banana', 'carrot', 'melon', 'strawberry', 'seed']);
+
+function isMainAdmin(): boolean {
+  return isMainAdminEmail(auth.currentUser?.email);
+}
 
 function clampInt(value: number | undefined, min: number, max: number, fallback: number): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
@@ -124,6 +130,21 @@ function tsMillis(t?: Timestamp | null): number {
   } catch {
     return 0;
   }
+}
+
+async function patientOwnership(ownerUid: string, patientId: string) {
+  const snapshot = await getDoc(doc(db, 'patients', patientId));
+  if (!snapshot.exists()) throw new Error('O paciente vinculado não existe ou não está acessível.');
+  const patient = snapshot.data();
+  return {
+    ownerId: patient.ownerId,
+    createdBy: ownerUid,
+    assignedProfessionalIds: Array.isArray(patient.assignedProfessionalIds)
+      ? patient.assignedProfessionalIds
+      : [],
+    ...(typeof patient.clinicId === 'string' ? { clinicId: patient.clinicId } : {}),
+    ...(typeof patient.institutionId === 'string' ? { institutionId: patient.institutionId } : {}),
+  };
 }
 
 export interface ActivityInput {
@@ -240,10 +261,18 @@ export async function listMissionAssignments(
   patientId?: string
 ): Promise<MissionAssignment[]> {
   try {
-    const constraints = [where('ownerId', '==', ownerUid)];
-    if (patientId) {
-      constraints.push(where('patientId', '==', patientId));
+    if (isMainAdmin()) {
+      const records = await listAdminCollection<MissionAssignment>(
+        'mission_assignments',
+        'Consulta administrativa das missões vinculadas a pacientes'
+      );
+      return records
+        .filter((record) => !patientId || record.patientId === patientId)
+        .sort((a, b) => tsMillis(b.updatedAt) - tsMillis(a.updatedAt));
     }
+    const constraints = patientId
+      ? [where('patientId', '==', patientId)]
+      : [where('ownerId', '==', ownerUid)];
     const q = query(collection(db, 'mission_assignments'), ...constraints, limit(150));
     const snap = await getDocs(q);
     const items = snap.docs.map((d) => ({
@@ -273,8 +302,9 @@ export async function assignActivityToPatient(
   input: AssignActivityInput
 ): Promise<string> {
   const id = generateSafeId('asg');
+  const mainAdmin = isMainAdmin();
   const payload: Record<string, unknown> = {
-    ownerId: ownerUid,
+    ...(mainAdmin ? {} : await patientOwnership(ownerUid, safeId(input.patientId, 'patient'))),
     patientId: safeId(input.patientId, 'patient'),
     activityId: safeId(input.activityId, 'act'),
     activityTitle: cleanStr(input.activityTitle, 120, 'Atividade'),
@@ -295,6 +325,17 @@ export async function assignActivityToPatient(
   }
 
   try {
+    if (mainAdmin) {
+      await adminFirestoreRequest({
+        operation: 'create',
+        collection: 'mission_assignments',
+        id,
+        patientId: payload.patientId as string,
+        data: { ...payload, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
+        reason: 'Atribuição administrativa de atividade ao paciente',
+      });
+      return id;
+    }
     await setDoc(doc(db, 'mission_assignments', id), payload);
     return id;
   } catch (err) {
@@ -312,6 +353,16 @@ export async function updateMissionAssignmentStatus(
     updatedAt: serverTimestamp(),
   };
   if (notes !== undefined) patch.notes = cleanStr(notes, 500);
+  if (isMainAdmin()) {
+    await adminFirestoreRequest({
+      operation: 'update',
+      collection: 'mission_assignments',
+      id,
+      data: { ...patch, updatedAt: new Date().toISOString() },
+      reason: 'Atualização administrativa do status da missão',
+    });
+    return;
+  }
   try {
     await updateDoc(doc(db, 'mission_assignments', id), patch);
   } catch (err) {
@@ -347,6 +398,16 @@ export async function updateMissionAssignment(
   if (typeof patchInput.targetTrials === 'number' && Number.isFinite(patchInput.targetTrials)) {
     patch.targetTrials = clampInt(patchInput.targetTrials, 1, 1000, 1);
   }
+  if (isMainAdmin()) {
+    await adminFirestoreRequest({
+      operation: 'update',
+      collection: 'mission_assignments',
+      id,
+      data: { ...patch, updatedAt: new Date().toISOString() },
+      reason: 'Atualização administrativa dos detalhes da missão',
+    });
+    return;
+  }
   try {
     await updateDoc(doc(db, 'mission_assignments', id), patch);
   } catch (err) {
@@ -364,6 +425,20 @@ export async function recordAssignmentRun(
   const goal = typeof targetTrials === 'number' && targetTrials > 0 ? targetTrials : 1;
   const nextStatus: MissionAssignmentStatus =
     !isPartial && nextCount >= goal ? 'completed' : 'in_progress';
+  if (isMainAdmin()) {
+    await adminFirestoreRequest({
+      operation: 'update',
+      collection: 'mission_assignments',
+      id,
+      data: {
+        completedCount: nextCount,
+        status: nextStatus,
+        updatedAt: new Date().toISOString(),
+      },
+      reason: 'Registro administrativo de execução da missão',
+    });
+    return;
+  }
   try {
     await updateDoc(doc(db, 'mission_assignments', id), {
       completedCount: nextCount,
@@ -376,6 +451,15 @@ export async function recordAssignmentRun(
 }
 
 export async function deleteMissionAssignment(id: string): Promise<void> {
+  if (isMainAdmin()) {
+    await adminFirestoreRequest({
+      operation: 'delete',
+      collection: 'mission_assignments',
+      id,
+      reason: 'Exclusão administrativa de missão atribuída',
+    });
+    return;
+  }
   try {
     await deleteDoc(doc(db, 'mission_assignments', id));
   } catch (err) {
@@ -388,10 +472,18 @@ export async function listActivityResults(
   patientId?: string
 ): Promise<ActivityResult[]> {
   try {
-    const constraints = [where('ownerId', '==', ownerUid)];
-    if (patientId) {
-      constraints.push(where('patientId', '==', patientId));
+    if (isMainAdmin()) {
+      const records = await listAdminCollection<ActivityResult>(
+        'activity_results',
+        'Consulta administrativa de resultados do paciente'
+      );
+      return records
+        .filter((record) => !patientId || record.patientId === patientId)
+        .sort((a, b) => tsMillis(b.createdAt) - tsMillis(a.createdAt));
     }
+    const constraints = patientId
+      ? [where('patientId', '==', patientId)]
+      : [where('ownerId', '==', ownerUid)];
     const q = query(collection(db, 'activity_results'), ...constraints, limit(200));
     const snap = await getDocs(q);
     const items = snap.docs.map((d) => ({
@@ -426,8 +518,9 @@ export async function recordActivityResult(
   input: RecordActivityResultInput
 ): Promise<string> {
   const id = generateSafeId('res');
+  const mainAdmin = isMainAdmin();
   const payload: Record<string, unknown> = {
-    ownerId: ownerUid,
+    ...(mainAdmin ? {} : await patientOwnership(ownerUid, safeId(input.patientId, 'patient'))),
     patientId: safeId(input.patientId, 'patient'),
     activityId: safeId(input.activityId, 'act'),
     activityTitle: cleanStr(input.activityTitle, 120, 'Atividade'),
@@ -456,6 +549,17 @@ export async function recordActivityResult(
     if (Object.keys(cleanMeta).length > 0) payload.metadata = cleanMeta;
   }
 
+  if (mainAdmin) {
+    await adminFirestoreRequest({
+      operation: 'create',
+      collection: 'activity_results',
+      id,
+      patientId: payload.patientId as string,
+      data: { ...payload, createdAt: new Date().toISOString() },
+      reason: 'Registro administrativo de resultado do paciente',
+    });
+    return id;
+  }
   try {
     await setDoc(doc(db, 'activity_results', id), payload);
     return id;

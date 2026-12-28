@@ -12,11 +12,14 @@ import {
   where,
 } from 'firebase/firestore';
 import {
+  auth,
   db,
   generateSafeId,
   handleFirestoreError,
+  isMainAdminEmail,
   OperationType,
 } from './firebase';
+import { adminFirestoreRequest, listAdminCollection } from './adminApi';
 import type {
   AbaProgram,
   AbaSession,
@@ -36,14 +39,31 @@ import type {
   SaluvePet,
   SaluvePetWorldPayload,
   Screening,
+  OwnershipMetadata,
   UserProfile,
 } from '../types/saluve';
 
-function scopeQuery(colName: string, ownerUid: string, isAdmin: boolean, maxRows = 200) {
+function isMainAdmin(): boolean {
+  return isMainAdminEmail(auth.currentUser?.email);
+}
+
+async function linkedOwnership(ownerUid: string, patientId: string): Promise<OwnershipMetadata & { ownerId: string }> {
+  const patient = await getDoc(doc(db, 'patients', patientId));
+  if (!patient.exists()) throw new Error('O paciente vinculado não existe ou não está acessível.');
+  const record = patient.data();
+  return {
+    ownerId: record.ownerId,
+    createdBy: ownerUid,
+    assignedProfessionalIds: Array.isArray(record.assignedProfessionalIds)
+      ? record.assignedProfessionalIds
+      : [],
+    ...(typeof record.clinicId === 'string' ? { clinicId: record.clinicId } : {}),
+    ...(typeof record.institutionId === 'string' ? { institutionId: record.institutionId } : {}),
+  };
+}
+
+function scopeQuery(colName: string, ownerUid: string, maxRows = 200) {
   const colRef = collection(db, colName);
-  if (isAdmin) {
-    return query(colRef, limit(maxRows));
-  }
   return query(colRef, where('ownerId', '==', ownerUid), limit(maxRows));
 }
 
@@ -51,12 +71,35 @@ export async function listScopedCollection<T>(
   colName: string,
   ownerUid: string,
   isAdmin: boolean,
-  maxRows = 200
+  maxRows = 200,
+  accessiblePatientIds: string[] = []
 ): Promise<(T & { id: string })[]> {
   try {
-    const q = scopeQuery(colName, ownerUid, isAdmin, maxRows);
-    const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...(d.data() as T) }));
+    if (isAdmin) return (await listAdminCollection<T>(colName)).slice(0, maxRows);
+    const colRef = collection(db, colName);
+    const queries = [getDocs(scopeQuery(colName, ownerUid, maxRows))];
+    if (colName === 'patients') {
+      queries.push(getDocs(query(
+        colRef,
+        where('assignedProfessionalIds', 'array-contains', ownerUid),
+        limit(maxRows)
+      )));
+    } else {
+      for (let index = 0; index < accessiblePatientIds.length; index += 30) {
+        const ids = accessiblePatientIds.slice(index, index + 30);
+        if (ids.length) {
+          queries.push(getDocs(query(colRef, where('patientId', 'in', ids), limit(maxRows))));
+        }
+      }
+    }
+    const snapshots = await Promise.all(queries);
+    const documents = new Map<string, T & { id: string }>();
+    for (const snapshot of snapshots) {
+      for (const item of snapshot.docs) {
+        documents.set(item.id, { id: item.id, ...(item.data() as T) });
+      }
+    }
+    return [...documents.values()].slice(0, maxRows);
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, colName);
   }
@@ -69,6 +112,16 @@ export async function logAdminAction(
   targetId: string,
   details = ''
 ) {
+  if (isMainAdmin()) {
+    await adminFirestoreRequest({
+      operation: 'audit',
+      collection: 'audit_logs',
+      data: { action, targetType, targetId, details },
+      patientId: targetType === 'patients' && targetId !== 'global_portfolio' ? targetId : undefined,
+      reason: details || action,
+    });
+    return;
+  }
   const id = generateSafeId('audit');
   try {
     await setDoc(doc(db, 'audit_logs', id), {
@@ -87,6 +140,7 @@ export async function logAdminAction(
 
 export async function listAllUsers(): Promise<UserProfile[]> {
   try {
+    if (isMainAdmin()) return listAdminCollection<UserProfile>('users');
     const snap = await getDocs(query(collection(db, 'users'), limit(200)));
     return snap.docs.map((d) => d.data() as UserProfile);
   } catch (err) {
@@ -96,6 +150,10 @@ export async function listAllUsers(): Promise<UserProfile[]> {
 
 export async function listAuditLogs(): Promise<AuditLog[]> {
   try {
+    if (isMainAdmin()) {
+      const logs = await listAdminCollection<Omit<AuditLog, 'id'>>('audit_logs');
+      return logs.sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
+    }
     const snap = await getDocs(query(collection(db, 'audit_logs'), limit(150)));
     return snap.docs
       .map((d) => ({ id: d.id, ...(d.data() as Omit<AuditLog, 'id'>) }))
@@ -111,6 +169,21 @@ export async function updateUserApprovalStatus(
   actor: { uid: string; email: string },
   notes = ''
 ) {
+  if (isMainAdmin()) {
+    await adminFirestoreRequest({
+      operation: 'update',
+      collection: 'users',
+      id: targetUid,
+      data: {
+        status,
+        ...(status === 'approved' ? { approvedAt: new Date().toISOString() } : {}),
+        notes: notes.slice(0, 500),
+        updatedAt: new Date().toISOString(),
+      },
+      reason: notes || `Alteração de status para ${status}`,
+    });
+    return;
+  }
   try {
     await updateDoc(doc(db, 'users', targetUid), {
       status,
@@ -137,6 +210,8 @@ export async function savePatient(
 ): Promise<string> {
   const id = existingId || generateSafeId('pat');
   const payload = {
+    ...(data.clinicId ? { clinicId: data.clinicId } : {}),
+    ...(data.institutionId ? { institutionId: data.institutionId } : {}),
     name: data.name.trim().slice(0, 140),
     birthDate: data.birthDate.trim().slice(0, 20),
     guardianName: (data.guardianName || '').trim().slice(0, 140),
@@ -154,11 +229,24 @@ export async function savePatient(
     notes: (data.notes || '').trim().slice(0, 2000),
   };
   try {
+    if (isMainAdmin()) {
+      await adminFirestoreRequest({
+        operation: existingId ? 'update' : 'create',
+        collection: 'patients',
+        id,
+        patientId: id,
+        data: { ...payload, patientId: id, updatedAt: new Date().toISOString() },
+        reason: existingId ? 'Atualização do cadastro do paciente' : 'Criação de cadastro de paciente',
+      });
+      return id;
+    }
     if (existingId) {
       await updateDoc(doc(db, 'patients', id), { ...payload, updatedAt: serverTimestamp() });
     } else {
       await setDoc(doc(db, 'patients', id), {
         ownerId: ownerUid,
+        patientId: id,
+        createdBy: ownerUid,
         ...payload,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -171,6 +259,15 @@ export async function savePatient(
 }
 
 export async function deleteRecord(colName: string, id: string) {
+  if (isMainAdmin()) {
+    await adminFirestoreRequest({
+      operation: 'delete',
+      collection: colName,
+      id,
+      reason: `Remoção administrativa do registro ${colName}/${id}`,
+    });
+    return;
+  }
   try {
     await deleteDoc(doc(db, colName, id));
   } catch (err) {
@@ -193,11 +290,26 @@ export async function saveAnamnesis(
     summary: (data.summary || '').slice(0, 4000),
   };
   try {
+    if (isMainAdmin()) {
+      await adminFirestoreRequest({
+        operation: existingId ? 'update' : 'create',
+        collection: 'anamneses',
+        id,
+        patientId: data.patientId,
+        data: {
+          ...(existingId ? {} : { ownerId: ownerUid, patientId: data.patientId, version: data.version || 'structured-v2', createdAt: new Date().toISOString() }),
+          ...fields,
+          updatedAt: new Date().toISOString(),
+        },
+        reason: 'Atualização administrativa de anamnese',
+      });
+      return id;
+    }
     if (existingId) {
       await updateDoc(doc(db, 'anamneses', id), { ...fields, updatedAt: serverTimestamp() });
     } else {
       await setDoc(doc(db, 'anamneses', id), {
-        ownerId: ownerUid,
+        ...await linkedOwnership(ownerUid, data.patientId),
         patientId: data.patientId,
         version: data.version || 'structured-v2',
         ...fields,
@@ -229,11 +341,26 @@ export async function saveEvaluation(
     observations: (data.observations || '').slice(0, 3000),
   };
   try {
+    if (isMainAdmin()) {
+      await adminFirestoreRequest({
+        operation: existingId ? 'update' : 'create',
+        collection: 'evaluations',
+        id,
+        patientId: data.patientId,
+        data: {
+          ...(existingId ? {} : { ownerId: ownerUid, patientId: data.patientId, createdAt: new Date().toISOString() }),
+          ...fields,
+          updatedAt: new Date().toISOString(),
+        },
+        reason: 'Atualização administrativa de avaliação clínica',
+      });
+      return id;
+    }
     if (existingId) {
       await updateDoc(doc(db, 'evaluations', id), { ...fields, updatedAt: serverTimestamp() });
     } else {
       await setDoc(doc(db, 'evaluations', id), {
-        ownerId: ownerUid,
+        ...await linkedOwnership(ownerUid, data.patientId),
         patientId: data.patientId,
         ...fields,
         createdAt: serverTimestamp(),
@@ -265,11 +392,26 @@ export async function saveIntervention(
     linkedMissionIds: (data.linkedMissionIds || []).slice(0, 20),
   };
   try {
+    if (isMainAdmin()) {
+      await adminFirestoreRequest({
+        operation: existingId ? 'update' : 'create',
+        collection: 'interventions',
+        id,
+        patientId: data.patientId,
+        data: {
+          ...(existingId ? {} : { ownerId: ownerUid, patientId: data.patientId, createdAt: new Date().toISOString() }),
+          ...fields,
+          updatedAt: new Date().toISOString(),
+        },
+        reason: 'Atualização administrativa de intervenção',
+      });
+      return id;
+    }
     if (existingId) {
       await updateDoc(doc(db, 'interventions', id), { ...fields, updatedAt: serverTimestamp() });
     } else {
       await setDoc(doc(db, 'interventions', id), {
-        ownerId: ownerUid,
+        ...await linkedOwnership(ownerUid, data.patientId),
         patientId: data.patientId,
         ...fields,
         createdAt: serverTimestamp(),
@@ -302,11 +444,26 @@ export async function saveAbaProgram(
     notes: (data.notes || '').slice(0, 2000),
   };
   try {
+    if (isMainAdmin()) {
+      await adminFirestoreRequest({
+        operation: existingId ? 'update' : 'create',
+        collection: 'aba_programs',
+        id,
+        patientId: data.patientId,
+        data: {
+          ...(existingId ? {} : { ownerId: ownerUid, patientId: data.patientId, createdAt: new Date().toISOString() }),
+          ...fields,
+          updatedAt: new Date().toISOString(),
+        },
+        reason: 'Atualização administrativa de programa ABA',
+      });
+      return id;
+    }
     if (existingId) {
       await updateDoc(doc(db, 'aba_programs', id), { ...fields, updatedAt: serverTimestamp() });
     } else {
       await setDoc(doc(db, 'aba_programs', id), {
-        ownerId: ownerUid,
+        ...await linkedOwnership(ownerUid, data.patientId),
         patientId: data.patientId,
         ...fields,
         createdAt: serverTimestamp(),
@@ -334,8 +491,48 @@ export async function saveAbaSession(
     Math.round(Number(session.trialsTotal) || 0)
   );
   try {
+    if (isMainAdmin()) {
+      await adminFirestoreRequest({
+        operation: 'create',
+        collection: 'aba_sessions',
+        id,
+        patientId: program.patientId,
+        data: {
+          ownerId: ownerUid,
+          patientId: program.patientId,
+          programId: program.id,
+          programName: program.programName,
+          ...session,
+          trialsTotal,
+          independentCount,
+          promptedCount,
+          errorCount,
+          noResponseCount,
+          createdAt: new Date().toISOString(),
+        },
+        reason: 'Criação administrativa de sessão ABA',
+      });
+      const newTrials = program.trialsCount + trialsTotal;
+      const newIndep = program.independentCount + independentCount;
+      const pct = newTrials > 0 ? Math.round((newIndep / newTrials) * 100) : 0;
+      await adminFirestoreRequest({
+        operation: 'update',
+        collection: 'aba_programs',
+        id: program.id,
+        patientId: program.patientId,
+        data: {
+          trialsCount: newTrials,
+          independentCount: newIndep,
+          promptLevel: session.dominantPromptLevel.slice(0, 60),
+          status: newTrials >= 10 && pct >= program.criterionPercent ? 'mastered' : program.status,
+          updatedAt: new Date().toISOString(),
+        },
+        reason: 'Atualização administrativa do programa ABA',
+      });
+      return id;
+    }
     await setDoc(doc(db, 'aba_sessions', id), {
-      ownerId: ownerUid,
+      ...await linkedOwnership(ownerUid, program.patientId),
       patientId: program.patientId,
       programId: program.id,
       programName: program.programName.slice(0, 160),
@@ -383,8 +580,33 @@ export async function createOrUpdatePet(
   const ref = doc(db, 'pets', patientId);
   const cleanAccessory = accessory.split('|m:')[0].trim().slice(0, 40) || 'none';
   try {
+    if (isMainAdmin()) {
+      await adminFirestoreRequest({
+        operation: 'create',
+        collection: 'pets',
+        id: patientId,
+        patientId,
+        reason: 'Criação administrativa do perfil Saluve Play do paciente',
+        data: {
+          ownerId: ownerUid,
+          patientId,
+          name: name.trim().slice(0, 60) || 'Amigo Saluve',
+          species,
+          accessory: cleanAccessory,
+          decoration: decoration.trim().slice(0, 40) || 'meadow',
+          stage: 1,
+          xp: 0,
+          feedsCount: 0,
+          missionsCompleted: 0,
+          inventory: { apple: 1, banana: 1, strawberry: 0, carrot: 0, melon: 0, seed: 1 },
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        },
+      });
+      return;
+    }
     await setDoc(ref, {
-      ownerId: ownerUid,
+      ...await linkedOwnership(ownerUid, patientId),
       patientId,
       name: name.trim().slice(0, 60) || 'Amigo Saluve',
       species,
@@ -458,6 +680,17 @@ export async function updatePetState(
     };
   }
   try {
+    if (isMainAdmin()) {
+      await adminFirestoreRequest({
+        operation: 'update',
+        collection: 'pets',
+        id: patientId,
+        patientId,
+        data: { ...sanitized, updatedAt: new Date().toISOString() },
+        reason: 'Atualização administrativa do perfil Saluve Play do paciente',
+      });
+      return;
+    }
     await updateDoc(doc(db, 'pets', patientId), { ...sanitized, updatedAt: serverTimestamp() });
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `pets/${patientId}`);
@@ -570,6 +803,16 @@ export interface PetDocFetchResult {
 
 export async function getPetDocResult(patientId: string): Promise<PetDocFetchResult> {
   try {
+    if (isMainAdmin()) {
+      const data = await adminFirestoreRequest<SaluvePet>({
+        operation: 'get',
+        collection: 'pets',
+        id: patientId,
+        patientId,
+        reason: 'Consulta administrativa do perfil Saluve Play do paciente',
+      });
+      return { exists: Boolean(data), data: data || null, errorCode: null, errorMessage: null };
+    }
     const snap = await getDoc(doc(db, 'pets', patientId));
     if (!snap.exists()) return { exists: false, data: null, errorCode: null, errorMessage: null };
     return { exists: true, data: snap.data() as SaluvePet, errorCode: null, errorMessage: null };
@@ -761,6 +1004,30 @@ export async function syncPetWorldDoc(
 
   try {
     const ref = doc(db, 'pets', patientId);
+    if (isMainAdmin()) {
+      const now = new Date().toISOString();
+      if (shouldCreate && opts?.createBase) {
+        const base = opts.createBase;
+        await adminFirestoreRequest({
+          operation: 'create',
+          collection: 'pets',
+          id: patientId,
+          patientId,
+          reason: 'Criação administrativa de estado Saluve Play',
+          data: { ...base, ...cleanFields, patientId, createdAt: now, updatedAt: now },
+        });
+      } else {
+        await adminFirestoreRequest({
+          operation: 'update',
+          collection: 'pets',
+          id: patientId,
+          patientId,
+          reason: 'Atualização administrativa de estado Saluve Play',
+          data: { ...cleanFields, updatedAt: now },
+        });
+      }
+      return { ok: true, op };
+    }
     if (shouldCreate && opts?.createBase) {
       const b = opts.createBase;
       const validSpecies = new Set(['fox', 'turtle', 'bird', 'capybara', 'hedgehog', 'rabbit']);
@@ -768,8 +1035,9 @@ export async function syncPetWorldDoc(
       const cleanSpecies = rawSpecies === 'bunny' ? 'rabbit' : validSpecies.has(rawSpecies) ? rawSpecies : 'fox';
       const cleanAcc = String(b.accessory || 'none').split('|m:')[0].trim().slice(0, 40) || 'none';
       const cleanDec = String(b.decoration || 'meadow').trim().slice(0, 40) || 'meadow';
+      const ownership = await linkedOwnership(b.ownerId, patientId);
       await setDoc(ref, {
-        ownerId: b.ownerId,
+        ...ownership,
         patientId,
         name: String(b.name || 'Amigo Saluve').trim().slice(0, 60) || 'Amigo Saluve',
         species: cleanSpecies,
@@ -885,8 +1153,26 @@ export async function logPetFeed(
 ): Promise<void> {
   const id = generateSafeId('feed');
   try {
+    if (isMainAdmin()) {
+      await adminFirestoreRequest({
+        operation: 'create',
+        collection: 'pet_feeds',
+        id,
+        patientId,
+        data: {
+          ownerId: ownerUid,
+          patientId,
+          foodKey: foodKey.slice(0, 40),
+          foodLabel: foodLabel.slice(0, 80),
+          xpGained: Math.min(200, Math.max(0, Math.round(xpGained))),
+          createdAt: new Date().toISOString(),
+        },
+        reason: 'Registro administrativo de alimentação do paciente',
+      });
+      return;
+    }
     await setDoc(doc(db, 'pet_feeds', id), {
-      ownerId: ownerUid,
+      ...await linkedOwnership(ownerUid, patientId),
       patientId,
       foodKey: foodKey.slice(0, 40),
       foodLabel: foodLabel.slice(0, 80),
@@ -904,8 +1190,26 @@ export async function logMissionCompletion(
 ): Promise<string> {
   const id = generateSafeId('mlog');
   try {
+    if (isMainAdmin()) {
+      await adminFirestoreRequest({
+        operation: 'create',
+        collection: 'mission_logs',
+        id,
+        patientId: data.patientId,
+        data: {
+          ...data,
+          ownerId: ownerUid,
+          missionId: data.missionId.slice(0, 80),
+          missionTitle: data.missionTitle.slice(0, 120),
+          domain: data.domain.slice(0, 80),
+          createdAt: new Date().toISOString(),
+        },
+        reason: 'Registro administrativo de execução do paciente',
+      });
+      return id;
+    }
     await setDoc(doc(db, 'mission_logs', id), {
-      ownerId: ownerUid,
+      ...await linkedOwnership(ownerUid, data.patientId),
       patientId: data.patientId,
       missionId: data.missionId.slice(0, 80),
       missionTitle: data.missionTitle.slice(0, 120),
@@ -949,11 +1253,26 @@ export async function saveScreening(
     observations: (data.observations || '').slice(0, 3000),
   };
   try {
+    if (isMainAdmin()) {
+      await adminFirestoreRequest({
+        operation: existingId ? 'update' : 'create',
+        collection: 'screenings',
+        id,
+        patientId: data.patientId,
+        data: {
+          ...(existingId ? {} : { ownerId: ownerUid, patientId: data.patientId, createdAt: new Date().toISOString() }),
+          ...fields,
+          updatedAt: new Date().toISOString(),
+        },
+        reason: 'Atualização administrativa de rastreamento clínico',
+      });
+      return id;
+    }
     if (existingId) {
       await updateDoc(doc(db, 'screenings', id), { ...fields, updatedAt: serverTimestamp() });
     } else {
       await setDoc(doc(db, 'screenings', id), {
-        ownerId: ownerUid,
+        ...await linkedOwnership(ownerUid, data.patientId),
         patientId: data.patientId,
         ...fields,
         createdAt: serverTimestamp(),
@@ -980,11 +1299,26 @@ export async function saveEvolution(
     status: data.status,
   };
   try {
+    if (isMainAdmin()) {
+      await adminFirestoreRequest({
+        operation: existingId ? 'update' : 'create',
+        collection: 'evolutions',
+        id,
+        patientId: data.patientId,
+        data: {
+          ...(existingId ? {} : { ownerId: ownerUid, patientId: data.patientId, createdAt: new Date().toISOString() }),
+          ...fields,
+          updatedAt: new Date().toISOString(),
+        },
+        reason: 'Atualização administrativa de evolução ou parecer',
+      });
+      return id;
+    }
     if (existingId) {
       await updateDoc(doc(db, 'evolutions', id), { ...fields, updatedAt: serverTimestamp() });
     } else {
       await setDoc(doc(db, 'evolutions', id), {
-        ownerId: ownerUid,
+        ...await linkedOwnership(ownerUid, data.patientId),
         patientId: data.patientId,
         ...fields,
         createdAt: serverTimestamp(),
@@ -1013,11 +1347,26 @@ export async function saveAppointment(
     notes: (data.notes || '').slice(0, 1000),
   };
   try {
+    if (isMainAdmin()) {
+      await adminFirestoreRequest({
+        operation: existingId ? 'update' : 'create',
+        collection: 'appointments',
+        id,
+        patientId: data.patientId,
+        data: {
+          ...(existingId ? {} : { ownerId: ownerUid, patientId: data.patientId, createdAt: new Date().toISOString() }),
+          ...fields,
+          updatedAt: new Date().toISOString(),
+        },
+        reason: 'Atualização administrativa de agendamento',
+      });
+      return id;
+    }
     if (existingId) {
       await updateDoc(doc(db, 'appointments', id), { ...fields, updatedAt: serverTimestamp() });
     } else {
       await setDoc(doc(db, 'appointments', id), {
-        ownerId: ownerUid,
+        ...await linkedOwnership(ownerUid, data.patientId),
         patientId: data.patientId,
         ...fields,
         createdAt: serverTimestamp(),
@@ -1047,11 +1396,29 @@ export async function saveFinancialEntry(
     status: data.status,
   };
   try {
+    if (isMainAdmin()) {
+      await adminFirestoreRequest({
+        operation: existingId ? 'update' : 'create',
+        collection: 'financial_entries',
+        id,
+        ...(fields.patientId ? { patientId: fields.patientId } : {}),
+        data: {
+          ...(existingId ? {} : { ownerId: ownerUid, createdAt: new Date().toISOString() }),
+          ...fields,
+          updatedAt: new Date().toISOString(),
+        },
+        reason: 'Atualização administrativa de lançamento financeiro',
+      });
+      return id;
+    }
     if (existingId) {
       await updateDoc(doc(db, 'financial_entries', id), { ...fields, updatedAt: serverTimestamp() });
     } else {
+      const ownership = fields.patientId
+        ? await linkedOwnership(ownerUid, fields.patientId)
+        : { ownerId: ownerUid, createdBy: ownerUid };
       await setDoc(doc(db, 'financial_entries', id), {
-        ownerId: ownerUid,
+        ...ownership,
         ...fields,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -1077,6 +1444,20 @@ export async function saveLibraryItem(
     notes: (data.notes || '').slice(0, 2000),
   };
   try {
+    if (isMainAdmin()) {
+      await adminFirestoreRequest({
+        operation: existingId ? 'update' : 'create',
+        collection: 'library_items',
+        id,
+        data: {
+          ...(existingId ? {} : { ownerId: ownerUid, createdAt: new Date().toISOString() }),
+          ...fields,
+          updatedAt: new Date().toISOString(),
+        },
+        reason: 'Atualização administrativa da biblioteca',
+      });
+      return id;
+    }
     if (existingId) {
       await updateDoc(doc(db, 'library_items', id), { ...fields, updatedAt: serverTimestamp() });
     } else {

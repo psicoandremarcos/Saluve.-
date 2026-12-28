@@ -4,13 +4,15 @@ import type {
   Request as CfRequest,
   Response as CfResponse,
 } from '@cloudflare/workers-types';
-import { handleBillingApi, type BillingApiEnv } from './billing-api';
+import { handleAdminApi, handleBillingApi, type BillingApiEnv } from './billing-api';
 
 export interface Env extends BillingApiEnv {
   ASSETS: Fetcher;
   MERCADOPAGO_MODE?: 'sandbox' | 'production';
   FIREBASE_API_KEY?: string;
   GEMINI_API_KEY?: string;
+  ADMIN_EMAIL?: string;
+  FIREBASE_SERVICE_ACCOUNT_JSON?: string;
 }
 
 export default {
@@ -24,6 +26,8 @@ export default {
         ? {}
         : { body: await request.arrayBuffer() }),
     });
+    const adminResponse = await handleAdminApi(billingRequest, env);
+    if (adminResponse) return adminResponse;
     const billingResponse = await handleBillingApi(billingRequest, env);
     if (billingResponse) return billingResponse;
 
