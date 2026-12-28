@@ -466,7 +466,7 @@ async function createCheckout(
       reason: `Saluve - plano ${planId}`,
       external_reference: externalReference,
       payer_email: env.MERCADOPAGO_MODE === 'sandbox' && env.MERCADOPAGO_TEST_PAYER_EMAIL ? env.MERCADOPAGO_TEST_PAYER_EMAIL : identity.email,
-      back_url: `${origin}/?billing=return`,
+      back_url: `${origin}/?billing=return`, notification_url: `${origin}/api/mercadopago/webhook`,
       auto_recurring: {
         frequency: months,
         frequency_type: 'months',
@@ -685,7 +685,7 @@ async function acceptMunicipalProposal(
       reason: `Saluve - proposta Municipal ${proposal.organization_name}`,
       external_reference: externalReference,
       payer_email: env.MERCADOPAGO_MODE === 'sandbox' && env.MERCADOPAGO_TEST_PAYER_EMAIL ? env.MERCADOPAGO_TEST_PAYER_EMAIL : identity.email,
-      back_url: `${origin}/?billing=return`,
+      back_url: `${origin}/?billing=return`, notification_url: `${origin}/api/mercadopago/webhook`,
       auto_recurring: {
         frequency: proposal.duration_months,
         frequency_type: 'months',
