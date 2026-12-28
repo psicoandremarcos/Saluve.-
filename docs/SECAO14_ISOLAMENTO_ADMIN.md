@@ -16,7 +16,7 @@ Branch `feature/secao-14-isolamento-admin`, PR draft #31. **Não mergear nem pub
 
 ## Validação registrada
 
-- CI da branch (GitHub Actions, execução #230, commit `9d31cbb`): **sucesso** — verificação estática das regras (`scripts/check-security-rules.mjs`), instalação, `npm audit --audit-level=critical`, testes unitários, testes de isolamento no Firestore Emulator (`npm run test:rules:emulator`), lint e build.
+- CI da branch (GitHub Actions, execução #230, commit `2cee1b3`): **sucesso** — verificação estática das regras (`scripts/check-security-rules.mjs`), instalação, `npm audit --audit-level=critical`, testes unitários, testes de isolamento no Firestore Emulator (`npm run test:rules:emulator`), lint e build.
 - Os testes de emulador encontraram e corrigiram falhas reais de listagem de pacientes (regra `list` não pode depender do wildcard do documento; consultas de dono e de vinculado precisam de regras `list` separadas e prováveis a partir da query).
 - `package-lock.json` não foi regenerado para as novas devDependencies de teste; o CI usa `npm install`. Regenerar o lockfile de forma controlada antes do merge, se o André preferir.
 
