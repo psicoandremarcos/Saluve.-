@@ -14,7 +14,7 @@ export interface BillingApiEnv {
   BILLING_ENABLED?: string;
   BILLING_ENFORCEMENT?: string;
   ADMIN_EMAIL?: string;
-  FIREBASE_SERVICE_ACCOUNT_JSON?: string;
+
 }
 
 interface Identity {
@@ -1280,11 +1280,12 @@ const ADMIN_CLINICAL_COLLECTIONS = new Set([
 ]);
 const FIRESTORE_TIMESTAMP_FIELDS = new Set([
   'createdAt', 'updatedAt', 'requestedAt', 'approvedAt', 'lastAccessAt',
-  'startedAt', 'endedAt', 'lastSeenAt',
+  'startedAt', 'endedAt', 'lastSeenAt', 'expiresAt',
 ]);
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 
-interface ServiceAccount {
+// Reservado para quando o Blaze permitir chave de conta de serviço (caminho recomendado).
+export interface ServiceAccount {
   project_id: string;
   client_email: string;
   private_key: string;
@@ -1308,7 +1309,7 @@ function decodePem(value: string): Uint8Array {
   return Uint8Array.from(binary, (character) => character.charCodeAt(0));
 }
 
-async function createServiceAccountToken(
+export async function createServiceAccountToken(
   account: ServiceAccount,
   now = Math.floor(Date.now() / 1000)
 ): Promise<string> {
@@ -1648,7 +1649,7 @@ async function adminFirestoreOperation(
   return reply({ success: true, document: result });
 }
 
-export async function handleAdminApi(
+// Contorno sem Blaze/service account: o Worker usa o ID token do admin principal e abre, // atomicamente com um audit_log imutável, uma sessão curta que as regras Firestore exigem. async function openAdminSession(identity: Identity, body: Record<string, unknown>): Promise<void> {   const auditId = crypto.randomUUID();   const now = new Date();   const reason = typeof body.reason === 'string' && body.reason.trim()     ? body.reason.trim().slice(0, 500) : 'Acesso administrativo';   const collection = typeof body.collection === 'string' ? body.collection.slice(0, 60) : 'admin';   const targetId = typeof body.id === 'string' && body.id ? body.id.slice(0, 128) : '*';   const patientId = typeof body.patientId === 'string' && body.patientId.length <= 128     ? body.patientId : collection === 'patients' && targetId !== '*' ? targetId : '';   const root = `projects/${PROJECT}/databases/${DATABASE}/documents`;   const response = await fetch(`${firestoreDocumentsUrl(PROJECT)}:commit`, {     method: 'POST',     headers: { Authorization: `Bearer ${identity.token}`, 'Content-Type': 'application/json' },     body: JSON.stringify({ writes: [       { update: { name: `${root}/audit_logs/${auditId}`, fields: firestoreFields({         actorUid: identity.uid, actorEmail: identity.email, action: 'ADMIN_SESSION_OPEN',         targetType: collection, targetId, ...(patientId ? { patientId } : {}), reason,         createdAt: now.toISOString(),       }) } },       { update: { name: `${root}/admin_access_sessions/${identity.uid}`, fields: firestoreFields({         actorUid: identity.uid, actorEmail: identity.email, reason, auditId,         createdAt: now.toISOString(), expiresAt: new Date(now.getTime() + 4 * 60_000).toISOString(),       }) } },     ] }),   });   if (!response.ok) throw new Error('admin_session_open_failed'); }  async function closeAdminSession(identity: Identity): Promise<void> {   try {     await fetch(firestoreDocumentsUrl(PROJECT, `admin_access_sessions/${identity.uid}`), {       method: 'DELETE', headers: { Authorization: `Bearer ${identity.token}` },     });   } catch { /* a sessão expira sozinha em até 4 minutos */ } }  export async function handleAdminApi(
   request: Request,
   env: BillingApiEnv
 ): Promise<Response | null> {
