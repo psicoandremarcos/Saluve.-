@@ -1,6 +1,8 @@
 name: Patch final secao 14
 on:
-  workflow_dispatch:
+  push:
+    branches: [feature/secao-14-isolamento-admin]
+    
 permissions:
   contents: write
 jobs:
