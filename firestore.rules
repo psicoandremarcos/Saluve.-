@@ -4,6 +4,51 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // Default-deny global safety net
+    // Secao 14 sem Blaze: sessao administrativa curta, aberta atomicamente com auditoria.
+    match /admin_access_sessions/{sessionUid} {
+      allow get, delete: if isMainAdmin() && sessionUid == request.auth.uid;
+      allow create, update: if isMainAdmin() && sessionUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['actorUid','actorEmail','reason','auditId','createdAt','expiresAt'])
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.actorEmail == request.auth.token.email
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() >= 1 && request.resource.data.reason.size() <= 500
+        && request.resource.data.auditId is string && request.resource.data.auditId.size() >= 8
+        && request.resource.data.createdAt is string
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(5, 'm')
+        && getAfter(/databases/$(database)/documents/audit_logs/$(request.resource.data.auditId)).data.actorUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/audit_logs/$(request.resource.data.auditId)).data.actorEmail == request.auth.token.email
+        && getAfter(/databases/$(database)/documents/audit_logs/$(request.resource.data.auditId)).data.action == 'ADMIN_SESSION_OPEN'
+        && getAfter(/databases/$(database)/documents/audit_logs/$(request.resource.data.auditId)).data.reason == request.resource.data.reason;
+      allow list: if false;
+    }
+    match /audit_logs/{auditId} {
+      allow create: if isMainAdmin()
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.actorEmail == request.auth.token.email
+        && request.resource.data.action is string && request.resource.data.action.size() >= 1
+        && request.resource.data.reason is string && request.resource.data.reason.size() >= 1
+        && request.resource.data.createdAt is string;
+      allow get, list: if hasAdminSession();
+      allow update, delete: if false;
+    }
+    match /admins/{adminId} {
+      allow get, list: if hasAdminSession();
+    }
+    match /users/{adminUserId} {
+      allow get, list: if hasAdminSession();
+      allow update: if hasAdminSession()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','approvedAt','notes','updatedAt']);
+    }
+    match /{adminCollection}/{adminDocId} {
+      allow get, list, create, update, delete: if hasAdminSession()
+        && adminCollection in ['patients','anamneses','evolutions','evaluations','reports','aba_programs','aba_sessions','aba_trials','screenings','atendimento_sessoes','appointments','financial_entries','financial_records','documents','interventions','pets','pet_feeds','mission_logs','mission_assignments','activity_results','library_items','activities'];
+    }
+    match /atendimento_sessoes/{adminSessionId}/anotacoes/{adminNoteId} {
+      allow get, list, create, update, delete: if hasAdminSession();
+    }
     // Sessao de atendimento: isolamento por profissional/proprietario.
     match /atendimento_sessoes/{sessionId} {
       function isSessionOwner() { return isApproved() && canAccessPatient(resource.data.patientId); }
@@ -79,7 +124,14 @@ service cloud.firestore {
         request.auth.token.email is string &&
         request.auth.token.email.lower() == 'andremarcos.am11@gmail.com';
     }
-    function isAdmin() {
+    function isMainAdmin() { return isBootstrappedAdmin(); }
+function hasAdminSession() {
+  return isMainAdmin()
+    && exists(/databases/$(database)/documents/admin_access_sessions/$(request.auth.uid))
+    && get(/databases/$(database)/documents/admin_access_sessions/$(request.auth.uid)).data.actorUid == request.auth.uid
+    && get(/databases/$(database)/documents/admin_access_sessions/$(request.auth.uid)).data.expiresAt > request.time;
+}
+function isAdmin() {
       return isBootstrappedAdmin() || (
         isVerified() &&
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))

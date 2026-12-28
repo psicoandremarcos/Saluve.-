@@ -330,6 +330,45 @@ async function readOwnSubscription(db: D1Database, identity: Identity): Promise<
 }
 
 async function registerAccount(
+
+// Contorno sem Blaze/service account: o Worker usa o ID token do admin principal e abre,
+// atomicamente com um audit_log imutavel, uma sessao curta que as regras Firestore exigem.
+async function openAdminSession(identity: Identity, body: Record<string, unknown>): Promise<void> {
+  const auditId = crypto.randomUUID();
+  const now = new Date();
+  const reason = typeof body.reason === 'string' && body.reason.trim()
+    ? body.reason.trim().slice(0, 500) : 'Acesso administrativo';
+  const collection = typeof body.collection === 'string' ? body.collection.slice(0, 60) : 'admin';
+  const targetId = typeof body.id === 'string' && body.id ? body.id.slice(0, 128) : '*';
+  const patientId = typeof body.patientId === 'string' && body.patientId.length <= 128
+    ? body.patientId : collection === 'patients' && targetId !== '*' ? targetId : '';
+  const root = `projects/${PROJECT}/databases/${DATABASE}/documents`;
+  const response = await fetch(`${firestoreDocumentsUrl(PROJECT)}:commit`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${identity.token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ writes: [
+      { update: { name: `${root}/audit_logs/${auditId}`, fields: firestoreFields({
+        actorUid: identity.uid, actorEmail: identity.email, action: 'ADMIN_SESSION_OPEN',
+        targetType: collection, targetId, ...(patientId ? { patientId } : {}), reason,
+        createdAt: now.toISOString(),
+      }) } },
+      { update: { name: `${root}/admin_access_sessions/${identity.uid}`, fields: firestoreFields({
+        actorUid: identity.uid, actorEmail: identity.email, reason, auditId,
+        createdAt: now.toISOString(), expiresAt: new Date(now.getTime() + 4 * 60_000).toISOString(),
+      }) } },
+    ] }),
+  });
+  if (!response.ok) throw new Error('admin_session_open_failed');
+}
+async function closeAdminSession(identity: Identity): Promise<void> {
+  try {
+    await fetch(firestoreDocumentsUrl(PROJECT, `admin_access_sessions/${identity.uid}`), {
+      method: 'DELETE', headers: { Authorization: `Bearer ${identity.token}` },
+    });
+  } catch { /* a sessao expira sozinha em ate 4 minutos */ }
+}
+
+export async function handleAdminApi(
   request: Request,
   env: BillingApiEnv,
   identity: Identity
@@ -1649,7 +1688,6 @@ async function adminFirestoreOperation(
   return reply({ success: true, document: result });
 }
 
-// Contorno sem Blaze/service account: o Worker usa o ID token do admin principal e abre, // atomicamente com um audit_log imutável, uma sessão curta que as regras Firestore exigem. async function openAdminSession(identity: Identity, body: Record<string, unknown>): Promise<void> {   const auditId = crypto.randomUUID();   const now = new Date();   const reason = typeof body.reason === 'string' && body.reason.trim()     ? body.reason.trim().slice(0, 500) : 'Acesso administrativo';   const collection = typeof body.collection === 'string' ? body.collection.slice(0, 60) : 'admin';   const targetId = typeof body.id === 'string' && body.id ? body.id.slice(0, 128) : '*';   const patientId = typeof body.patientId === 'string' && body.patientId.length <= 128     ? body.patientId : collection === 'patients' && targetId !== '*' ? targetId : '';   const root = `projects/${PROJECT}/databases/${DATABASE}/documents`;   const response = await fetch(`${firestoreDocumentsUrl(PROJECT)}:commit`, {     method: 'POST',     headers: { Authorization: `Bearer ${identity.token}`, 'Content-Type': 'application/json' },     body: JSON.stringify({ writes: [       { update: { name: `${root}/audit_logs/${auditId}`, fields: firestoreFields({         actorUid: identity.uid, actorEmail: identity.email, action: 'ADMIN_SESSION_OPEN',         targetType: collection, targetId, ...(patientId ? { patientId } : {}), reason,         createdAt: now.toISOString(),       }) } },       { update: { name: `${root}/admin_access_sessions/${identity.uid}`, fields: firestoreFields({         actorUid: identity.uid, actorEmail: identity.email, reason, auditId,         createdAt: now.toISOString(), expiresAt: new Date(now.getTime() + 4 * 60_000).toISOString(),       }) } },     ] }),   });   if (!response.ok) throw new Error('admin_session_open_failed'); }  async function closeAdminSession(identity: Identity): Promise<void> {   try {     await fetch(firestoreDocumentsUrl(PROJECT, `admin_access_sessions/${identity.uid}`), {       method: 'DELETE', headers: { Authorization: `Bearer ${identity.token}` },     });   } catch { /* a sessão expira sozinha em até 4 minutos */ } }  export async function handleAdminApi(
   request: Request,
   env: BillingApiEnv
 ): Promise<Response | null> {
@@ -1660,20 +1698,24 @@ async function adminFirestoreOperation(
   const identity = await authenticate(request);
   if (identity instanceof Response) return identity;
   const configuredEmail = env.ADMIN_EMAIL?.trim().toLowerCase();
-  if (!configuredEmail || !env.FIREBASE_SERVICE_ACCOUNT_JSON) {
-    return fail(503, 'Acesso administrativo indisponível: faltam credenciais seguras no Worker.');
+  if (!configuredEmail) {
+    return fail(503, 'Acesso administrativo indisponível: ADMIN_EMAIL não configurado no Worker.');
   }
   if (identity.email !== configuredEmail) return fail(403, 'Acesso administrativo negado.');
-  let account: ServiceAccount;
   try {
-    account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON) as ServiceAccount;
-    if (account.project_id !== PROJECT || !account.client_email || !account.private_key) {
-      return fail(503, 'A credencial de serviço do Firebase não está configurada corretamente.');
-    }
-    const accessToken = await createServiceAccountToken(account);
     const body = await readAdminBody(request);
     if (!body) return fail(400, 'Solicitação administrativa inválida.');
-    return await adminFirestoreOperation(request, env, identity, account.project_id, accessToken, body);
+    const collectionName = typeof body.collection === 'string' ? body.collection : '';
+    const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
+    if (isClinicalAdminCollection(collectionName) && !reason) {
+      return fail(400, 'Informe o motivo do acesso administrativo ao prontuário.');
+    }
+    await openAdminSession(identity, body);
+    try {
+      return await adminFirestoreOperation(request, env, identity, PROJECT, identity.token, body);
+    } finally {
+      await closeAdminSession(identity);
+    }
   } catch (error) {
     console.error('Admin Firestore API request failed.', error);
     return fail(503, 'A operação administrativa falhou com segurança.');
