@@ -95,7 +95,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git rm -q .github/workflows/apply-native-login.yml
-          git add package.json capacitor.config.json src/context/AuthContext.tsx .github/workflows/android.yml
+          git add package.json capacitor.config.json src/context/AuthContext.tsx
           git commit -m "feat(android): login Google nativo via @capacitor-firebase/authentication"
           git push origin HEAD:${{ github.ref_name }}
