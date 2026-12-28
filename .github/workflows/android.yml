@@ -8,7 +8,7 @@ on:
       - main
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-android:
@@ -45,7 +45,6 @@ jobs:
           python3 - <<'PY'
           from PIL import Image
           from pathlib import Path
-
           source = Path("public/assets/aistudio/file_00000000d9a8820ea1e55162e789f268.png")
           image = Image.open(source).convert("RGBA")
           canvas = Image.new("RGBA", (1312, 1312), (0, 0, 0, 0))
@@ -74,3 +73,17 @@ jobs:
         with:
           name: Saluve-Android-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Publicar APK em release pública
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk Saluve.apk
+          NOTES="APK Android mais recente da Saluve para download direto, compilado automaticamente a partir da branch main (commit $GITHUB_SHA)."
+          if gh release view android-latest >/dev/null 2>&1; then
+            gh release upload android-latest Saluve.apk --clobber
+            gh release edit android-latest --title "Saluve Android (mais recente)" --notes "$NOTES"
+          else
+            gh release create android-latest Saluve.apk --target "$GITHUB_SHA" --title "Saluve Android (mais recente)" --notes "$NOTES"
+          fi
