@@ -1,0 +1,47 @@
+name: Patch final secao 14
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/secao-14-isolamento-admin
+      - name: Aplicar correcoes validadas na previa
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          p=pathlib.Path('src/billing-api.ts');s=p.read_text()
+          def rep(old,new,s,label):
+            assert old in s, label
+            return s.replace(old,new)
+          s=rep("if (!response.ok) throw new Error('admin_audit_write_failed');", "if (!response.ok) { console.error('admin_audit_write_failed', response.status, (await response.text().catch(() => '')).slice(0, 800)); throw new Error('admin_audit_write_failed'); }", s, 'audit log')
+          s=rep('await closeAdminSession(identity);', '/* sessao curta expira sozinha; nao revogar entre chamadas paralelas */', s, 'session')
+          s=rep("response = await fetch(listUrl, { headers: { Authorization: `Bearer ${accessToken}` } });", "response = collectionName.includes('/') ? await fetch(listUrl, { headers: { Authorization: `Bearer ${accessToken}` } }) : await fetch(`${firestoreDocumentsUrl(projectId, '')}:runQuery`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: collectionName }], limit: 500 } }) });", s, 'runQuery')
+          s=rep('const snapshot = await response.json() as { documents?: FirestoreDocument[] };', 'const snapshot = await response.json() as { documents?: FirestoreDocument[] } | Array<{ document?: FirestoreDocument }>;', s, 'snapshot type')
+          s=rep('const documents = (snapshot.documents || []).map(decodeFirestoreDocument);', 'const documents = (Array.isArray(snapshot) ? snapshot.map((entry) => entry.document).filter(Boolean) as FirestoreDocument[] : snapshot.documents || []).map(decodeFirestoreDocument);', s, 'documents')
+          s=rep('const auditEntries = documents.length', 'const auditEntries = clinical && documents.length', s, 'auditEntries')
+          p.write_text(s)
+          p=pathlib.Path('tests/admin-api.test.mjs');s=p.read_text()
+          s2=re.sub(r"\['POST'[^\]]*\]", "['POST', 'POST', 'POST']", s, count=1); assert s2!=s, 'events'; s=s2
+          s=rep("url.pathname.endsWith('/patients')", "url.pathname.endsWith(':runQuery')", s, 'mock url')
+          s2=re.sub(r'return Response\.json\(\{\s*documents: \[\{', 'return Response.json([{ document: {', s); assert s2!=s, 'mock body'; s=s2
+          s2=re.sub(r'\}\],\s*\}\);', '} }]);', s); assert s2!=s, 'mock end'; s=s2
+          p.write_text(s)
+          for f in ['wrangler.preview.jsonc','wrangler.jsonc']:
+            p=pathlib.Path(f);s=p.read_text()
+            if 'observability' not in s:
+              s2=re.sub(r'("compatibility_date": "2026-12-21",)', r'\1\n  "observability": { "enabled": true, "logs": { "enabled": true } },', s); assert s2!=s, f; p.write_text(s2)
+          print('patched')
+          PY
+      - name: Commit e push
+        run: |
+          git config user.name psicoandremarcos
+          git config user.email andremarcos.am11@gmail.com
+          rm .github/workflows/patch-secao14-final.yml
+          git add -A
+          git commit -m "fix(secao14): listagem admin via runQuery, sessao paralela e observability"
+          git push origin feature/secao-14-isolamento-admin
