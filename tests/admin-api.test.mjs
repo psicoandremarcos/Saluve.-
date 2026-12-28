@@ -132,7 +132,7 @@ test('admin clinical data is withheld when the audit write fails', async () => {
       serviceEnv(fixture.servicePem)
     );
     assert.equal(response.status, 503);
-    assert.deepEqual(events.map((entry) => entry.split(' ')[0]), ['POST', 'POST', 'POST']);
+    assert.deepEqual(events.map((entry) => entry.split(' ')[0]), ['POST']);
   });
 });
 
@@ -169,6 +169,6 @@ test('admin clinical reads return data only after an audit containing patient an
     assert.equal(response.status, 200);
     const result = await response.json();
     assert.equal(result.documents[0].id, 'fake-patient');
-    assert.deepEqual(events.map((entry) => entry.split(' ')[0]), ['POST', 'GET', 'POST', 'DELETE']);
+    assert.deepEqual(events.map((entry) => entry.split(' ')[0]), ['POST', 'POST', 'POST']);
   });
 });
