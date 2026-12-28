@@ -1,3 +1,4 @@
+
 name: Compilar Saluve para Android
 
 on:
@@ -34,12 +35,37 @@ jobs:
       - name: Compilar versão web
         run: npm run build
 
+      - name: Adicionar plataforma Android
+        run: npx cap add android
+
+      - name: Preparar imagem do ícone
+        run: |
+          mkdir -p assets
+          python3 - <<'PY'
+          from PIL import Image
+          import os
+          src = 'public/icons/icon-512.png'
+          if not os.path.exists(src):
+              src = 'public/apple-touch-icon.png'
+          im = Image.open(src).convert('RGB')
+          im = im.resize((1024, 1024), Image.LANCZOS)
+          im.save('assets/icon.png')
+          print('icon source:', src)
+          PY
+
+      - name: Gerar ícones Android
+        run: |
+          npm install --no-save @capacitor/assets
+          npx capacitor-assets generate --android
+
       - name: Sincronizar Capacitor
         run: npx cap sync android
 
-      - name: Compilar APK Android
-        working-directory: android
-        run: ./gradlew assembleDebug
+      - name: Gerar APK de teste
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
       - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
