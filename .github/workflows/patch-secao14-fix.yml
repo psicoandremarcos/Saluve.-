@@ -12,29 +12,76 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: feature/secao-14-isolamento-admin
-      - name: Mover sessão para o endpoint admin
+      - name: Atualizar testes admin para sessão auditada
         run: |
           python3 - <<'PY'
           import pathlib
-          p = pathlib.Path('src/billing-api.ts')
+          p = pathlib.Path('tests/admin-api.test.mjs')
           s = p.read_text()
-          start = s.index('// Contorno sem Blaze')
-          marker = 'export async function handleAdminApi(\n  request: Request,\n  env: BillingApiEnv,\n  identity: Identity\n): Promise<Response> {\n'
-          end = s.index(marker, start) + len(marker)
-          session = s[start:s.index(marker, start)]
-          s = s[:start] + '  request: Request,\n  env: BillingApiEnv,\n  identity: Identity\n): Promise<Response> {\n' + s[end:]
-          orphan = '  request: Request,\n  env: BillingApiEnv\n): Promise<Response | null> {\n  const url = new URL(request.url);\n  if (url.pathname !== \'/api/admin/firestore\') return null;'
-          assert orphan in s, 'orfao nao encontrado'
-          s = s.replace(orphan, session + 'export async function handleAdminApi(\n' + orphan, 1)
-          assert s.count('async function openAdminSession') == 1
-          assert s.count('export async function handleAdminApi') == 1
+          def rep(old, new):
+              global s
+              assert old in s, old[:70]
+              s = s.replace(old, new, 1)
+          rep("test('admin global reads require the configured principal and service-account secret'", "test('admin global reads require the configured principal and audited session'")
+          rep('''    const missingSecret = await handleAdminApi(
+        requestWithToken(fixture.token, body),
+        { ADMIN_EMAIL },
+      );
+      assert.equal(missingSecret.status, 503);''', '''    const missingEmail = await handleAdminApi(
+        requestWithToken(fixture.token, body),
+        {},
+      );
+      assert.equal(missingEmail.status, 503);
+      const noReason = await handleAdminApi(
+        requestWithToken(fixture.token, { operation: 'get', collection: 'patients', id: 'patient-1' }),
+        { ADMIN_EMAIL },
+      );
+      assert.equal(noReason.status, 400);''')
+          # mock de auditoria: falha no commit da sessao/auditoria
+          rep("if (String(url).includes('/audit_logs'))", "if (String(url).includes(':commit'))")
+          rep("assert.deepEqual(calls, ['GET', 'POST']);", "assert.deepEqual(calls, ['POST']);")
+          # sucesso: commit, leitura, auditoria, revogacao
+          rep('''      if (String(url).includes('oauth2.googleapis.com')) {
+          return Response.json({ access_token: 'service-token' });
+        }''', '''      if (String(url).includes(':commit')) {
+          auditBodies.push(JSON.parse(String(init?.body)));
+          return Response.json({});
+        }
+        if (String(url).includes('/admin_access_sessions/')) return new Response(null, { status: 200 });''')
+          rep("assert.deepEqual(calls, ['POST', 'GET', 'POST']);", "assert.deepEqual(calls, ['POST', 'GET', 'POST', 'DELETE']);")
+          rep('''    const audit = auditBodies[0]?.fields;
+      assert.equal(audit?.actorUid?.stringValue, 'admin-uid');
+      assert.equal(audit?.actorEmail?.stringValue, ADMIN_EMAIL);
+      assert.equal(audit?.action?.stringValue, 'ADMIN_GET');
+      assert.equal(audit?.targetType?.stringValue, 'patients');
+      assert.equal(audit?.targetId?.stringValue, 'patient-1');
+      assert.equal(audit?.patientId?.stringValue, 'patient-1');
+      assert.equal(audit?.reason?.stringValue, 'suporte solicitado');
+      assert.ok(audit?.createdAt?.timestampValue);''', '''    const sessionWrites = auditBodies[0]?.writes;
+      assert.equal(sessionWrites?.length, 2);
+      assert.match(sessionWrites[0].update.name, /audit_logs/);
+      assert.equal(sessionWrites[0].update.fields.action.stringValue, 'ADMIN_SESSION_OPEN');
+      assert.equal(sessionWrites[0].update.fields.patientId.stringValue, 'patient-1');
+      assert.equal(sessionWrites[0].update.fields.reason.stringValue, 'suporte solicitado');
+      assert.match(sessionWrites[1].update.name, /admin_access_sessions\/admin-uid/);
+      assert.ok(sessionWrites[1].update.fields.expiresAt.timestampValue);
+      const audit = auditBodies[1]?.fields;
+      assert.equal(audit?.actorUid?.stringValue, 'admin-uid');
+      assert.equal(audit?.actorEmail?.stringValue, ADMIN_EMAIL);
+      assert.equal(audit?.action?.stringValue, 'ADMIN_GET');
+      assert.equal(audit?.targetType?.stringValue, 'patients');
+      assert.equal(audit?.targetId?.stringValue, 'patient-1');
+      assert.equal(audit?.patientId?.stringValue, 'patient-1');
+      assert.equal(audit?.reason?.stringValue, 'suporte solicitado');
+      assert.ok(audit?.createdAt?.timestampValue);''')
+          s = s.replace('FIREBASE_SERVICE_ACCOUNT_JSON', 'REMOVED_SERVICE_ACCOUNT')
           p.write_text(s)
-          print('corrigido')
+          print('testes atualizados')
           PY
       - name: Commit e push
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add src/billing-api.ts
-          git commit -m 'fix(secao14): mover sessao auditada para o endpoint admin'
+          git add tests/admin-api.test.mjs
+          git commit -m 'test(secao14): endpoint admin com sessao auditada sem service account'
           git push origin feature/secao-14-isolamento-admin
