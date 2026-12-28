@@ -635,7 +635,7 @@ service cloud.firestore {
     match /patients/{patientId} {
       allow get: if isValidId(patientId) && canAccessPatient(patientId);
       allow list: if isApproved() &&
-        (resource.data.ownerId == request.auth.uid);
+       'ownerId' in resource.data &&  (resource.data.ownerId == request.auth.uid);
         allow list: if isApproved() && (
           ('assignedProfessionalIds' in resource.data &&
             resource.data.assignedProfessionalIds is list &&
