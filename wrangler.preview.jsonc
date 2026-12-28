@@ -5,40 +5,11 @@
   "compatibility_date": "2026-12-21",
   "observability": { "enabled": true, "logs": { "enabled": true } },
   "workers_dev": true,
-  "vars": {
-    "ADMIN_EMAIL": "andremarcos.am11@gmail.com",
-    "BILLING_ENABLED": "true",
-    "BILLING_ENFORCEMENT": "true",
-    "MERCADOPAGO_MODE": "sandbox",
-    "MERCADOPAGO_TEST_PAYER_EMAIL": "test_user_3984058222116080160@testuser.com"
-  },
-  "assets": {
-    "directory": "./dist",
-    "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/__/auth/*", "/__/firebase/*"]
-  },
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "saluve-assinaturas-preview",
-      "database_id": "d2f000b9-1c8d-44e7-bee3-d0325f0aa73d"
-    }
-  ],
+  "vars": {"ADMIN_EMAIL": "andremarcos.am11@gmail.com", "BILLING_ENABLED": "true", "BILLING_ENFORCEMENT": "true", "MERCADOPAGO_MODE": "sandbox", "MERCADOPAGO_TEST_PAYER_EMAIL": "test_user_3984058222116080160@testuser.com"},
+  "assets": {"directory": "./dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*", "/__/auth/*", "/__/firebase/*"]},
+  "d1_databases": [{"binding": "DB", "database_name": "saluve-assinaturas-preview", "database_id": "d2f000b9-1c8d-44e7-bee3-d0325f0aa73d"}],
   "previews": {
-    "vars": {
-      "ADMIN_EMAIL": "andremarcos.am11@gmail.com",
-      "BILLING_ENABLED": "true",
-      "BILLING_ENFORCEMENT": "true",
-      "MERCADOPAGO_MODE": "sandbox",
-      "MERCADOPAGO_TEST_PAYER_EMAIL": "test_user_3984058222116080160@testuser.com"
-    },
-    "d1_databases": [
-      {
-        "binding": "DB",
-        "database_name": "saluve-assinaturas-preview",
-        "database_id": "d2f000b9-1c8d-44e7-bee3-d0325f0aa73d"
-      }
-    ]
+    "vars": {"ADMIN_EMAIL": "andremarcos.am11@gmail.com", "BILLING_ENABLED": "true", "BILLING_ENFORCEMENT": "true", "MERCADOPAGO_MODE": "sandbox", "MERCADOPAGO_TEST_PAYER_EMAIL": "test_user_3984058222116080160@testuser.com"},
+    "d1_databases": [{"binding": "DB", "database_name": "saluve-assinaturas-preview", "database_id": "d2f000b9-1c8d-44e7-bee3-d0325f0aa73d"}]
   }
 }

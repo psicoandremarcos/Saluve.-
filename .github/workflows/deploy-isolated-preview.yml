@@ -32,7 +32,7 @@ jobs:
         run: npm run lint
 
       - name: Compilar prévia
-        run: npm run build
+        run: VITE_ATENDIMENTO_ENABLED=true npm run build
 
       - name: Instalar Wrangler
         run: npm install --no-save wrangler@4
