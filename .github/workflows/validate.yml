@@ -24,6 +24,12 @@ jobs:
         with:
           node-version-file: .nvmrc
 
+      - name: Setup Java (Firestore Emulator)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
       - name: Security rules check
         run: node scripts/check-security-rules.mjs
 
@@ -35,6 +41,9 @@ jobs:
 
       - name: Unit and product smoke tests
         run: npm test
+
+      - name: Firestore rules isolation tests (emulator, secao 14)
+        run: npm run test:rules:emulator
 
       - name: TypeScript validation
         run: npm run lint

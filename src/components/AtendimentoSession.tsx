@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { addDoc, collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import type { Patient } from '../types/saluve';
+import type { OwnershipMetadata, Patient } from '../types/saluve';
 
-export interface AtendimentoSession {
+export interface AtendimentoSession extends OwnershipMetadata {
   id: string; patientId: string; patientName: string; ownerId: string;
   startedAt: string; status: 'em_atendimento' | 'concluido';
 }
@@ -41,15 +41,26 @@ export default function AtendimentoSessionBar(p: Props) {
     let alive = true;
     (async () => {
       try {
-        const snap = await getDocs(query(collection(db, 'atendimento_sessoes'), where('ownerId', '==', p.uid)));
-        const open = snap.docs.map(d => ({ id: d.id, ...(d.data() as Omit<AtendimentoSession, 'id'>) }))
+        const queries = [getDocs(query(collection(db, 'atendimento_sessoes'), where('ownerId', '==', p.uid)))];
+        for (let index = 0; index < p.patients.length; index += 30) {
+          const ids = p.patients.slice(index, index + 30).map(patient => patient.id);
+          if (ids.length) {
+            queries.push(getDocs(query(collection(db, 'atendimento_sessoes'), where('patientId', 'in', ids))));
+          }
+        }
+        const snapshots = await Promise.all(queries);
+        const sessions = new Map(snapshots.flatMap(snap => snap.docs.map(d => [
+          d.id,
+          { id: d.id, ...(d.data() as Omit<AtendimentoSession, 'id'>) },
+        ] as const)));
+        const open = [...sessions.values()]
           .filter(s => s.status === 'em_atendimento')
           .sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
         if (alive && open) setInterrupted(open);
       } catch { /* regras novas podem nao estar publicadas; nao expor clinica */ }
     })();
     return () => { alive = false; };
-  }, [p.uid]);
+  }, [p.uid, p.patients]);
 
   const loadDraft = useCallback((s: AtendimentoSession) => {
     try {
@@ -62,11 +73,18 @@ export default function AtendimentoSessionBar(p: Props) {
   const flushNote = useCallback(async (s: AtendimentoSession, text: string, id: string, createdAt: string): Promise<boolean> => {
     if (!text.trim()) return true;
     // Protecao contra gravar no paciente errado: vinculo imutavel da sessao.
-    if (s.ownerId !== p.uid) { setSaveState('erro'); setError('Sessão de outro profissional. Anotação não gravada.'); return false; }
+    const patient = p.patients.find(item => item.id === s.patientId);
+    if (s.ownerId !== p.uid && !patient?.assignedProfessionalIds?.includes(p.uid)) {
+      setSaveState('erro'); setError('Sessão de outro profissional. Anotação não gravada.'); return false;
+    }
     setSaveState('salvando');
     try {
       await setDoc(doc(db, 'atendimento_sessoes', s.id, 'anotacoes', id), {
-        ownerId: p.uid, professionalId: p.uid, professionalName: p.professionalName,
+        ownerId: s.ownerId, professionalId: p.uid, professionalName: p.professionalName,
+        createdBy: p.uid,
+        assignedProfessionalIds: patient?.assignedProfessionalIds || [],
+        ...(patient?.clinicId ? { clinicId: patient.clinicId } : {}),
+        ...(patient?.institutionId ? { institutionId: patient.institutionId } : {}),
         patientId: s.patientId, sessionId: s.id, text, status: 'registrada',
         createdAt, updatedAt: new Date().toISOString(),
       }, { merge: true });
@@ -78,7 +96,7 @@ export default function AtendimentoSessionBar(p: Props) {
       setError('Não foi possível confirmar o salvamento. A anotação foi preservada neste aparelho e será reenviada.');
       return false;
     }
-  }, [p.uid, p.professionalName]);
+  }, [p.uid, p.professionalName, p.patients]);
 
   // Autosave com rascunho local imediato (refresh/queda/fechamento nao perdem).
   useEffect(() => {
@@ -115,9 +133,13 @@ export default function AtendimentoSessionBar(p: Props) {
     setBusy(true); setError('');
     try {
       const id = crypto.randomUUID(); const startedAt = new Date().toISOString();
-      const s: AtendimentoSession = { id, patientId: patient.id, patientName: patient.name, ownerId: p.uid, startedAt, status: 'em_atendimento' };
+      const s: AtendimentoSession = { id, patientId: patient.id, patientName: patient.name, ownerId: patient.ownerId, startedAt, status: 'em_atendimento' };
       await setDoc(doc(db, 'atendimento_sessoes', id), {
-        ownerId: p.uid, professionalId: p.uid, professionalName: p.professionalName,
+        ownerId: patient.ownerId, professionalId: p.uid, professionalName: p.professionalName,
+        createdBy: p.uid,
+        assignedProfessionalIds: patient.assignedProfessionalIds || [],
+        ...(patient.clinicId ? { clinicId: patient.clinicId } : {}),
+        ...(patient.institutionId ? { institutionId: patient.institutionId } : {}),
         patientId: patient.id, patientName: patient.name, status: 'em_atendimento',
         startedAt, endedAt: null, lastSeenAt: startedAt, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
       });

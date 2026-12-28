@@ -211,9 +211,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [firebaseUser]
   );
 
-  const isAdmin =
-    Boolean(firebaseUser && isMainAdminEmail(firebaseUser.email)) ||
-    (profile?.role === 'admin' && profile?.status === 'approved');
+  const isAdmin = Boolean(firebaseUser && isMainAdminEmail(firebaseUser.email));
   const isApproved = isAdmin || profile?.status === 'approved';
 
   return (

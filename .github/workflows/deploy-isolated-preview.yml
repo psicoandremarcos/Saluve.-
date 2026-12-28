@@ -1,12 +1,8 @@
-name: Publicar prévia isolada do Saluve\n# Workflow limitado ao Worker separado; não publica a aplicação oficial.
-# A origem do bundle é sempre a branch de recuperação. Deploy acionado para validar o asset da mascote.
+name: Publicar prévia isolada do Saluve
+# Workflow limitado ao Worker separado saluve-preview; não publica a aplicação oficial.
+# Publica a branch a partir da qual o workflow foi disparado manualmente.
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - .github/workflows/deploy-isolated-preview.yml
   workflow_dispatch:
 
 permissions:
@@ -18,13 +14,11 @@ concurrency:
 
 jobs:
   deploy-preview:
-    name: Validar e publicar demonstração isolada
+    name: Validar e publicar prévia isolada
     runs-on: ubuntu-latest
     steps:
-      - name: Baixar branch de recuperação
+      - name: Baixar branch disparada
         uses: actions/checkout@v4
-        with:
-          ref: recovery/dashboard-before-redesign-20261225
 
       - name: Configurar Node.js
         uses: actions/setup-node@v4
@@ -37,7 +31,7 @@ jobs:
       - name: Validar TypeScript
         run: npm run lint
 
-      - name: Compilar demonstração
+      - name: Compilar prévia
         run: npm run build
 
       - name: Instalar Wrangler
