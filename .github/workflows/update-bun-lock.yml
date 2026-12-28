@@ -1,0 +1,29 @@
+name: Atualizar bun.lock (temporario)
+
+on:
+  push:
+    branches:
+      - feat/android-native-google-login
+    paths:
+      - .github/workflows/update-bun-lock.yml
+
+permissions:
+  contents: write
+
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/android-native-google-login
+      - uses: oven-sh/setup-bun@v2
+      - name: Atualizar lockfile
+        run: bun install
+      - name: Commitar bun.lock
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bun.lock
+          git diff --cached --quiet || git commit -m "chore: atualiza bun.lock (plugin Firebase Auth e react-is)"
+          git push origin HEAD:feat/android-native-google-login
