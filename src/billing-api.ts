@@ -1,3 +1,4 @@
+import { buildPixPaymentPayload, extractPixData, isGrandfathered, pixAllowed } from './pix';
 import type { D1Database } from '@cloudflare/workers-types';
 
 const PROJECT = 'quadratic-infinity-zskhn';
@@ -12,7 +13,7 @@ export interface BillingApiEnv {
   MERCADOPAGO_WEBHOOK_SECRET?: string;
   MERCADOPAGO_MODE?: 'sandbox' | 'production';
   BILLING_ENABLED?: string;
-  BILLING_ENFORCEMENT?: string;
+  BILLING_ENFORCEMENT?: string; BILLING_PIX_ENABLED?: string; BILLING_GRANDFATHER_CUTOFF?: string;
   ADMIN_EMAIL?: string; MERCADOPAGO_TEST_PAYER_EMAIL?: string;
 
 }
@@ -228,8 +229,11 @@ async function recordBillingAudit(
   ).bind(crypto.randomUUID(), actor.uid, action, targetType, targetId, '{}', Date.now()).run();
 }
 
-async function getAccess(db: D1Database, uid: string, enforcement: boolean): Promise<Record<string, unknown>> {
+async function getAccess(db: D1Database, uid: string, enforcement: boolean, options: { email?: string | null; adminEmail?: string | null; grandfatherCutoff?: string | null } = {}): Promise<Record<string, unknown>> {
   if (!enforcement) return { allowed: true, kind: 'legacy_approved' };
+  const registration = await db.prepare('SELECT created_at FROM billing_registrations WHERE user_id = ?').bind(uid).first<{ created_at: number }>().catch(() => null);
+  const grandfatherKind = isGrandfathered({ email: options.email, adminEmail: options.adminEmail, registrationCreatedAt: registration?.created_at ? new Date(registration.created_at).toISOString() : null, cutoff: options.grandfatherCutoff });
+  if (grandfatherKind) return { allowed: true, kind: grandfatherKind };
   const trial = await db.prepare(
     'SELECT id, plan_id AS planId, starts_at AS startsAt, ends_at AS endsAt, status FROM trial_enrollments WHERE user_id = ? ORDER BY created_at DESC LIMIT 1'
   ).bind(uid).first() as { id: string; planId: string; startsAt: number; endsAt: number; status: string } | null;
@@ -1275,6 +1279,7 @@ async function routeBillingApi(
     return reply({ success: true, trial: result || null });
   }
   if (path === '/api/billing/checkout' && request.method === 'POST') return createCheckout(request, env, auth);
+  if (path === '/api/billing/pix' && request.method === 'POST') return createPixPayment(request, env, auth);
   if (path === '/api/billing/renew' && request.method === 'POST') return createCheckout(request, env, auth, true);
   if (path === '/api/billing/change-plan' && request.method === 'POST') return changePlan(request, env, auth);
   if (path === '/api/billing/cancel' && request.method === 'POST') return cancelSubscription(env, auth);
@@ -1774,4 +1779,40 @@ export async function handleAdminApi(
     console.error('Admin Firestore API request failed.', error);
     return fail(503, 'A operação administrativa falhou com segurança.');
   }
+}
+
+async function createPixPayment(request: Request, env: BillingApiEnv, identity: Identity): Promise<Response> {
+  if (!billingEnabled(env)) return fail(503, 'Cobrança desativada neste ambiente.');
+  if (!pixAllowed(env.MERCADOPAGO_MODE, env.BILLING_PIX_ENABLED)) return fail(403, 'Pix avulso ainda em homologação sandbox; não habilitado em produção.');
+  const approvalFailure = await requireApproved(identity);
+  if (approvalFailure) return approvalFailure;
+  const body = await parseBody(request);
+  const planId = String(body?.planId || '');
+  const months = Number(body?.durationMonths);
+  if (body?.consent !== true) return fail(400, 'É necessário autorizar expressamente o pagamento Pix avulso.');
+  if (!isAllowedPlanCycle(planId, months)) return fail(400, 'Plano ou ciclo inválido.');
+  if (!(await rateLimit(env.DB, identity.uid, 'pix'))) return fail(429, 'Muitas solicitações.');
+  const price = await env.DB.prepare(`SELECT pp.price_cents, pp.currency, pp.duration_months, p.name FROM plan_prices pp JOIN plans p ON p.code = pp.plan_id WHERE pp.plan_id = ? AND pp.duration_months = ? AND pp.active = 1 AND p.active = 1`).bind(planId, months).first() as (CatalogPrice & { name: string }) | null;
+  if (!price || planId === 'municipal') return fail(400, 'Plano indisponível para Pix avulso.');
+  const existing = await env.DB.prepare(`SELECT id FROM subscriptions WHERE user_id = ? AND status IN ('pending', 'payment_pending', 'active', 'overdue') LIMIT 1`).bind(identity.uid).first();
+  if (existing) return fail(409, 'Já existe uma contratação em andamento ou ativa.');
+  const payerEmail = env.MERCADOPAGO_MODE === 'production' ? identity.email : (env.MERCADOPAGO_TEST_PAYER_EMAIL || identity.email);
+  if (!payerEmail) return fail(400, 'E-mail do pagador obrigatório para Pix.');
+  const now = Date.now();
+  const id = crypto.randomUUID();
+  const externalReference = `${identity.uid}.${planId}.${id}`;
+  const amountText = (price.price_cents / 100).toFixed(2);
+  const consentText = `Autorizo pagamento Pix avulso do plano ${planId} por R$ ${amountText} referente a ${months} meses.`;
+  await env.DB.prepare(`INSERT INTO subscriptions (id, user_id, plan_id, status, amount_cents, currency, duration_months, external_reference, consented_at, consent_text, created_at, updated_at) VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?)`).bind(id, identity.uid, planId, price.price_cents, price.currency, months, externalReference, now, consentText, now, now).run();
+  const origin = new URL(request.url).origin;
+  const expiresAt = new Date(now + 30 * 60 * 1000).toISOString();
+  const payload = buildPixPaymentPayload({ plan: { id: planId, name: price.name || planId, price_cents: price.price_cents, currency: price.currency, duration_months: months }, payerEmail, externalReference, notificationUrl: `${origin}/api/mercadopago/webhook`, expiresAt });
+  const response = await fetch(`${MP_API}/v1/payments`, { method: 'POST', headers: { Authorization: `Bearer ${env.MERCADOPAGO_ACCESS_TOKEN}`, 'Content-Type': 'application/json', 'X-Idempotency-Key': id }, body: JSON.stringify(payload) });
+  const data = await response.json().catch(() => ({})) as any;
+  if (!response.ok) {
+    await env.DB.prepare(`UPDATE subscriptions SET status = 'failed', updated_at = ? WHERE id = ?`).bind(Date.now(), id).run();
+    return fail(502, 'Mercado Pago recusou a criação do Pix sandbox.');
+  }
+  const pix = extractPixData(data);
+  return reply({ ok: true, mode: env.MERCADOPAGO_MODE || 'sandbox', externalReference, planId, durationMonths: months, amountCents: price.price_cents, currency: price.currency, ...pix, expiresAt: pix.expiresAt ?? expiresAt }, 201);
 }

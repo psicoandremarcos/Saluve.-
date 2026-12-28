@@ -4,6 +4,7 @@ import type {
   Request as CfRequest,
   Response as CfResponse,
 } from '@cloudflare/workers-types';
+import { fetchGeminiWithFallback } from './gemini-retry';
 import { handleAdminApi, handleBillingApi, type BillingApiEnv } from './billing-api';
 
 export interface Env extends BillingApiEnv {
@@ -203,23 +204,8 @@ async function verifyFirebaseIdToken(idToken: string): Promise<string | null> {
       return Response.json({ success: false, error: "A última mensagem precisa ser da criança." }, { status: 400 });
     }
 
-    const aiResponse = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": env.GEMINI_API_KEY,
-        },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: `${LANGUAGE_SYSTEM_PROMPT}\nIdioma-alvo: ${language}. Idade aproximada: ${age ? `${age} anos` : "não informada"}.` }],
-          },
-          contents: messages,
-          generationConfig: { temperature: 0.65, maxOutputTokens: 220 },
-        }),
-      }
-    );
+    const aiResult = await fetchGeminiWithFallback({ apiKey: env.GEMINI_API_KEY, body: { systemInstruction: { parts: [{ text: `${LANGUAGE_SYSTEM_PROMPT}\nIdioma-alvo: ${language}. Idade aproximada: ${age ? `${age} anos` : 'não informada'}.` }] }, contents: messages, generationConfig: { temperature: 0.65, maxOutputTokens: 220 } } });
+    const aiResponse = aiResult.response;
     if (!aiResponse.ok) {
       return Response.json({ success: false, error: `O tutor não conseguiu responder agora (Gemini ${aiResponse.status}). Tente novamente.` }, { status: 502 });
     }

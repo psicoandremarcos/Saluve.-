@@ -14,6 +14,6 @@ test('Lumi: corpo original preservado para /api/language/chat', () => {
 
 test('Lumi: falha registra causa e modelo configurado', () => {
   assert.match(worker, /language-chat failed/);
-  assert.match(worker, /gemini-3\.5-flash-lite/);
+  assert.match(worker, /fetchGeminiWithFallback/);
   assert.match(worker, /GEMINI_API_KEY/);
 });

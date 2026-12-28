@@ -43,7 +43,7 @@ test('migration seeds exactly the approved prices and does not repeat trials', (
   assert.match(migration, /normalized_email TEXT NOT NULL UNIQUE/);
   assert.equal(wrangler.vars.BILLING_ENABLED, 'true');
   assert.equal(wrangler.vars.MERCADOPAGO_MODE, 'production');
-  assert.equal(wrangler.vars.BILLING_ENFORCEMENT, 'false');
+  assert.equal(wrangler.vars.BILLING_ENFORCEMENT, 'true'); assert.ok(wrangler.vars.BILLING_GRANDFATHER_CUTOFF); assert.equal(wrangler.vars.BILLING_PIX_ENABLED, 'false');
 });
 
 test('only official billing cycles are accepted', () => {
