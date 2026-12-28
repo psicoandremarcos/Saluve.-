@@ -30,7 +30,9 @@ export async function fetchGeminiWithFallback(options: {
           body: JSON.stringify(options.body),
         });
         attempts.push({ model, status: response.status });
-        if (response.ok || !RETRYABLE_GEMINI_STATUS.has(response.status)) return { response, model, attempts };
+        if (response.ok) return { response, model, attempts };
+        if (response.status === 404) { lastResponse = response; break; }
+        if (!RETRYABLE_GEMINI_STATUS.has(response.status)) return { response, model, attempts };
         lastResponse = response;
       } catch {
         attempts.push({ model, status: 0 });

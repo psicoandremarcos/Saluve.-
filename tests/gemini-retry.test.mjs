@@ -16,3 +16,5 @@ for (const [language, greeting] of [['en', 'Hello!'], ['es', '¡Hola!']]) {
 }
 test('backoff grows and is capped with jitter', () => { assert.equal(geminiBackoffMs(0, () => 0), 400); assert.equal(geminiBackoffMs(10, () => 0), 4000); });
 test('non-retryable status does not fallback', async () => { let calls = 0; const result = await fetchGeminiWithFallback({ apiKey: 'x', body: {}, fetchFn: async () => { calls += 1; return fail(400); }, sleep: async () => {} }); assert.equal(calls, 1); assert.equal(result.response.status, 400); });
+
+test('404 model falls back to next model', async () => { let calls = 0; const result = await fetchGeminiWithFallback({ apiKey: 'x', body: {}, fetchFn: async () => { calls += 1; return calls === 1 ? fail(404) : ok('Hello!'); }, sleep: async () => {} }); assert.equal(result.response.status, 200); assert.equal(result.model, 'gemini-2.5-flash-lite'); });
