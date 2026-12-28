@@ -195,7 +195,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // usa o seletor de contas nativo do Android e entrega a credencial
         // ao SDK JS (skipNativeAuth), mantendo a sessao usada pelo Firestore.
         const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication');
-        const result = await FirebaseAuthentication.signInWithGoogle();
+        let result; try { result = await FirebaseAuthentication.signInWithGoogle(); } catch (nativeError) { const nativeMessage = nativeError instanceof Error ? nativeError.message : String(nativeError); if (!/no credentials|credential.*not available|CREDENTIAL_NOT_AVAILABLE/i.test(nativeMessage)) throw nativeError; result = await FirebaseAuthentication.signInWithGoogle({ useCredentialManager: false }); }
         const idToken = result.credential?.idToken;
         if (!idToken) throw new Error('O login nativo do Google nao retornou credencial.');
         await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
