@@ -193,8 +193,9 @@ function SaluveWorkspace() {
     if (!uid || !isApproved) return;
     setDataError(null);
     try {
+      const pats = await listScopedCollection<Omit<Patient, 'id'>>('patients', uid, isAdmin);
+      const accessiblePatientIds = pats.map((patient) => patient.id);
       const [
-        pats,
         anams,
         evals,
         ints,
@@ -209,20 +210,19 @@ function SaluveWorkspace() {
         fins,
         libs,
       ] = await Promise.all([
-        listScopedCollection<Omit<Patient, 'id'>>('patients', uid, isAdmin),
-        listScopedCollection<Omit<Anamnesis, 'id'>>('anamneses', uid, isAdmin),
-        listScopedCollection<Omit<Evaluation, 'id'>>('evaluations', uid, isAdmin),
-        listScopedCollection<Omit<Intervention, 'id'>>('interventions', uid, isAdmin),
-        listScopedCollection<Omit<AbaProgram, 'id'>>('aba_programs', uid, isAdmin),
-        listScopedCollection<Omit<AbaSession, 'id'>>('aba_sessions', uid, isAdmin),
-        listScopedCollection<Omit<SaluvePet, 'patientId'>>('pets', uid, isAdmin),
-        listScopedCollection<Omit<PetFeedLog, 'id'>>('pet_feeds', uid, isAdmin),
-        listScopedCollection<Omit<MissionLog, 'id'>>('mission_logs', uid, isAdmin),
-        listScopedCollection<Omit<Screening, 'id'>>('screenings', uid, isAdmin),
-        listScopedCollection<Omit<Evolution, 'id'>>('evolutions', uid, isAdmin),
-        listScopedCollection<Omit<Appointment, 'id'>>('appointments', uid, isAdmin),
-        listScopedCollection<Omit<FinancialEntry, 'id'>>('financial_entries', uid, isAdmin),
-        listScopedCollection<Omit<LibraryItem, 'id'>>('library_items', uid, isAdmin),
+        listScopedCollection<Omit<Anamnesis, 'id'>>('anamneses', uid, isAdmin, 200, accessiblePatientIds),
+        listScopedCollection<Omit<Evaluation, 'id'>>('evaluations', uid, isAdmin, 200, accessiblePatientIds),
+        listScopedCollection<Omit<Intervention, 'id'>>('interventions', uid, isAdmin, 200, accessiblePatientIds),
+        listScopedCollection<Omit<AbaProgram, 'id'>>('aba_programs', uid, isAdmin, 200, accessiblePatientIds),
+        listScopedCollection<Omit<AbaSession, 'id'>>('aba_sessions', uid, isAdmin, 200, accessiblePatientIds),
+        listScopedCollection<Omit<SaluvePet, 'patientId'>>('pets', uid, isAdmin, 200, accessiblePatientIds),
+        listScopedCollection<Omit<PetFeedLog, 'id'>>('pet_feeds', uid, isAdmin, 200, accessiblePatientIds),
+        listScopedCollection<Omit<MissionLog, 'id'>>('mission_logs', uid, isAdmin, 200, accessiblePatientIds),
+        listScopedCollection<Omit<Screening, 'id'>>('screenings', uid, isAdmin, 200, accessiblePatientIds),
+        listScopedCollection<Omit<Evolution, 'id'>>('evolutions', uid, isAdmin, 200, accessiblePatientIds),
+        listScopedCollection<Omit<Appointment, 'id'>>('appointments', uid, isAdmin, 200, accessiblePatientIds),
+        listScopedCollection<Omit<FinancialEntry, 'id'>>('financial_entries', uid, isAdmin, 200, accessiblePatientIds),
+        listScopedCollection<Omit<LibraryItem, 'id'>>('library_items', uid, isAdmin, 200, accessiblePatientIds),
       ]);
 
       setPatients(pats);
