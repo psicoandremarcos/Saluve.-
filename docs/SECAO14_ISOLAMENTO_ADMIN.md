@@ -36,3 +36,16 @@ Branch `feature/secao-14-isolamento-admin`, PR draft #31. **Não mergear nem pub
 - [ ] Admin principal consulta globalmente pelo backend, com motivo; sem secret ou como profissional comum, recebe negação/indisponibilidade.
 - [ ] Cada consulta/alteração clínica do admin gera `audit_logs`; profissional comum não lê/altera/apaga auditoria; falha de auditoria bloqueia a operação.
 - [ ] Tentativas de autopromoção (`admins/{uid}`, `role`, status/plano, autoatribuição) são negadas.
+
+## Atualização 2026-12-27 — contorno sem Blaze (autorizado pelo André)
+
+O projeto Firebase está no nível Starter/AI Studio e a conta não tem permissão para gerar chave privada de conta de serviço; sem Blaze não há `FIREBASE_SERVICE_ACCOUNT_JSON`. Contorno adotado, mantendo isolamento, auditoria com motivo, fail-closed e proibição de autopromoção:
+
+- `ADMIN_EMAIL` configurado como secret nos Workers `saluve` e `saluve-preview` (valor não registrado aqui).
+- O Worker valida o Firebase ID token e exige e-mail igual a `ADMIN_EMAIL`; sem secret, 503; e-mail diferente, 403; dado clínico sem motivo, 400.
+- Antes de qualquer operação administrativa, o Worker grava atomicamente (batch/commit) um `audit_logs` imutável `ADMIN_SESSION_OPEN` com motivo e uma sessão curta em `admin_access_sessions/{uid}` (cerca de 4 minutos). As regras só permitem acesso administrativo com sessão ativa cuja auditoria correspondente existe na mesma escrita; profissional comum não abre sessão nem forja auditoria (teste de emulador).
+- Cada operação clínica continua gerando seu próprio `audit_logs` antes de responder/aplicar; se a auditoria falhar, a operação falha. A sessão é revogada ao final ou expira sozinha.
+- Limite residual: quem detém a conta do administrador principal pode abrir sessão auditada informando motivo — a conta deve ter verificação em duas etapas forte. Não há acesso administrativo clínico sem sessão precedida de auditoria imutável com motivo.
+- Com Blaze no futuro, o caminho recomendado volta a ser conta de serviço no Worker, removendo a sessão das regras; o código de token de conta de serviço foi mantido exportado para essa migração.
+- Validação: CI da branch execução #249 com sucesso (verificação estática, instalação, audit crítico, testes unitários do endpoint administrativo, testes de regras no emulador incluindo sessão administrativa, TypeScript e build), somente com contas/pacientes fictícios.
+- Como prévia e produção compartilham o mesmo Firestore, o checklist manual com contas fictícias é executado após publicar as regras validadas, com reversão disponível no histórico de regras do console se algo falhar.
