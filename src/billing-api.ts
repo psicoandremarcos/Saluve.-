@@ -1677,7 +1677,7 @@ async function openAdminSession(identity: Identity, body: Record<string, unknown
       }) } },
     ] }),
   });
-  if (!response.ok) throw new Error('admin_session_open_failed');
+  if (!response.ok) { console.error('admin_session_open_failed', response.status, (await response.text().catch(() => '')).slice(0, 800)); throw new Error('admin_session_open_failed'); }
 }
 async function closeAdminSession(identity: Identity): Promise<void> {
   try {
