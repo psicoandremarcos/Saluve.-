@@ -15,65 +15,54 @@ jobs:
       - name: Atualizar testes admin para sessão auditada
         run: |
           python3 - <<'PY'
-          import pathlib
+          import pathlib, textwrap
           p = pathlib.Path('tests/admin-api.test.mjs')
           s = p.read_text()
           def rep(old, new):
               global s
+              old = textwrap.dedent(old); new = textwrap.dedent(new)
               assert old in s, old[:70]
               s = s.replace(old, new, 1)
           rep("test('admin global reads require the configured principal and service-account secret'", "test('admin global reads require the configured principal and audited session'")
-          rep('''    const missingSecret = await handleAdminApi(
-        requestWithToken(fixture.token, body),
-        { ADMIN_EMAIL },
-      );
-      assert.equal(missingSecret.status, 503);''', '''    const missingEmail = await handleAdminApi(
-        requestWithToken(fixture.token, body),
-        {},
-      );
-      assert.equal(missingEmail.status, 503);
-      const noReason = await handleAdminApi(
-        requestWithToken(fixture.token, { operation: 'get', collection: 'patients', id: 'patient-1' }),
-        { ADMIN_EMAIL },
-      );
-      assert.equal(noReason.status, 400);''')
-          # mock de auditoria: falha no commit da sessao/auditoria
+          rep('''\
+              const missingSecret = await handleAdminApi(
+                requestWithToken(fixture.token, body),
+                { ADMIN_EMAIL },
+              );
+              assert.equal(missingSecret.status, 503);''', '''\
+              const missingEmail = await handleAdminApi(
+                requestWithToken(fixture.token, body),
+                {},
+              );
+              assert.equal(missingEmail.status, 503);
+              const noReason = await handleAdminApi(
+                requestWithToken(fixture.token, { operation: 'get', collection: 'patients', id: 'patient-1' }),
+                { ADMIN_EMAIL },
+              );
+              assert.equal(noReason.status, 400);''')
           rep("if (String(url).includes('/audit_logs'))", "if (String(url).includes(':commit'))")
           rep("assert.deepEqual(calls, ['GET', 'POST']);", "assert.deepEqual(calls, ['POST']);")
-          # sucesso: commit, leitura, auditoria, revogacao
-          rep('''      if (String(url).includes('oauth2.googleapis.com')) {
-          return Response.json({ access_token: 'service-token' });
-        }''', '''      if (String(url).includes(':commit')) {
-          auditBodies.push(JSON.parse(String(init?.body)));
-          return Response.json({});
-        }
-        if (String(url).includes('/admin_access_sessions/')) return new Response(null, { status: 200 });''')
+          rep('''\
+              if (String(url).includes('oauth2.googleapis.com')) {
+                return Response.json({ access_token: 'service-token' });
+              }''', '''\
+              if (String(url).includes(':commit')) {
+                auditBodies.push(JSON.parse(String(init?.body)));
+                return Response.json({});
+              }
+              if (String(url).includes('/admin_access_sessions/')) return new Response(null, { status: 200 });''')
           rep("assert.deepEqual(calls, ['POST', 'GET', 'POST']);", "assert.deepEqual(calls, ['POST', 'GET', 'POST', 'DELETE']);")
-          rep('''    const audit = auditBodies[0]?.fields;
-      assert.equal(audit?.actorUid?.stringValue, 'admin-uid');
-      assert.equal(audit?.actorEmail?.stringValue, ADMIN_EMAIL);
-      assert.equal(audit?.action?.stringValue, 'ADMIN_GET');
-      assert.equal(audit?.targetType?.stringValue, 'patients');
-      assert.equal(audit?.targetId?.stringValue, 'patient-1');
-      assert.equal(audit?.patientId?.stringValue, 'patient-1');
-      assert.equal(audit?.reason?.stringValue, 'suporte solicitado');
-      assert.ok(audit?.createdAt?.timestampValue);''', '''    const sessionWrites = auditBodies[0]?.writes;
-      assert.equal(sessionWrites?.length, 2);
-      assert.match(sessionWrites[0].update.name, /audit_logs/);
-      assert.equal(sessionWrites[0].update.fields.action.stringValue, 'ADMIN_SESSION_OPEN');
-      assert.equal(sessionWrites[0].update.fields.patientId.stringValue, 'patient-1');
-      assert.equal(sessionWrites[0].update.fields.reason.stringValue, 'suporte solicitado');
-      assert.match(sessionWrites[1].update.name, /admin_access_sessions\/admin-uid/);
-      assert.ok(sessionWrites[1].update.fields.expiresAt.timestampValue);
-      const audit = auditBodies[1]?.fields;
-      assert.equal(audit?.actorUid?.stringValue, 'admin-uid');
-      assert.equal(audit?.actorEmail?.stringValue, ADMIN_EMAIL);
-      assert.equal(audit?.action?.stringValue, 'ADMIN_GET');
-      assert.equal(audit?.targetType?.stringValue, 'patients');
-      assert.equal(audit?.targetId?.stringValue, 'patient-1');
-      assert.equal(audit?.patientId?.stringValue, 'patient-1');
-      assert.equal(audit?.reason?.stringValue, 'suporte solicitado');
-      assert.ok(audit?.createdAt?.timestampValue);''')
+          rep('''\
+              const audit = auditBodies[0]?.fields;''', '''\
+              const sessionWrites = auditBodies[0]?.writes;
+              assert.equal(sessionWrites?.length, 2);
+              assert.match(sessionWrites[0].update.name, /audit_logs/);
+              assert.equal(sessionWrites[0].update.fields.action.stringValue, 'ADMIN_SESSION_OPEN');
+              assert.equal(sessionWrites[0].update.fields.patientId.stringValue, 'patient-1');
+              assert.equal(sessionWrites[0].update.fields.reason.stringValue, 'suporte solicitado');
+              assert.match(sessionWrites[1].update.name, /admin_access_sessions\\/admin-uid/);
+              assert.ok(sessionWrites[1].update.fields.expiresAt.timestampValue);
+              const audit = auditBodies[1]?.fields;''')
           s = s.replace('FIREBASE_SERVICE_ACCOUNT_JSON', 'REMOVED_SERVICE_ACCOUNT')
           p.write_text(s)
           print('testes atualizados')
