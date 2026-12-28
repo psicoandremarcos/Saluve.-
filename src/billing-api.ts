@@ -842,8 +842,10 @@ async function reconcilePreapproval(env: BillingApiEnv, preapprovalId: string): 
   const status = remote.status === 'cancelled' ? 'cancelled'
     : remote.status === 'paused' ? 'overdue'
       : remote.status === 'authorized' ? 'payment_pending' : 'pending';
-  await env.DB.prepare('UPDATE subscriptions SET status = ?, updated_at = ? WHERE id = ?')
-    .bind(status, Date.now(), sub.id).run();
+  await env.DB.prepare(
+    'UPDATE subscriptions SET status = CASE WHEN status = ? AND ? = ? THEN status ELSE ? END, updated_at = ? WHERE id = ?'
+  )
+    .bind('active', status, 'payment_pending', status, Date.now(), sub.id);
 }
 
 async function reconcilePayment(env: BillingApiEnv, paymentId: string): Promise<void> {
@@ -1141,6 +1143,54 @@ async function checkPlanLimit(
   return reply({ success: true, supported: true, metric, count, maximum, allowed: count < maximum });
 }
 
+
+const reconcileAttempts = new Map<string, number>();
+// Reconciliacao server-side: o painel do MP pode apontar o webhook para
+// outra origem (ex.: producao com billing desligado). Ao ler a propria
+// assinatura, confirmamos preapproval e pagamentos na API oficial do MP;
+// nenhum acesso e liberado sem essa confirmacao (reconcile* valida
+// external_reference, pagador, valor, moeda e vinculo com a assinatura).
+export async function reconcileOwnSubscription(env: BillingApiEnv, identity: Identity, force = false): Promise<boolean> {
+  if (!billingEnabled(env) || !env.MERCADOPAGO_ACCESS_TOKEN) return false;
+  const now = Date.now();
+  if (!force && now - (reconcileAttempts.get(identity.uid) || 0) < 10_000) return false;
+  reconcileAttempts.set(identity.uid, now);
+  const row = await env.DB.prepare(
+    `SELECT mp_preapproval_id, external_reference FROM subscriptions
+     WHERE user_id = ? AND mp_preapproval_id IS NOT NULL
+     ORDER BY created_at DESC LIMIT 1`
+  ).bind(identity.uid).first() as { mp_preapproval_id?: string; external_reference?: string } | null;
+  if (!row?.mp_preapproval_id || !row.external_reference) return false;
+  await reconcilePreapproval(env, row.mp_preapproval_id);
+  const search = await fetch(
+    `${MP_API}/v1/payments/search?external_reference=${encodeURIComponent(row.external_reference)}&sort=date_created&criteria=desc`,
+    { headers: { Authorization: `Bearer ${env.MERCADOPAGO_ACCESS_TOKEN}` } }
+  );
+  if (!search.ok) throw new Error(`payment_search_${search.status}`);
+  const data = await search.json() as { results?: Array<{ id?: string | number }> };
+  for (const item of (data.results || []).slice(0, 5)) {
+    if (item.id === undefined) continue;
+    try { await reconcilePayment(env, String(item.id)); }
+    catch (error) { console.error('reconcile payment skipped', String(item.id), error); }
+  }
+  return true;
+}
+async function reconcileOwnQuietly(env: BillingApiEnv, identity: Identity): Promise<void> {
+  try { await reconcileOwnSubscription(env, identity); }
+  catch (error) { console.error('billing reconcile failed', error); }
+}
+
+
+async function acknowledgeDisabledWebhook(request: Request, env: BillingApiEnv): Promise<Response> {
+  if (!env.MERCADOPAGO_WEBHOOK_SECRET) return fail(503, 'Webhook de pagamentos ainda não está habilitado.');
+  const body = await request.json().catch(() => null) as { data?: { id?: string | number }; type?: string; action?: string } | null;
+  const resourceId = String(body?.data?.id || new URL(request.url).searchParams.get('data.id') || '');
+  const valid = await verifyMpWebhookSignature(env.MERCADOPAGO_WEBHOOK_SECRET, request.headers.get('x-signature'), request.headers.get('x-request-id'), resourceId);
+  if (!valid) return fail(401, 'Assinatura do webhook inválida.');
+  console.log('mp webhook acknowledged while billing disabled', body?.type || body?.action || 'unknown');
+  return reply({ success: true, ignored: 'billing_disabled', reconciled_on_read: true });
+}
+
 export async function handleBillingApi(
   request: Request,
   env: BillingApiEnv
@@ -1161,7 +1211,7 @@ async function routeBillingApi(
   const path = url.pathname;
   if (!path.startsWith('/api/billing/') && path !== '/api/mercadopago/webhook') return null;
   if (path === '/api/mercadopago/webhook' && request.method === 'POST') {
-    if (!billingEnabled(env)) return fail(503, 'Webhook de pagamentos ainda não está habilitado.');
+    if (!billingEnabled(env)) return acknowledgeDisabledWebhook(request, env);
     return processMpWebhook(request, env);
   }
   if (!sameOrigin(request)) return fail(403, 'Origem não permitida.');
@@ -1172,7 +1222,7 @@ async function routeBillingApi(
       enforcementEnabled: billingEnabled(env) && env.BILLING_ENFORCEMENT === 'true',
     });
   }
-  if (path === '/api/billing/plans' && request.method === 'GET') {
+    if (path === '/api/billing/plans' && request.method === 'GET') {
     if (!billingEnabled(env)) {
       return reply({ success: true, available: false, plans: [] });
     }
@@ -1226,8 +1276,10 @@ async function routeBillingApi(
   if (path === '/api/billing/renew' && request.method === 'POST') return createCheckout(request, env, auth, true);
   if (path === '/api/billing/change-plan' && request.method === 'POST') return changePlan(request, env, auth);
   if (path === '/api/billing/cancel' && request.method === 'POST') return cancelSubscription(env, auth);
+    if (path === '/api/billing/reconcile' && request.method === 'POST') { const auth = await authenticate(request); if (auth instanceof Response) return auth; try { await reconcileOwnSubscription(env, auth, true); } catch (error) { console.error('billing reconcile failed', error); return fail(502, 'Não foi possível confirmar o pagamento no Mercado Pago agora. Nenhum acesso foi liberado.'); } return readOwnSubscription(env.DB, auth); }
   if (path === '/api/billing/subscription' && request.method === 'GET') {
-    return readOwnSubscription(env.DB, auth);
+    await reconcileOwnQuietly(env, auth);
+      return readOwnSubscription(env.DB, auth);
   }
   if (path === '/api/billing/payments' && request.method === 'GET') {
     const result = await env.DB.prepare(

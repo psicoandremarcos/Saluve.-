@@ -2,6 +2,7 @@
 
 ## Não lançado
 
+- Webhook Mercado Pago: diagnostico do 503 (painel apontando para producao com billing desligado), reconciliacao server-side segura na leitura da assinatura e em POST /api/billing/reconcile (confirmacao oficial de preapproval/pagamentos, sem liberar sem validacao), webhook assinado com billing desligado confirmado sem gravar/liberar. Pix avulso permanece pendente e nao bloqueia o cartao.
 - Homologação: ADMIN_EMAIL versionado nas prévias (sincronização Wrangler/painel), erro de configuração do billing com mensagem amigável e prévia isolada em sandbox com atendimento habilitado.
 
 ## 1.1.0 - 2026-12-28
