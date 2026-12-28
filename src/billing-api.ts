@@ -1564,7 +1564,7 @@ async function adminFirestoreOperation(
       }))
       : [{ action: 'ADMIN_LIST', collection: collectionName, id: '*' }];
     await Promise.all(auditEntries.map((entry) => appendAdminAudit(
-      projectId, accessToken, identity, { ...entry, reason: clinical ? reason : undefined }
+      projectId, accessToken, identity, { ...entry, reason: reason || 'Consulta administrativa no painel' }
     )));
     return reply({ success: true, documents });
   }
