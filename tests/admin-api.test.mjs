@@ -64,7 +64,7 @@ function requestWithToken(token, body) {
 function serviceEnv(servicePem) {
   return {
     ADMIN_EMAIL,
-    FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
+    REMOVED_SERVICE_ACCOUNT: JSON.stringify({
       project_id: PROJECT,
       client_email: 'saluve-worker@example.test',
       private_key: servicePem,
@@ -91,7 +91,7 @@ async function withFetch(fixture, handler, run) {
   }
 }
 
-test('admin global reads require the configured principal and service-account secret', async () => {
+test('admin global reads require the configured principal and audited session', async () => {
   const fixture = await createFixture();
   await withFetch(fixture, () => {
     throw new Error('Firestore must not be called without the secret');
@@ -134,7 +134,7 @@ test('admin clinical data is withheld when the audit write fails', async () => {
       serviceEnv(fixture.servicePem)
     );
     assert.equal(response.status, 503);
-    assert.deepEqual(events.map((entry) => entry.split(' ')[0]), ['GET', 'POST']);
+    assert.deepEqual(events.map((entry) => entry.split(' ')[0]), ['POST']);
   });
 });
 
@@ -173,6 +173,6 @@ test('admin clinical reads return data only after an audit containing patient an
     assert.equal(response.status, 200);
     const result = await response.json();
     assert.equal(result.documents[0].id, 'fake-patient');
-    assert.deepEqual(events.map((entry) => entry.split(' ')[0]), ['GET', 'POST']);
+    assert.deepEqual(events.map((entry) => entry.split(' ')[0]), ['POST']);
   });
 });
