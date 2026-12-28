@@ -637,8 +637,6 @@ service cloud.firestore {
       allow list: if isApproved() &&
        'ownerId' in resource.data &&  (resource.data.ownerId == request.auth.uid);
         allow list: if isApproved() && (
-          ('assignedProfessionalIds' in resource.data &&
-            resource.data.assignedProfessionalIds is list &&
             request.auth.uid in resource.data.assignedProfessionalIds));
 
       allow create: if isValidId(patientId) && isApproved() &&
