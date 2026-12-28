@@ -480,7 +480,7 @@ async function createCheckout(
     await env.DB.prepare(
       `UPDATE subscriptions SET status = 'expired', updated_at = ? WHERE id = ?`
     ).bind(Date.now(), id).run();
-    return fail(502, 'O Mercado Pago não iniciou a autorização. Nenhum acesso foi liberado.');
+    console.error('Mercado Pago preapproval failed', response.status, (await response.text()).slice(0, 500)); return fail(502, 'O Mercado Pago não iniciou a autorização. Nenhum acesso foi liberado.');
   }
   const preapproval = await response.json() as {
     id?: string;
