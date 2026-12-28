@@ -10,5 +10,22 @@
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*", "/__/auth/*", "/__/firebase/*"]
-  }
+  },
+  "vars": {
+    "ADMIN_EMAIL": "andremarcos.am11@gmail.com",
+    "APP_URL": "https://saluve-preview.andremarcos-am11.workers.dev",
+    "BILLING_ENV": "sandbox",
+    "BILLING_ENFORCEMENT": "true",
+    "BILLING_PLAN_CODE": "saluve_clinica_mensal",
+    "BILLING_TRIAL_DAYS": "7",
+    "MERCADO_PAGO_TEST_PAYER_EMAIL": "test_user_123@testuser.com"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "saluve-assinaturas-preview",
+      "database_id": "db8b30f5-53c1-4d63-bf54-2d3a0d8d2a6b",
+      "migrations_dir": "./migrations"
+    }
+  ]
 }
