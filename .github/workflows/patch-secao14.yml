@@ -70,7 +70,7 @@ jobs:
           }
           '''
           if 'async function openAdminSession' not in pathlib.Path(b).read_text():
-              sub(b, 'export async function handleAdminApi(', session + '\nexport async function handleAdminApi(')
+              sub(b, '  request: Request,', session + '\nexport async function handleAdminApi(\n  request: Request,')
           old = '''  const configuredEmail = env.ADMIN_EMAIL?.trim().toLowerCase();
             if (!configuredEmail || !env.FIREBASE_SERVICE_ACCOUNT_JSON) {
               return fail(503, 'Acesso administrativo indisponível: faltam credenciais seguras no Worker.');
