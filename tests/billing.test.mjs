@@ -10,7 +10,7 @@ import {
   verifyMpWebhookSignature,
   isAllowedPlanCycle,
   isValidBrazilianTaxId,
-  handleBillingApi,
+  handleBillingApi, reconcileOwnSubscription,
 } from '../src/billing-api.ts';
 
 test('catalog fixes the four official plan names and capacities', () => {
@@ -41,7 +41,8 @@ test('migration seeds exactly the approved prices and does not repeat trials', (
   assert.match(migration, /'municipal', 'Municipal', NULL, NULL, NULL, NULL, NULL, 1/);
   assert.match(migration, /user_id TEXT NOT NULL UNIQUE/);
   assert.match(migration, /normalized_email TEXT NOT NULL UNIQUE/);
-  assert.equal(wrangler.vars.BILLING_ENABLED, 'false');
+  assert.equal(wrangler.vars.BILLING_ENABLED, 'true');
+  assert.equal(wrangler.vars.MERCADOPAGO_MODE, 'production');
   assert.equal(wrangler.vars.BILLING_ENFORCEMENT, 'false');
 });
 
@@ -268,7 +269,7 @@ test('disabled billing stays dormant without D1 access or Mercado Pago calls', a
       method: 'POST',
       body: '{}',
     }), env);
-    assert.equal(webhook.status, 503);
+    assert.equal(webhook.status, 401); // sem assinatura: nao confirma recebimento
 
     const access = await handleBillingApi(new Request('https://saluve.test/api/billing/access', {
       headers: { Authorization: `Bearer ${identity.token}` },
@@ -383,13 +384,15 @@ test('plan change requires renewed consent and leaves existing terms until provi
 test('valid signed payment webhook records approval idempotently', async () => {
   const db = new BillingDbMock();
   db.firstResolver = (sql) => {
-    if (sql.includes('FROM subscriptions WHERE external_reference')) return {
+    if (sql.includes('FROM subscriptions')) return {
         id: 'sub-1',
         user_id: 'billing-test-user',
         plan_id: 'individual',
         amount_cents: 29700,
         currency: 'BRL',
         duration_months: 3,
+      external_reference: 'billing-test-user.individual.sub-1',
+      mp_preapproval_id: 'mp-preapproval-1',
       };
     if (sql.includes('FROM webhook_events')) return { status: db.webhookStatus };
     return null;
@@ -410,7 +413,7 @@ test('valid signed payment webhook records approval idempotently', async () => {
     test('valid signature with mismatched payment terms never activates the subscription', async () => {
       const db = new BillingDbMock();
       db.firstResolver = (sql) => {
-        if (sql.includes('FROM subscriptions WHERE external_reference')) {
+        if (sql.includes('FROM subscriptions')) {
           return {
             id: 'sub-1',
             user_id: 'billing-test-user',
@@ -418,6 +421,8 @@ test('valid signed payment webhook records approval idempotently', async () => {
             amount_cents: 29700,
             currency: 'BRL',
             duration_months: 3,
+          external_reference: 'billing-test-user.individual.sub-1',
+          mp_preapproval_id: 'mp-preapproval-1',
           };
         }
         return null;
@@ -539,4 +544,36 @@ test('admin can load billing overview while user rules remain server-protected',
     assert.deepEqual(result.users, []);
     assert.deepEqual(result.payments, []);
   }, { email: 'andremarcos.am11@gmail.com' });
+});
+
+test('webhook assinado com billing desligado e confirmado sem gravar nem liberar acesso', async () => {
+  await withBillingEnvironment(async ({ db, providerCalls, env }) => { env.BILLING_ENABLED = 'false';
+    const ts = Math.floor(Date.now() / 1000).toString();
+    const manifest = `id:123;request-id:req-1;ts:${ts};`;
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.MERCADOPAGO_WEBHOOK_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const sig = [...new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(manifest)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    const response = await handleBillingApi(new Request('https://saluve.test/api/mercadopago/webhook', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-signature': `ts=${ts},v1=${sig}`, 'x-request-id': 'req-1' },
+      body: JSON.stringify({ type: 'payment', action: 'payment.created', data: { id: '123' } }),
+    }), env);
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).ignored, 'billing_disabled');
+    assert.equal(db.calls.length, 0);
+    assert.equal(providerCalls.length, 0);
+  });
+});
+test('reconciliacao server-side confirma preapproval e busca pagamentos na API oficial', async () => {
+  await withBillingEnvironment(async ({ db, providerCalls, env }) => {
+    db.firstResolver = (sql) => {
+      if (sql.includes('SELECT mp_preapproval_id, external_reference')) return { mp_preapproval_id: 'mp-preapproval-1', external_reference: 'billing-test-user.individual.sub-1' };
+      if (sql.includes('WHERE external_reference = ?') || sql.includes('WHERE mp_preapproval_id = ?')) return { id: 'sub-1', amount_cents: 29700, currency: 'BRL', duration_months: 3, mp_preapproval_id: 'mp-preapproval-1', external_reference: 'billing-test-user.individual.sub-1' };
+      return null;
+    };
+    const ok = await reconcileOwnSubscription(env, { uid: 'user-1', email: 'a@test', token: 't' }, true);
+    assert.equal(ok, true);
+    assert.ok(providerCalls.some((c) => c.url.includes('/preapproval/mp-preapproval-1')));
+    assert.ok(providerCalls.some((c) => c.url.includes('/v1/payments/search?external_reference=billing-test-user.individual.sub-1')));
+  }, { fetchMercadoPago: async (url) => url.includes('/v1/payments/search')
+    ? Response.json({ results: [] })
+    : Response.json({ id: 'mp-preapproval-1', status: 'authorized', external_reference: 'billing-test-user.individual.sub-1', payer_email: 'test@testuser.com', auto_recurring: { transaction_amount: 297, currency_id: 'BRL', frequency: 3, frequency_type: 'months' } }) });
 });
