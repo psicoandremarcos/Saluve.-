@@ -848,7 +848,7 @@ async function reconcilePreapproval(env: BillingApiEnv, preapprovalId: string): 
     .bind('active', status, 'payment_pending', status, Date.now(), sub.id);
 }
 
-async function reconcilePayment(env: BillingApiEnv, paymentId: string, expectedPreapprovalId?: string): Promise<void> {
+async function reconcilePayment(env: BillingApiEnv, paymentId: string, expectedPreapprovalId?: string, expectedExternalReference?: string): Promise<void> {
   const response = await fetch(`${MP_API}/v1/payments/${encodeURIComponent(paymentId)}`, {
     headers: { Authorization: `Bearer ${env.MERCADOPAGO_ACCESS_TOKEN}` },
   });
@@ -857,13 +857,15 @@ async function reconcilePayment(env: BillingApiEnv, paymentId: string, expectedP
     id?: string | number; status?: string; transaction_amount?: number; currency_id?: string;
     external_reference?: string; preapproval_id?: string; payment_type_id?: string; date_approved?: string;
   };
-  if (String(remote.id) !== paymentId || !remote.external_reference || !remote.preapproval_id) {
+  const externalReference = remote.external_reference || expectedExternalReference;
+  if (String(remote.id) !== paymentId || !externalReference ||
+      (remote.external_reference && expectedExternalReference && remote.external_reference !== expectedExternalReference)) {
     throw new Error('payment_identity_mismatch');
   }
   const sub = await env.DB.prepare(
     `SELECT id, user_id, plan_id, amount_cents, currency, duration_months, mp_preapproval_id
      FROM subscriptions WHERE external_reference = ?`
-  ).bind(remote.external_reference).first() as {
+  ).bind(externalReference).first() as {
     id: string; user_id: string; plan_id: string; amount_cents: number; currency: string; duration_months: number; mp_preapproval_id?: string;
   } | null;
   if (!sub || (remote.preapproval_id && String(remote.preapproval_id) !== String(sub.mp_preapproval_id || '')) || (expectedPreapprovalId && expectedPreapprovalId !== String(sub.mp_preapproval_id || '')) || Math.round((remote.transaction_amount || 0) * 100) !== sub.amount_cents ||
@@ -1170,7 +1172,7 @@ export async function reconcileOwnSubscription(env: BillingApiEnv, identity: Ide
   const data = await search.json() as { results?: Array<{ id?: string | number }> };
   for (const item of (data.results || []).slice(0, 5)) {
     if (item.id === undefined) continue;
-    try { await reconcilePayment(env, String(item.id), row.mp_preapproval_id); }
+    try { await reconcilePayment(env, String(item.id), row.mp_preapproval_id, row.external_reference); }
     catch (error) { console.error('reconcile payment skipped', String(item.id), error instanceof Error ? error.message : String(error)); }
   }
   return true;
