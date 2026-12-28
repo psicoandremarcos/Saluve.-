@@ -40,17 +40,15 @@ jobs:
 
       - name: Preparar imagem do ícone
         run: |
+          python3 -m pip install --quiet Pillow
           mkdir -p assets
           python3 - <<'PY'
           from PIL import Image
-          import os
-          src = 'public/icons/icon-512.png'
-          if not os.path.exists(src):
-              src = 'public/apple-touch-icon.png'
-          im = Image.open(src).convert('RGB')
-          im = im.resize((1024, 1024), Image.LANCZOS)
-          im.save('assets/icon.png')
-          print('icon source:', src)
+          src = Image.open('public/icons/icon-512.png').convert('RGBA')
+          bg = Image.new('RGBA', (1024, 1024), (255, 255, 255, 255))
+          icon = src.resize((1024, 1024), Image.LANCZOS)
+          bg.alpha_composite(icon)
+          bg.convert('RGB').save('assets/icon.png')
           PY
 
       - name: Gerar ícones Android
