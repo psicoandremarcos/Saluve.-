@@ -13,7 +13,7 @@ export interface BillingApiEnv {
   MERCADOPAGO_MODE?: 'sandbox' | 'production';
   BILLING_ENABLED?: string;
   BILLING_ENFORCEMENT?: string;
-  ADMIN_EMAIL?: string;
+  ADMIN_EMAIL?: string; MERCADOPAGO_TEST_PAYER_EMAIL?: string;
 
 }
 
@@ -465,7 +465,7 @@ async function createCheckout(
     body: JSON.stringify({
       reason: `Saluve - plano ${planId}`,
       external_reference: externalReference,
-      payer_email: identity.email,
+      payer_email: env.MERCADOPAGO_MODE === 'sandbox' && env.MERCADOPAGO_TEST_PAYER_EMAIL ? env.MERCADOPAGO_TEST_PAYER_EMAIL : identity.email,
       back_url: `${origin}/?billing=return`,
       auto_recurring: {
         frequency: months,
@@ -684,7 +684,7 @@ async function acceptMunicipalProposal(
     body: JSON.stringify({
       reason: `Saluve - proposta Municipal ${proposal.organization_name}`,
       external_reference: externalReference,
-      payer_email: identity.email,
+      payer_email: env.MERCADOPAGO_MODE === 'sandbox' && env.MERCADOPAGO_TEST_PAYER_EMAIL ? env.MERCADOPAGO_TEST_PAYER_EMAIL : identity.email,
       back_url: `${origin}/?billing=return`,
       auto_recurring: {
         frequency: proposal.duration_months,
