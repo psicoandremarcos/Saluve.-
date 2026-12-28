@@ -151,6 +151,8 @@ export async function savePatient(
     medicalTeam: (data.medicalTeam || '').trim().slice(0, 240),
     allergiesCare: (data.allergiesCare || '').trim().slice(0, 400),
     status: data.status,
+      createdBy: data.createdBy || ownerUid,
+      convertedAt: data.convertedAt || '',
     notes: (data.notes || '').trim().slice(0, 2000),
   };
   try {
@@ -1010,6 +1012,9 @@ export async function saveAppointment(
     durationMin: Math.min(480, Math.max(10, Number(data.durationMin) || 50)),
     sessionType: data.sessionType.slice(0, 80),
     status: data.status,
+      origin: data.origin || 'agenda',
+      createdBy: data.createdBy || ownerUid,
+      guardianName: data.guardianName || '',
     notes: (data.notes || '').slice(0, 1000),
   };
   try {
