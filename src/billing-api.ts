@@ -1699,7 +1699,7 @@ export async function handleAdminApi(
   if (identity instanceof Response) return identity;
   const configuredEmail = env.ADMIN_EMAIL?.trim().toLowerCase();
   if (!configuredEmail) {
-    return fail(503, 'Acesso administrativo indisponível: ADMIN_EMAIL não configurado no Worker.');
+    return fail(503, 'Acesso administrativo indisponível: Não foi possível concluir agora. Tente novamente em instantes; se persistir, fale com o suporte Saluve.');
   }
   if (identity.email !== configuredEmail) return fail(403, 'Acesso administrativo negado.');
   try {
