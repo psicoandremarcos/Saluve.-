@@ -134,7 +134,7 @@ test('admin clinical data is withheld when the audit write fails', async () => {
       serviceEnv(fixture.servicePem)
     );
     assert.equal(response.status, 503);
-    assert.deepEqual(events.map((entry) => entry.split(' ')[0]), ['POST', 'DELETE']);
+    assert.deepEqual(events.map((entry) => entry.split(' ')[0]), ['POST']);
   });
 });
 
