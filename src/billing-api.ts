@@ -1475,7 +1475,7 @@ async function appendAdminAudit(
       createdAt: new Date().toISOString(),
     })),
   });
-  if (!response.ok) throw new Error('admin_audit_write_failed');
+  if (!response.ok) { console.error('admin_audit_write_failed', response.status, (await response.text().catch(() => '')).slice(0, 800)); throw new Error('admin_audit_write_failed'); }
 }
 
 function isClinicalAdminCollection(collectionName: string): boolean {
@@ -1549,11 +1549,11 @@ async function adminFirestoreOperation(
   if (operation === 'list') {
     const listUrl = new URL(baseUrl);
     listUrl.searchParams.set('pageSize', '500');
-    response = await fetch(listUrl, { headers: { Authorization: `Bearer ${accessToken}` } });
+    response = collectionName.includes('/') ? await fetch(listUrl, { headers: { Authorization: `Bearer ${accessToken}` } }) : await fetch(`${firestoreDocumentsUrl(projectId, '')}:runQuery`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: collectionName }], limit: 500 } }) });
     if (!response.ok) return fail(503, 'Não foi possível consultar os dados administrativos no Firestore.');
-    const snapshot = await response.json() as { documents?: FirestoreDocument[] };
-    const documents = (snapshot.documents || []).map(decodeFirestoreDocument);
-    const auditEntries = documents.length
+    const snapshot = await response.json() as { documents?: FirestoreDocument[] } | Array<{ document?: FirestoreDocument }>;
+    const documents = (Array.isArray(snapshot) ? snapshot.map((entry) => entry.document).filter(Boolean) as FirestoreDocument[] : snapshot.documents || []).map(decodeFirestoreDocument);
+    const auditEntries = clinical && documents.length
       ? documents.map((document) => ({
         action: 'ADMIN_LIST',
         collection: collectionName,
@@ -1714,7 +1714,7 @@ export async function handleAdminApi(
     try {
       return await adminFirestoreOperation(request, env, identity, PROJECT, identity.token, body);
     } finally {
-      await closeAdminSession(identity);
+      /* sessao curta expira sozinha; nao revogar entre chamadas paralelas */
     }
   } catch (error) {
     console.error('Admin Firestore API request failed.', error);

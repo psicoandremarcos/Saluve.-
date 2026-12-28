@@ -3,6 +3,7 @@
   "name": "saluve-preview",
   "main": "./src/index.ts",
   "compatibility_date": "2026-12-21",
+  "observability": { "enabled": true, "logs": { "enabled": true } },
   "workers_dev": true,
   "assets": {
     "directory": "./dist",

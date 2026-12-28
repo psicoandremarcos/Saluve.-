@@ -109,16 +109,14 @@ test('admin clinical data is withheld when the audit write fails', async () => {
   const events = [];
   await withFetch(fixture, async (url, init) => {
     events.push(`${init.method || 'GET'} ${url.pathname}`);
-    if (url.pathname.endsWith('/patients')) {
-      return Response.json({
-        documents: [{
+    if (url.pathname.endsWith(':runQuery')) {
+      return Response.json([{ document: {
           name: `projects/${PROJECT}/databases/${DATABASE}/documents/patients/fake-patient`,
           fields: {
             ownerId: { stringValue: 'owner-a' },
             patientId: { stringValue: 'fake-patient' },
           },
-        }],
-      });
+        } }]);
     }
     if (url.pathname.endsWith(':commit')) {
       return Response.json({ error: 'audit unavailable' }, { status: 503 });
@@ -134,7 +132,7 @@ test('admin clinical data is withheld when the audit write fails', async () => {
       serviceEnv(fixture.servicePem)
     );
     assert.equal(response.status, 503);
-    assert.deepEqual(events.map((entry) => entry.split(' ')[0]), ['POST']);
+    assert.deepEqual(events.map((entry) => entry.split(' ')[0]), ['POST', 'POST', 'POST']);
   });
 });
 
@@ -143,16 +141,14 @@ test('admin clinical reads return data only after an audit containing patient an
   const events = [];
   await withFetch(fixture, async (url, init) => {
     events.push(`${init.method || 'GET'} ${url.pathname}`);
-    if (url.pathname.endsWith('/patients')) {
-      return Response.json({
-        documents: [{
+    if (url.pathname.endsWith(':runQuery')) {
+      return Response.json([{ document: {
           name: `projects/${PROJECT}/databases/${DATABASE}/documents/patients/fake-patient`,
           fields: {
             ownerId: { stringValue: 'owner-a' },
             patientId: { stringValue: 'fake-patient' },
           },
-        }],
-      });
+        } }]);
     }
     if (url.pathname.endsWith('/audit_logs')) {
       const audit = JSON.parse(init.body);
