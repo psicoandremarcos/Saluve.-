@@ -1,3 +1,4 @@
+import { handleWhatsApp, whatsappScheduled } from "./whatsapp-api";
 
 import type {
   Fetcher,
@@ -15,7 +16,7 @@ export interface Env extends BillingApiEnv {
   FIREBASE_API_KEY?: string;
   GEMINI_API_KEY?: string;
   ADMIN_EMAIL?: string;
-  FIREBASE_SERVICE_ACCOUNT_JSON?: string;
+  FIREBASE_SERVICE_ACCOUNT_JSON?: string; WHATSAPP_VERIFY_TOKEN?: string; WHATSAPP_APP_SECRET?: string; WHATSAPP_ACCESS_TOKEN?: string; WHATSAPP_PHONE_NUMBER_ID?: string; WHATSAPP_OWNER_ID?: string; WHATSAPP_ENDERECO?: string; WHATSAPP_TEMPLATE_LEMBRETE?: string; WHATSAPP_TEMPLATE_RECUPERACAO?: string; WHATSAPP_TEMPLATE_VAGA?: string; WHATSAPP_SIMULACAO?: string;
 }
 
 function withApiCors(request: CfRequest, response: Response | CfResponse): Response {
@@ -30,8 +31,7 @@ function withApiCors(request: CfRequest, response: Response | CfResponse): Respo
   return new Response(response.body as BodyInit, { status: response.status, headers });
 }
 
-export default {
-  async fetch(request: CfRequest, env: Env): Promise<Response | CfResponse> {
+export default { async scheduled(_event: any, env: Env, ctx: any) { ctx.waitUntil(whatsappScheduled(env)); }, async fetch(request: CfRequest, env: Env): Promise<Response | CfResponse> {
     const url = new URL(request.url);
 
     if (request.method === 'OPTIONS' && url.pathname.startsWith('/api/')) return withApiCors(request, new Response(null, { status: 204 }));
@@ -71,7 +71,7 @@ export default {
 
     if (url.pathname === "/api/language/chat" && (request.method === "POST" || request.method === "OPTIONS")) { const origin = request.headers.get('Origin'); const corsHeaders: Record<string, string> = origin === 'https://saluve.ai.studio' ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Vary': 'Origin' } : {}; if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders }); const response = await handleLanguageChat(request, env); const headers = new Headers(response.headers); Object.entries(corsHeaders).forEach(([key, value]) => headers.set(key, value)); return new Response(response.body as BodyInit, { status: response.status, headers }); }
 
-    if (url.pathname === "/api/status") {
+    if (url.pathname.startsWith("/api/whatsapp/")) { const uid = url.pathname === "/api/whatsapp/responder" ? await verifyFirebaseIdToken((request.headers.get("Authorization")||"").replace("Bearer ","")) : null; return handleWhatsApp(request as any, env, uid); } if (url.pathname === "/api/status") {
       return Response.json({
         status: "online",
         service: "Saluve API",

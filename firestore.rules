@@ -245,7 +245,7 @@ function isAdmin() {
     }
 
     function isValidPatient(data) {
-      return data.keys().hasAll(['ownerId', 'name', 'birthDate', 'status', 'createdAt', 'updatedAt']) &&
+      return data.keys().hasAll(['ownerId', 'name', 'birthDate', 'status', 'createdAt', 'updatedAt', 'lembreteWhatsappEm']) &&
       data.keys().hasOnly(['ownerId', 'patientId', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'name', 'birthDate', 'guardianName', 'guardianPhone', 'guardianEmail', 'secondaryContact', 'address', 'school', 'schoolStage', 'teacherName', 'shift', 'medicalTeam', 'allergiesCare', 'status', 'notes', 'convertedAt', 'createdAt', 'updatedAt']) &&
       optionalOwnershipFieldsValid(data) &&
       (!('patientId' in data) || data.patientId is string) &&
@@ -497,7 +497,7 @@ function isAdmin() {
         data.durationMin is number && data.durationMin >= 10 && data.durationMin <= 480 &&
         data.sessionType is string && data.sessionType.size() <= 80 &&
         data.status in ['pre_cadastrado', 'scheduled', 'confirmed', 'in_progress', 'completed', 'cancelled', 'no_show'] &&
-        (!('origin' in data) || data.origin in ['pre_cadastro', 'agenda']) &&
+        (!('origin' in data) || data.origin in ['pre_cadastro', 'agenda', 'whatsapp']) &&
         optStr(data, 'createdBy', 128) &&
         optStr(data, 'guardianName', 140) &&
         optStr(data, 'notes', 1000) &&
@@ -1139,6 +1139,7 @@ function isAdmin() {
         && request.resource.data.patientId is string
         && request.resource.data.criadoEm is string;
       allow update, delete: if false;
-    }
+      match /whatsappConversas/{id} { allow read, update: if request.auth != null && resource.data.ownerId == request.auth.uid; allow create, delete: if false; } match /whatsappMensagens/{id} { allow read: if request.auth != null && resource.data.ownerId == request.auth.uid; allow write: if false; } match /whatsappEventos/{id} { allow read: if request.auth != null && resource.data.ownerId == request.auth.uid; allow write: if false; } match /whatsappListaEspera/{id} { allow read, update: if request.auth != null && resource.data.ownerId == request.auth.uid; allow create, delete: if false; }
+  }
 }
 }
