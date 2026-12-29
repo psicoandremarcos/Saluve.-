@@ -36,10 +36,10 @@ jobs:
                   if line.startswith('import '):
                       lines.insert(i, "import { apiUrl } from './apiBase';\n"); break
               lt.write_text(''.join(lines))
-          patch('src/context/AuthContext.tsx', [
-              ("fetch('/api/invite'", "fetch(apiUrl('/api/invite')"),
+          patch('src/lib/apiBase.ts', [
+              ('API_BASE_URL', 'API_BASE_URL'),
           ])
-          ac = pathlib.Path('src/context/AuthContext.tsx'); s = ac.read_text()
+          ac = pathlib.Path('src/lib/adminApi.ts'); s = ac.read_text()
           if 'apiBase' not in s:
               lines = s.splitlines(True)
               for i, line in enumerate(lines):
