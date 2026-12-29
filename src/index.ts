@@ -16,11 +16,24 @@ export interface Env extends BillingApiEnv {
   FIREBASE_SERVICE_ACCOUNT_JSON?: string;
 }
 
+function withApiCors(request: CfRequest, response: Response | CfResponse): Response {
+  const origin = request.headers.get('Origin');
+  const allowed = origin === 'https://localhost' || origin === 'capacitor://localhost' || origin === 'https://saluve.ai.studio';
+  if (!allowed || !origin) return response as Response;
+  const headers = new Headers(response.headers);
+  headers.set('Access-Control-Allow-Origin', origin);
+  headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  headers.set('Vary', 'Origin');
+  return new Response(response.body as BodyInit, { status: response.status, headers });
+}
+
 export default {
   async fetch(request: CfRequest, env: Env): Promise<Response | CfResponse> {
     const url = new URL(request.url);
 
-    const billingRequest = new Request(request.url, {
+    if (request.method === 'OPTIONS' && url.pathname.startsWith('/api/')) return withApiCors(request, new Response(null, { status: 204 }));
+      const billingRequest = new Request(request.url, {
       method: request.method,
       headers: request.headers,
       ...(request.method === 'GET' || request.method === 'HEAD'
@@ -28,9 +41,9 @@ export default {
         : { body: await request.clone().arrayBuffer() }),
     });
     const adminResponse = await handleAdminApi(billingRequest, env);
-    if (adminResponse) return adminResponse;
+    if (adminResponse) return withApiCors(request, adminResponse);
     const billingResponse = await handleBillingApi(billingRequest, env);
-    if (billingResponse) return billingResponse;
+    if (billingResponse) return withApiCors(request, billingResponse);
 
     // Keep Firebase's OAuth helper endpoints on the Saluve origin.
     // This avoids cross-site storage restrictions during Google sign-in.
@@ -53,7 +66,7 @@ export default {
     }
 
 
-    if (url.pathname === "/api/language/chat" && (request.method === "POST" || request.method === "OPTIONS")) { const origin = request.headers.get('Origin'); const corsHeaders: Record<string, string> = origin === 'https://saluve.ai.studio' ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Vary': 'Origin' } : {}; if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders }); const response = await handleLanguageChat(request, env); const headers = new Headers(response.headers); Object.entries(corsHeaders).forEach(([key, value]) => headers.set(key, value)); return new Response(response.body, { status: response.status, headers }); }
+    if (url.pathname === "/api/language/chat" && (request.method === "POST" || request.method === "OPTIONS")) { const origin = request.headers.get('Origin'); const corsHeaders: Record<string, string> = origin === 'https://saluve.ai.studio' ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Vary': 'Origin' } : {}; if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders }); const response = await handleLanguageChat(request, env); const headers = new Headers(response.headers); Object.entries(corsHeaders).forEach(([key, value]) => headers.set(key, value)); return new Response(response.body as BodyInit, { status: response.status, headers }); }
 
     if (url.pathname === "/api/status") {
       return Response.json({

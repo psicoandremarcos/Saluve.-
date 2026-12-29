@@ -1,5 +1,5 @@
 import { Timestamp } from 'firebase/firestore';
-import { auth } from './firebase';
+import { auth } from './firebase';import { apiUrl } from './apiBase';
 
 type AdminOperation = 'list' | 'get' | 'create' | 'update' | 'delete' | 'audit';
 const TIMESTAMP_FIELDS = new Set([
@@ -33,7 +33,7 @@ export async function adminFirestoreRequest<T = unknown>(input: {
   const user = auth.currentUser;
   if (!user) throw new Error('A sessão administrativa expirou. Entre novamente.');
   const token = await user.getIdToken();
-  const response = await fetch('/api/admin/firestore', {
+  const response = await fetch(apiUrl('/api/admin/firestore'), {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,

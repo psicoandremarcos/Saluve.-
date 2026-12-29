@@ -1,3 +1,4 @@
+import { apiUrl } from './apiBase';
 import { auth } from './firebase';
 import type { AttemptEvaluation, LessonPlan, LessonProgress, TutorLanguage } from './languageLesson';
 
@@ -22,7 +23,7 @@ export async function sendLanguageTutorTurn(
   const endpoint =
     window.location.hostname === 'saluve.ai.studio'
       ? 'https://saluve.andremarcos-am11.workers.dev/api/language/chat'
-      : '/api/language/chat';
+      : apiUrl('/api/language/chat');
   const response = await fetch(endpoint, {
     method: 'POST',
     headers: {
