@@ -1,0 +1,76 @@
+name: Aplicar api-base (temporario)
+on:
+  push:
+    branches: [fix/android-api-base]
+    paths: ['.github/workflows/apply-api-base.yml']
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/android-api-base
+      - name: Aplicar correcoes
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          def patch(path, pairs):
+              p = pathlib.Path(path); s = p.read_text()
+              for a, b in pairs:
+                  assert a in s, (path, a)
+                  s = s.replace(a, b)
+              p.write_text(s)
+          patch('src/lib/billingClient.ts', [
+              ("import { auth } from './firebase';", "import { auth } from './firebase';\nimport { apiUrl } from './apiBase';"),
+              ('await fetch(path, {', 'await fetch(apiUrl(path), {'),
+          ])
+          patch('src/lib/languageTutorService.ts', [
+              ("const endpoint = Capacitor.isNativePlatform() ? '/api/language/chat' : '/api/language/chat';", "const endpoint = apiUrl('/api/language/chat');"),
+          ])
+          lt = pathlib.Path('src/lib/languageTutorService.ts'); s = lt.read_text()
+          if 'apiBase' not in s:
+              lines = s.splitlines(True)
+              for i, line in enumerate(lines):
+                  if line.startswith('import '):
+                      lines.insert(i, "import { apiUrl } from './apiBase';\n"); break
+              lt.write_text(''.join(lines))
+          patch('src/context/AuthContext.tsx', [
+              ("fetch('/api/invite'", "fetch(apiUrl('/api/invite')"),
+          ])
+          ac = pathlib.Path('src/context/AuthContext.tsx'); s = ac.read_text()
+          if 'apiBase' not in s:
+              lines = s.splitlines(True)
+              for i, line in enumerate(lines):
+                  if line.startswith('import '):
+                      lines.insert(i, "import { apiUrl } from '../lib/apiBase';\n"); break
+              ac.write_text(''.join(lines))
+          cors_fn = """function withApiCors(request: CfRequest, response: Response | CfResponse): Response {
+            const origin = request.headers.get('Origin');
+            const allowed = origin === 'https://localhost' || origin === 'capacitor://localhost' || origin === 'https://saluve.ai.studio';
+            if (!allowed || !origin) return response as Response;
+            const headers = new Headers(response.headers);
+            headers.set('Access-Control-Allow-Origin', origin);
+            headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+            headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+            headers.set('Vary', 'Origin');
+            return new Response(response.body, { status: response.status, headers });
+          }
+
+          """
+          patch('src/index.ts', [
+              ('export default {', cors_fn + 'export default {'),
+              ("const billingRequest = new Request(request.url, {", "if (request.method === 'OPTIONS' && url.pathname.startsWith('/api/')) return withApiCors(request, new Response(null, { status: 204 }));\n      const billingRequest = new Request(request.url, {"),
+              ('if (adminResponse) return adminResponse;', 'if (adminResponse) return withApiCors(request, adminResponse);'),
+              ('if (billingResponse) return billingResponse;', 'if (billingResponse) return withApiCors(request, billingResponse);'),
+          ])
+          print('ok')
+          PY
+      - name: Commitar
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'fix(android): apiUrl nas chamadas restantes e CORS para Capacitor'
+          git push
