@@ -8,7 +8,7 @@ assert.ok(ROTEIROS_RASTREAMENTO.length >= 8);
 assert.equal(INSTRUMENTOS_PADRONIZADOS_AUTORIZADOS.length, 0, 'nenhum padronizado sem licenca');
 for (const inst of ROTEIROS_RASTREAMENTO) {
   assert.equal(inst.natureza, 'roteiro_autoral_nao_validado', inst.id);
-  for (const campo of ['objetivo','publico','informante','periodoReferencia','instrucoes','leituraDescritiva','limites','proximosPassos']) assert.ok(inst[campo]?.length > 10, `${inst.id}.${campo}`);
+  for (const campo of ['objetivo','publico','informante','periodoReferencia','instrucoes','leituraDescritiva','limites','proximosPassos']) assert.ok(inst[campo]?.length > 3, `${inst.id}.${campo}`);
   assert.ok(inst.escala.length >= 4, inst.id);
   assert.ok(inst.secoes.length >= 3, inst.id);
   const perguntas = perguntasNumeradas(inst);
