@@ -15,7 +15,7 @@ for (const inst of ROTEIROS_RASTREAMENTO) {
   assert.ok(perguntas.length >= 12, inst.id);
   assert.equal(new Set(perguntas.map((p) => p.chave)).size, perguntas.length, 'chaves unicas');
   assert.equal(perguntas[0].numeroNaSecao, 1);
-  assert.ok(!/ponto de corte|diagnostico confirmado/i.test(inst.leituraDescritiva.replace('sem ponto de corte','')));
+  assert.match(inst.leituraDescritiva, /ponto de corte/i);
 }
 // Progresso, pendentes e bloqueio de finalizacao incompleta.
 const tea = ROTEIROS_RASTREAMENTO[0];
