@@ -226,7 +226,7 @@ function isBillingEnabled(env: BillingEnv): boolean {
 
 function isSafeOrigin(request: Request): boolean {
   const origin = request.headers.get('Origin');
-  return !origin || origin === new URL(request.url).origin;
+  return !origin || origin === 'https://localhost' || origin === 'capacitor://localhost' || origin === new URL(request.url).origin;
 }
 
 async function tryRateLimit(db: D1Database, uid: string, action: string): Promise<boolean> {
