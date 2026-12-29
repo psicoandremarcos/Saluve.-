@@ -11,12 +11,12 @@ export interface PerfilFuncional { necessidades: NecessidadeFuncional[]; pontosF
 export interface ParametrosPlay { dificuldade: 1 | 2 | 3 | 4 | 5; tempoMinutos: number; estimulosSimultaneos: number; pistas: 'nenhuma' | 'visual' | 'visual_e_sonora' | 'passo_a_passo'; pausaACadaMinutos: number; atividadesSugeridas: string[]; mascoteId: string }
 export interface DesempenhoReal { acertosPercentual: number; tempoMedioSegundos: number; pistasUsadas: number; abandonos: number; sessoesConcluidas: number }
 export const MASCOTES_PLAY = [
-  { id: 'raposa', nome: 'Raposinha', papel: 'explorar e tentar de novo' },
-  { id: 'coelho', nome: 'Coelhinho', papel: 'ritmo calmo e pausas' },
-  { id: 'coruja', nome: 'Corujinha', papel: 'pistas e planejamento' },
-  { id: 'tartaruga', nome: 'Tartaruguinha', papel: 'constancia sem pressa' },
-  { id: 'passaro', nome: 'Passarinho', papel: 'comunicacao e turnos' },
-  { id: 'urso', nome: 'Ursinho', papel: 'acolhimento e regulacao' },
+  { id: 'raposa', nome: 'Raposa Exploradora', papel: 'explorar e tentar de novo' },
+  { id: 'coelho', nome: 'Coelho Saltitante', papel: 'ritmo calmo e pausas' },
+  { id: 'bem-te-vi', nome: 'Bem-te-vi da Ilha', papel: 'pistas e planejamento' },
+  { id: 'tartaruga', nome: 'Tartaruga Guardiã', papel: 'constancia sem pressa' },
+  { id: 'ourico', nome: 'Ouriço Atento', papel: 'comunicacao e turnos' },
+  { id: 'capivara', nome: 'Capivara Acolhedora', papel: 'acolhimento e regulacao' },
 ] as const;
 const DOMINIO_POR_SECAO: Record<string, string> = {
   comunicacao: 'Comunicacao e turnos de conversa', brincadeira: 'Brincadeira compartilhada e imaginacao', flexibilidade: 'Flexibilidade diante de mudancas', sensorial: 'Tolerancia sensorial e participacao',
@@ -76,7 +76,7 @@ export function planoPlayInicial(perfil: PerfilFuncional): ParametrosPlay {
     pistas: intenso ? 'passo_a_passo' : moderado ? 'visual_e_sonora' : 'visual',
     pausaACadaMinutos: intenso ? 3 : moderado ? 5 : 8,
     atividadesSugeridas: [...new Set(dominios.map((d) => ATIVIDADE_POR_DOMINIO[d] || `atividade guiada de ${d.toLowerCase()}`))].slice(0, 6),
-    mascoteId: dominios.some((d) => d.includes('Regulacao emocional')) ? 'urso' : dominios.some((d) => d.includes('Comunicacao')) ? 'passaro' : 'raposa',
+    mascoteId: dominios.some((d) => d.includes('Regulacao emocional')) ? 'capivara' : dominios.some((d) => d.includes('Comunicacao')) ? 'bem-te-vi' : 'raposa',
   };
 }
 export function adaptarPorDesempenhoReal(plano: ParametrosPlay, desempenho: DesempenhoReal): ParametrosPlay {
