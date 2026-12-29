@@ -25,7 +25,7 @@ function withApiCors(request: CfRequest, response: Response | CfResponse): Respo
   headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
   headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   headers.set('Vary', 'Origin');
-  return new Response(response.body, { status: response.status, headers });
+  return new Response(response.body as BodyInit, { status: response.status, headers });
 }
 
 export default {
@@ -66,7 +66,7 @@ export default {
     }
 
 
-    if (url.pathname === "/api/language/chat" && (request.method === "POST" || request.method === "OPTIONS")) { const origin = request.headers.get('Origin'); const corsHeaders: Record<string, string> = origin === 'https://saluve.ai.studio' ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Vary': 'Origin' } : {}; if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders }); const response = await handleLanguageChat(request, env); const headers = new Headers(response.headers); Object.entries(corsHeaders).forEach(([key, value]) => headers.set(key, value)); return new Response(response.body, { status: response.status, headers }); }
+    if (url.pathname === "/api/language/chat" && (request.method === "POST" || request.method === "OPTIONS")) { const origin = request.headers.get('Origin'); const corsHeaders: Record<string, string> = origin === 'https://saluve.ai.studio' ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Vary': 'Origin' } : {}; if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders }); const response = await handleLanguageChat(request, env); const headers = new Headers(response.headers); Object.entries(corsHeaders).forEach(([key, value]) => headers.set(key, value)); return new Response(response.body as BodyInit, { status: response.status, headers }); }
 
     if (url.pathname === "/api/status") {
       return Response.json({
