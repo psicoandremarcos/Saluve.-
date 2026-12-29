@@ -19,7 +19,7 @@ export default function RastreamentoEstruturado({ patients, screenings, ownerUid
   const [sectionIdx, setSectionIdx] = useState(0);
   const [recordId, setRecordId] = useState<string | undefined>(undefined);
   const [status, setStatus] = useState<'rascunho' | 'finalizado'>('rascunho');
-  const [respondent, setRespondent] = useState('Responsável');
+  const [respondent, setRespondent] = useState('guardian');
   const [appliedDate, setAppliedDate] = useState(hoje());
   const [msg, setMsg] = useState('');
   const [showReport, setShowReport] = useState(false);
@@ -35,7 +35,7 @@ export default function RastreamentoEstruturado({ patients, screenings, ownerUid
     const p = progressoRastreamento(inst, nextAnswers);
     const payload: Payload = { instrumentId: inst.id, status: nextStatus, answers: nextAnswers, currentSection: nextSection, respondent, completedAt: nextStatus === 'finalizado' ? new Date().toISOString() : null };
     const relatorio = textoRelatorioRastreamento(inst, nextAnswers, patient?.name || 'Paciente', appliedDate);
-    const data = { ownerId: ownerUid, patientId, patientName: patient?.name || '', domain: inst.categoria, instrumentName: inst.titulo, respondentType: respondent, classificationLevel: 'observacao' as const, appliedDate, attentionPoints: relatorio.slice(0, 1900), observations: (PREFIXO + JSON.stringify(payload)).slice(0, 2900) };
+    const data = { patientId, domain: inst.categoria, instrumentName: inst.titulo, respondentType: respondent as Screening['respondentType'], classificationLevel: 'rastreamento' as const, appliedDate, attentionPoints: relatorio.slice(0, 1900), observations: (PREFIXO + JSON.stringify(payload)).slice(0, 2900) };
     const id = await saveScreening(ownerUid, data, idAtual);
     const novoId = typeof id === 'string' ? id : idAtual;
     if (novoId) setRecordId(novoId);
@@ -70,7 +70,7 @@ export default function RastreamentoEstruturado({ patients, screenings, ownerUid
       </div>
       <div className="grid gap-3 md:grid-cols-4">
         <label className="text-sm font-medium">Paciente<select className="mt-1 w-full rounded-xl border p-2" value={patientId} onChange={(e) => { setPatientId(e.target.value); novo(); }}><option value="">Selecione…</option>{patients.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-        <label className="text-sm font-medium">Informante<select className="mt-1 w-full rounded-xl border p-2" value={respondent} onChange={(e) => setRespondent(e.target.value)}>{['Responsável','Educador','Profissional','Paciente','Outro informante'].map((r) => <option key={r}>{r}</option>)}</select></label>
+        <label className="text-sm font-medium">Informante<select className="mt-1 w-full rounded-xl border p-2" value={respondent} onChange={(e) => setRespondent(e.target.value)}><option value="guardian">Responsável</option><option value="teacher">Educador</option><option value="professional">Profissional</option></select></label>
         <label className="text-sm font-medium">Data de aplicação<input type="date" className="mt-1 w-full rounded-xl border p-2" value={appliedDate} onChange={(e) => setAppliedDate(e.target.value)} /></label>
         <div className="flex items-end gap-2"><button className="rounded-xl bg-teal-600 px-4 py-2 font-semibold text-white disabled:opacity-50" disabled={!patientId || !!recordId} onClick={iniciar}>Iniciar e salvar rascunho</button><button className="rounded-xl border px-4 py-2" onClick={novo}>Novo</button></div>
       </div>
@@ -91,7 +91,7 @@ export default function RastreamentoEstruturado({ patients, screenings, ownerUid
         {!prog.completo && <p className="text-sm text-rose-600">Não é possível finalizar incompleto: responda todas as perguntas.</p>}
       </div>
       {showReport && (<div className="space-y-3 rounded-2xl border border-teal-200 bg-teal-50 p-4"><h3 className="font-bold">Relatório descritivo</h3><pre className="whitespace-pre-wrap text-sm text-slate-700">{textoRelatorioRastreamento(inst, answers, patient?.name || 'Paciente', appliedDate)}</pre><div className="grid gap-3 md:grid-cols-2">{resumoDescritivo(inst, answers).map((sec) => <div key={sec.secaoId} className="rounded-xl bg-white p-3 text-sm"><strong>{sec.titulo}</strong>{sec.distribuicao.filter((d) => d.quantidade).map((d) => <div key={d.valor}>{d.rotulo}: {d.quantidade}</div>)}</div>)}</div><button className="rounded-xl bg-slate-800 px-4 py-2 text-white" onClick={imprimirPdf}>Imprimir / salvar PDF</button></div>)}
-      <div className="space-y-2"><h3 className="font-bold text-slate-800">Histórico estruturado (rascunhos e finalizados)</h3>{estruturados.length === 0 ? <p className="text-sm text-slate-500">Nenhum rastreamento estruturado ainda. Registros legados continuam abaixo, preservados.</p> : estruturados.map(({ s, p }) => p && (<div key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 p-3 text-sm"><span><strong>{s.patientName}</strong> · {s.instrumentName} · {s.appliedDate} · {p.status}</span><button className="rounded-xl border px-3 py-1" onClick={() => retomar(s, p)}>{p.status === 'finalizado' ? 'Ver relatório' : 'Retomar rascunho'}</button></div>))}</div>
+      <div className="space-y-2"><h3 className="font-bold text-slate-800">Histórico estruturado (rascunhos e finalizados)</h3>{estruturados.length === 0 ? <p className="text-sm text-slate-500">Nenhum rastreamento estruturado ainda. Registros legados continuam abaixo, preservados.</p> : estruturados.map(({ s, p }) => p && (<div key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 p-3 text-sm"><span><strong>{patients.find((x) => x.id === s.patientId)?.name || 'Paciente'}</strong> · {s.instrumentName} · {s.appliedDate} · {p.status}</span><button className="rounded-xl border px-3 py-1" onClick={() => retomar(s, p)}>{p.status === 'finalizado' ? 'Ver relatório' : 'Retomar rascunho'}</button></div>))}</div>
     </section>
   );
 }
