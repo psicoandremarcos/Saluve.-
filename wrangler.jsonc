@@ -7,8 +7,7 @@
   "vars": {
     "BILLING_ENABLED": "true",
     "MERCADOPAGO_MODE": "production",
-    "BILLING_ENFORCEMENT": "true", "BILLING_GRANDFATHER_CUTOFF": "2026-12-28T16:51:56.000Z", "ADMIN_EMAIL": "andremarcos.am11@gmail.com", "BILLING_PIX_ENABLED": "true"
-  },
+    "BILLING_ENFORCEMENT": "true", "BILLING_GRANDFATHER_CUTOFF": "2026-12-28T16:51:56.000Z", "ADMIN_EMAIL": "andremarcos.am11@gmail.com", "BILLING_PIX_ENABLED": "true", "WHATSAPP_SIMULACAO": "1" }, "triggers": { "crons": ["0 * * * *"] },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

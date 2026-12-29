@@ -41,7 +41,7 @@ export type NavModule =
   | 'screenings'
   | 'evolutions'
   | 'reports_generator' | 'documents'
-  | 'schedule'
+  | 'schedule' | 'whatsapp'
   | 'finance'
   | 'library'
   | 'settings'
@@ -370,7 +370,7 @@ export interface Appointment extends OwnershipMetadata {
   durationMin: number;
   sessionType: string;
   status: 'pre_cadastrado' | 'scheduled' | 'confirmed' | 'in_progress' | 'completed' | 'cancelled' | 'no_show';
-  origin?: 'pre_cadastro' | 'agenda';
+  origin?: 'pre_cadastro' | 'agenda' | 'whatsapp';
   createdBy?: string;
   guardianName?: string;
   notes?: string;

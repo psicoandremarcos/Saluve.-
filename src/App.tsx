@@ -1,3 +1,4 @@
+import WhatsAppPanel from './components/WhatsAppPanel';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -30,8 +31,7 @@ import {
   VolumeX,
   Wallet,
   Wind,
-  X,
-} from 'lucide-react';
+  X, MessageCircle } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AuthGate } from './components/AuthGate';
@@ -110,7 +110,7 @@ const NAV_ITEMS: NavItemDef[] = [
   { id: 'documents', label: 'Documentos clínicos', shortLabel: 'Documentos', icon: FolderOpen, group: 'ops', accent: '#21B8A8', activeBg: 'bg-[#21B8A8] text-[#0D2E33]' },
   { id: 'schedule', label: 'Agenda', icon: Calendar, group: 'ops', accent: '#FF9848', activeBg: 'bg-[#FF9848] text-[#123F46]' },
   { id: 'finance', label: 'Financeiro', icon: Wallet, group: 'ops', accent: '#A8D94D', activeBg: 'bg-[#A8D94D] text-[#123F46]' },
-  { id: 'library', label: 'Biblioteca', icon: BookOpen, group: 'ops', accent: '#FFD34E', activeBg: 'bg-[#FFD34E] text-[#123F46]' },
+  { id: 'whatsapp', label: 'WhatsApp', icon: MessageCircle, group: 'ops', accent: '#21B8A8', activeBg: 'bg-[#21B8A8] text-[#0D2E33]' }, { id: 'library', label: 'Biblioteca', icon: BookOpen, group: 'ops', accent: '#FFD34E', activeBg: 'bg-[#FFD34E] text-[#123F46]' },
   { id: 'settings', label: 'Configurações', icon: Settings, group: 'admin', accent: '#55C5E8', activeBg: 'bg-[#21B8A8] text-[#0D2E33]' },
   { id: 'billing', label: 'Meu Plano e Pagamentos', shortLabel: 'Meu Plano', icon: Wallet, group: 'admin', accent: '#21B8A8', activeBg: 'bg-[#21B8A8] text-[#0D2E33]' },
 ];
@@ -1061,7 +1061,7 @@ function SaluveWorkspace() {
                     onRefresh={refreshAll}
                   />
                 )}
-                {activeModule === 'finance' && (
+                {activeModule === 'whatsapp' && <WhatsAppPanel />} {activeModule === 'finance' && (
                   <FinanceView
                     ownerUid={uid}
                     patients={patients}
