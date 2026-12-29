@@ -1,4 +1,5 @@
 import { auth } from './firebase';
+import { apiUrl } from './apiBase';
 
 export interface BillingPlan {
   id: string;
@@ -52,7 +53,7 @@ export async function billingRequest<T>(
   if (user) headers.set('Authorization', `Bearer ${await user.getIdToken()}`);
   if (body !== undefined) headers.set('Content-Type', 'application/json');
 
-  const response = await fetch(path, {
+  const response = await fetch(apiUrl(path), {
     method,
     headers,
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
