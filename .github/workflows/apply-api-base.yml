@@ -27,7 +27,7 @@ jobs:
               ('await fetch(path, {', 'await fetch(apiUrl(path), {'),
           ])
           patch('src/lib/languageTutorService.ts', [
-              ("const endpoint = Capacitor.isNativePlatform() ? '/api/language/chat' : '/api/language/chat';", "const endpoint = apiUrl('/api/language/chat');"),
+              (": '/api/language/chat';", ": apiUrl('/api/language/chat');"),
           ])
           lt = pathlib.Path('src/lib/languageTutorService.ts'); s = lt.read_text()
           if 'apiBase' not in s:
