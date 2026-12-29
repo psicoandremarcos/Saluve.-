@@ -40,7 +40,7 @@ export type NavModule =
   | 'saluve_play'
   | 'screenings'
   | 'evolutions'
-  | 'reports_generator'
+  | 'reports_generator' | 'documents'
   | 'schedule'
   | 'finance'
   | 'library'
