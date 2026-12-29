@@ -172,3 +172,5 @@ test('admin clinical reads return data only after an audit containing patient an
     assert.deepEqual(events.map((entry) => entry.split(' ')[0]), ['POST', 'POST', 'POST']);
   });
 });
+
+test('origem nativa do APK passa do sameOrigin e origem externa nao', async () => { const apk = await handleAdminApi(new Request('https://worker.example/api/admin/firestore', { method: 'POST', headers: { Origin: 'https://localhost' }, body: '{}' }), {}); assert.equal(apk.status, 401); const evil = await handleAdminApi(new Request('https://worker.example/api/admin/firestore', { method: 'POST', headers: { Origin: 'https://evil.example' }, body: '{}' }), {}); assert.equal(evil.status, 403); });
