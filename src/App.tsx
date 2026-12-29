@@ -13,7 +13,7 @@ import {
   ClipboardList,
   Compass,
   Download,
-  FileCheck2,
+  FileCheck2, FolderOpen,
   FileText,
   Home,
   Layers,
@@ -46,7 +46,8 @@ import { ScreeningsView } from './components/ScreeningsView';
 import { AdminPanel } from './components/AdminPanel';
 import { BillingAccessGate, BillingPortal } from './components/BillingPortal';
 import { SettingsView } from './components/SettingsView';
-import { ReportGeneratorView } from './components/ReportGeneratorView';
+import ReportGeneratorView from './components/ReportGeneratorView';
+import DocumentosView from './components/DocumentosView';
 import {
   AbaView,
   EvaluationsView,
@@ -106,6 +107,7 @@ const NAV_ITEMS: NavItemDef[] = [
   { id: 'screenings', label: 'Rastreamento', icon: Activity, group: 'clinical', accent: '#FF6F61', activeBg: 'bg-[#FF6F61] text-white' },
   { id: 'evolutions', label: 'Evolução e relatórios', shortLabel: 'Evoluções', icon: FileText, group: 'ops', accent: '#55C5E8', activeBg: 'bg-[#55C5E8] text-[#123F46]' },
   { id: 'reports_generator', label: 'Pareceres', icon: FileCheck2, group: 'ops', accent: '#3978F6', activeBg: 'bg-[#3978F6] text-white' },
+  { id: 'documents', label: 'Documentos clínicos', shortLabel: 'Documentos', icon: FolderOpen, group: 'ops', accent: '#21B8A8', activeBg: 'bg-[#21B8A8] text-[#0D2E33]' },
   { id: 'schedule', label: 'Agenda', icon: Calendar, group: 'ops', accent: '#FF9848', activeBg: 'bg-[#FF9848] text-[#123F46]' },
   { id: 'finance', label: 'Financeiro', icon: Wallet, group: 'ops', accent: '#A8D94D', activeBg: 'bg-[#A8D94D] text-[#123F46]' },
   { id: 'library', label: 'Biblioteca', icon: BookOpen, group: 'ops', accent: '#FFD34E', activeBg: 'bg-[#FFD34E] text-[#123F46]' },
@@ -1030,7 +1032,10 @@ function SaluveWorkspace() {
                     onRefresh={refreshAll}
                   />
                 )}
-                {activeModule === 'reports_generator' && atendimentoFeatureState.canOpenClinicalModules && (
+                {activeModule === 'documents' && atendimentoFeatureState.canOpenClinicalModules && (
+            <DocumentosView ownerUid={uid || ''} patients={patients} />
+          )}
+          {activeModule === 'reports_generator' && atendimentoFeatureState.canOpenClinicalModules && (
                   <ReportGeneratorView
                     ownerUid={uid}
                     professionalName={displayName}

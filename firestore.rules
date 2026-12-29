@@ -1093,5 +1093,52 @@ function isAdmin() {
       allow update: if false;
       allow delete: if isValidId(resultId) && canAccessRecord(existing());
     }
-  }
+  
+    // ---------- Documentos clinicos + relatorios Saluve ----------
+    function isValidClinicalDocument(data) {
+      return data.keys().hasOnly(['ownerId','patientId','origem','categoria','descricao','nomeOriginal','mimeType','tamanhoBytes','extensao','storagePath','dataDocumento','versao','relatorioId','secoes','status','criadoEm','atualizadoEm','criadoPor'])
+        && data.ownerId == request.auth.uid
+        && data.criadoPor == request.auth.uid
+        && data.patientId is string && data.patientId.size() > 0 && data.patientId.size() <= 128
+        && data.origem in ['recebido', 'relatorio_saluve']
+        && data.categoria is string && data.categoria.size() <= 64
+        && data.descricao is string && data.descricao.size() <= 500
+        && data.nomeOriginal is string && data.nomeOriginal.size() > 0 && data.nomeOriginal.size() <= 255
+        && data.mimeType in ['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','image/jpeg','image/png']
+        && data.tamanhoBytes is int && data.tamanhoBytes > 0 && data.tamanhoBytes <= 20 * 1024 * 1024
+        && data.extensao in ['pdf','doc','docx','jpg','jpeg','png']
+        && data.storagePath is string
+        && data.storagePath.matches('clinical-documents/' + request.auth.uid + '/[^/]+/[^/]+')
+        && data.dataDocumento is string && data.dataDocumento.size() <= 32
+        && data.versao is int && data.versao >= 1 && data.versao <= 10000
+        && data.relatorioId is string && data.relatorioId.size() <= 256
+        && data.secoes is list && data.secoes.size() <= 8
+        && data.status in ['ativo', 'excluido']
+        && data.criadoEm is string && data.atualizadoEm is string;
+    }
+    match /clinical_documents/{documentId} {
+      allow get, list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn() && isValidClinicalDocument(request.resource.data);
+      allow update: if isSignedIn() && resource.data.ownerId == request.auth.uid
+        && isValidClinicalDocument(request.resource.data)
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.patientId == resource.data.patientId
+        && request.resource.data.origem == resource.data.origem
+        && request.resource.data.storagePath == resource.data.storagePath
+        && request.resource.data.criadoEm == resource.data.criadoEm;
+      allow delete: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+    }
+    match /clinical_document_audit/{auditId} {
+      allow get, list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['ownerId','documentoId','patientId','acao','atorId','criadoEm'])
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.atorId == request.auth.uid
+        && request.resource.data.acao in ['criacao','download','edicao_metadados','exclusao','geracao_relatorio']
+        && request.resource.data.documentoId is string
+        && request.resource.data.patientId is string
+        && request.resource.data.criadoEm is string;
+      allow update, delete: if false;
+    }
+}
 }

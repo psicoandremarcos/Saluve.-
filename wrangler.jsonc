@@ -15,6 +15,7 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*", "/__/auth/*", "/__/firebase/*"]
   },
+  "r2_buckets": [{"binding": "DOCUMENTOS", "bucket_name": "saluve-documentos-privados"}],
   "d1_databases": [{"binding": "DB", "database_name": "saluve-assinaturas", "database_id": "0ca9fa53-b2f8-4fcb-81dc-c46b1a4f9868"}],
   "previews": {
     "vars": {"ADMIN_EMAIL": "andremarcos.am11@gmail.com", "BILLING_ENABLED": "true", "BILLING_ENFORCEMENT": "true", "MERCADOPAGO_MODE": "sandbox", "BILLING_GRANDFATHER_CUTOFF": "2026-12-28T16:51:56.000Z", "BILLING_PIX_ENABLED": "true"},
