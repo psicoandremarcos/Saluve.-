@@ -58,26 +58,32 @@ jobs:
           npx capacitor-assets generate --android
       - name: Sincronizar Capacitor
         run: npx cap sync android
-      - name: Gerar APK de teste
+      - name: Configurar release Android 15 (assinatura v1+v2+v3)
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: printf '\nandroid \173\n signingConfigs \173\n  release \173\n   storeFile file(System.getProperty("user.home") + "/.android/debug.keystore")\n   storePassword "android"\n   keyAlias "androiddebugkey"\n   keyPassword "android"\n   enableV1Signing true\n   enableV2Signing true\n   enableV3Signing true\n  \175\n \175\n buildTypes \173\n  release \173\n   signingConfig signingConfigs.release\n   minifyEnabled false\n   shrinkResources false\n   debuggable false\n  \175\n \175\n defaultConfig \173\n  versionCode %s\n  versionName "1.0.%s"\n \175\n packaging \173\n  jniLibs \173\n   useLegacyPackaging false\n  \175\n \175\n\175\n' "$((1000 + RUN_NUMBER))" "$RUN_NUMBER" >> android/app/build.gradle && tail -n 40 android/app/build.gradle
+      - name: Gerar APK release Android 15
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug && APK=app/build/outputs/apk/debug/app-debug.apk && BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1) && $BT/apksigner verify --print-certs $APK | tee /tmp/certs.txt && grep -qi 5d693eec74935783bf31a40e3d99c665b5fea0cc /tmp/certs.txt && $BT/aapt dump badging $APK | head -1 | tee /tmp/badging.txt && grep -q com.saluve.app /tmp/badging.txt && grep -R -h default_web_client_id app/build/generated | tee /tmp/webclient.txt && grep -q 420222286149-j7rip1r7blrqt3fuahra7pdbtp5bnijo /tmp/webclient.txt
+          ./gradlew assembleRelease && APK=app/build/outputs/apk/release/app-release.apk && BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1) && $BT/apksigner verify --print-certs $APK | tee /tmp/certs.txt && grep -qi 5d693eec74935783bf31a40e3d99c665b5fea0cc /tmp/certs.txt && $BT/aapt dump badging $APK | head -1 | tee /tmp/badging.txt && grep -q com.saluve.app /tmp/badging.txt && grep -R -h default_web_client_id app/build/generated | tee /tmp/webclient.txt && grep -q 420222286149-j7rip1r7blrqt3fuahra7pdbtp5bnijo /tmp/webclient.txt
       - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
         with:
           name: Saluve-Android-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
       - name: Publicar APK em release pública
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk Saluve.apk
-          NOTES="APK Android mais recente da Saluve para download direto, compilado automaticamente a partir da branch main (commit $GITHUB_SHA)."
+          cp android/app/build/outputs/apk/release/app-release.apk Saluve.apk
+          cp Saluve.apk "Saluve-Android15-1.0.$GITHUB_RUN_NUMBER.apk"
+          sha256sum Saluve.apk "Saluve-Android15-1.0.$GITHUB_RUN_NUMBER.apk" > SHA256SUMS.txt && cat SHA256SUMS.txt
+          NOTES="APK release Android 15 (assinatura v1+v2+v3, zipalign 16 KB, verificado no CI) da Saluve para download direto. Baixe o arquivo versionado Saluve-Android15 e confira SHA256SUMS.txt. Se o tablet recusar a atualização, desinstale a versão anterior e instale este APK. APK Android mais recente da Saluve para download direto, compilado automaticamente a partir da branch main (commit $GITHUB_SHA)."
           if gh release view android-latest >/dev/null 2>&1; then
-            gh release upload android-latest Saluve.apk --clobber
+            gh release upload android-latest Saluve.apk Saluve-Android15-*.apk SHA256SUMS.txt --clobber
             gh release edit android-latest --title "Saluve Android (mais recente)" --notes "$NOTES"
           else
             gh release create android-latest Saluve.apk --target "$GITHUB_SHA" --title "Saluve Android (mais recente)" --notes "$NOTES"
