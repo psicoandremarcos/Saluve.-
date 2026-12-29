@@ -1,12 +1,25 @@
 import { addDoc, collection, deleteDoc, doc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore';
-import { deleteObject, getBlob, ref, uploadBytes } from 'firebase/storage';
-import { db, storage } from './firebase';
+import { auth, db } from './firebase';
 import {
   caminhoStorage, gerarPdfParecer, montarMetadados, proximaVersao, validarArquivo,
   type MetadadosDocumento, type Parecer,
 } from './documentos';
 
 export interface DocumentoClinico extends MetadadosDocumento { id: string }
+
+
+async function apiDocumento(metodo: string, patientId: string, arquivo: string, corpo?: Blob, tipo?: string): Promise<Response> {
+  const usuario = auth.currentUser;
+  if (!usuario) throw new Error('Sessão expirada. Entre novamente.');
+  const token = await usuario.getIdToken();
+  const resposta = await fetch(`/api/documentos/${encodeURIComponent(patientId)}/${encodeURIComponent(arquivo)}`, {
+    method: metodo,
+    headers: { Authorization: `Bearer ${token}`, ...(tipo ? { 'Content-Type': tipo } : {}) },
+    body: corpo,
+  });
+  if (!resposta.ok) throw new Error('Falha no armazenamento seguro do documento.');
+  return resposta;
+}
 
 const COLECAO = 'clinical_documents';
 const AUDITORIA = 'clinical_document_audit';
@@ -43,9 +56,7 @@ export async function enviarDocumentoRecebido(p: {
   const id = novoId();
   const storagePath = caminhoStorage(p.ownerId, p.patientId, id, validacao.extensao);
   const mimeType = p.arquivo.type || 'application/octet-stream';
-  await uploadBytes(ref(storage, storagePath), p.arquivo, {
-    contentType: mimeType, customMetadata: { ownerId: p.ownerId, patientId: p.patientId },
-  });
+  await apiDocumento('PUT', p.patientId, `${id}.${validacao.extensao}`, p.arquivo, mimeType);
   const metadados = montarMetadados({
     ownerId: p.ownerId, patientId: p.patientId, origem: 'recebido', categoria: p.categoria,
     descricao: p.descricao, nomeOriginal: p.arquivo.name, mimeType,
@@ -55,7 +66,7 @@ export async function enviarDocumentoRecebido(p: {
   try {
     await setDoc(doc(db, COLECAO, id), metadados);
   } catch (e) {
-    await deleteObject(ref(storage, storagePath)).catch(() => undefined);
+    await apiDocumento('DELETE', p.patientId, storagePath.split('/').pop() || '').catch(() => undefined);
     throw e;
   }
   await auditar(p.ownerId, id, p.patientId, 'criacao');
@@ -75,9 +86,7 @@ export async function salvarRelatorioPdf(p: {
   const blob = new Blob([pdf.buffer as ArrayBuffer], { type: 'application/pdf' });
   const id = novoId();
   const storagePath = caminhoStorage(p.ownerId, p.patientId, id, 'pdf');
-  await uploadBytes(ref(storage, storagePath), blob, {
-    contentType: 'application/pdf', customMetadata: { ownerId: p.ownerId, patientId: p.patientId },
-  });
+  await apiDocumento('PUT', p.patientId, `${id}.pdf`, blob, 'application/pdf');
   const metadados = montarMetadados({
     ownerId: p.ownerId, patientId: p.patientId, origem: 'relatorio_saluve',
     categoria: 'parecer_psicopedagogico',
@@ -89,7 +98,7 @@ export async function salvarRelatorioPdf(p: {
   try {
     await setDoc(doc(db, COLECAO, id), metadados);
   } catch (e) {
-    await deleteObject(ref(storage, storagePath)).catch(() => undefined);
+    await apiDocumento('DELETE', p.patientId, storagePath.split('/').pop() || '').catch(() => undefined);
     throw e;
   }
   await auditar(p.ownerId, id, p.patientId, 'geracao_relatorio');
@@ -98,7 +107,7 @@ export async function salvarRelatorioPdf(p: {
 
 /** Download autenticado via SDK (sem URL publica permanente). */
 export async function baixarDocumento(documento: DocumentoClinico): Promise<void> {
-  const blob = await getBlob(ref(storage, documento.storagePath));
+  const blob = await (await apiDocumento('GET', documento.patientId, documento.storagePath.split('/').pop() || '')).blob();
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = documento.nomeOriginal || 'documento';
@@ -117,6 +126,6 @@ export async function atualizarDescricao(documento: DocumentoClinico, descricao:
 /** Exclusao definitiva do arquivo e dos metadados; a auditoria permanece. */
 export async function excluirDocumento(documento: DocumentoClinico): Promise<void> {
   await auditar(documento.ownerId, documento.id, documento.patientId, 'exclusao');
-  await deleteObject(ref(storage, documento.storagePath));
+  await apiDocumento('DELETE', documento.patientId, documento.storagePath.split('/').pop() || '');
   await deleteDoc(doc(db, COLECAO, documento.id));
 }

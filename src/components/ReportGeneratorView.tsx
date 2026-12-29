@@ -90,7 +90,7 @@ export default function ReportGeneratorView({ ownerUid, professionalName, patien
         parecer.secoes.map((s) => `${s.titulo}\n${s.conteudo}`).join('\n\n'));
       await onRefresh?.(); setAviso(`Relatório Saluve salvo como versão ${salvo.versao} em Documentos clínicos. Versões anteriores foram preservadas.`);
     } catch {
-      setErro('Não foi possível salvar o PDF no Firebase Storage. Verifique em homologação se o bucket e as regras (storage.rules/firestore.rules) foram publicados. Você ainda pode baixar o PDF.');
+      setErro('Não foi possível salvar o PDF no armazenamento privado. Você ainda pode baixar o PDF e tentar novamente.');
     } finally { setSalvando(false); }
   }
 

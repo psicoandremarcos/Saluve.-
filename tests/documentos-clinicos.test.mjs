@@ -63,11 +63,13 @@ assert.equal(proximaVersao([1, 2]), 3);
 assert.equal(proximaVersao([3, 1]), 4);
 
 // 8. Regras: dono, tipo, tamanho e negacao geral
-const storageRules = readFileSync(new URL('../storage.rules', import.meta.url), 'utf8');
-assert.match(storageRules, /request\.auth\.uid == ownerId/);
-assert.match(storageRules, /20 \* 1024 \* 1024/);
-assert.match(storageRules, /application\/pdf/);
-assert.match(storageRules, /allow read, write: if false/);
+const worker = readFileSync(new URL('../src/index.ts', import.meta.url), 'utf8');
+assert.match(worker, /handleDocumentos/);
+assert.match(worker, /verifyFirebaseIdToken/);
+assert.match(worker, /clinical-documents\/\$\{uid\}/);
+assert.match(worker, /DOC_MAX = 20 \* 1024 \* 1024/);
+const wrangler = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+assert.match(wrangler, /saluve-documentos-privados/);
 const firestoreRules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
 assert.match(firestoreRules, /match \/clinical_documents\/\{documentId\}/);
 assert.match(firestoreRules, /match \/clinical_document_audit\/\{auditId\}/);

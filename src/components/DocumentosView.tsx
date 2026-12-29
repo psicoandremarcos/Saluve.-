@@ -35,7 +35,7 @@ export default function DocumentosView({ ownerUid, patients }: Props) {
     if (!ownerUid) return;
     setCarregando(true); setErro('');
     try { setDocumentos(await listarDocumentos(ownerUid)); }
-    catch { setErro('Não foi possível carregar os documentos. Verifique a conexão e as regras do Firebase Storage/Firestore em homologação.'); }
+    catch { setErro('Não foi possível carregar os documentos. Verifique a conexão e tente novamente.'); }
     finally { setCarregando(false); }
   }, [ownerUid]);
 
@@ -78,7 +78,7 @@ export default function DocumentosView({ ownerUid, patients }: Props) {
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold flex items-center gap-2"><FolderOpen /> Documentos clínicos</h2>
-        <p className="text-sm opacity-70">Anexos ficam no Firebase Storage (não no aparelho nem como arquivo grande no Firestore), separados entre documentos recebidos e relatórios Saluve.</p>
+        <p className="text-sm opacity-70">Anexos ficam em armazenamento privado na nuvem (Cloudflare R2, acesso só autenticado pelo servidor; não no aparelho nem como arquivo grande no Firestore), separados entre documentos recebidos e relatórios Saluve.</p>
       </div>
       {erro && <div role="alert" className="rounded-lg bg-red-50 text-red-800 p-3 text-sm">{erro}</div>}
       {aviso && <div className="rounded-lg bg-emerald-50 text-emerald-800 p-3 text-sm">{aviso}</div>}

@@ -3,12 +3,14 @@ import type {
   Fetcher,
   Request as CfRequest,
   Response as CfResponse,
+  R2Bucket,
 } from '@cloudflare/workers-types';
 import { fetchGeminiWithFallback } from './gemini-retry';
 import { handleAdminApi, handleBillingApi, type BillingApiEnv } from './billing-api';
 
 export interface Env extends BillingApiEnv {
   ASSETS: Fetcher;
+  DOCUMENTOS: R2Bucket;
   MERCADOPAGO_MODE?: 'sandbox' | 'production';
   FIREBASE_API_KEY?: string;
   GEMINI_API_KEY?: string;
@@ -40,6 +42,7 @@ export default {
         ? {}
         : { body: await request.clone().arrayBuffer() }),
     });
+    if (url.pathname.startsWith('/api/documentos/')) return handleDocumentos(request, env, url);
     const adminResponse = await handleAdminApi(billingRequest, env);
     if (adminResponse) return withApiCors(request, adminResponse);
     const billingResponse = await handleBillingApi(billingRequest, env);
@@ -174,29 +177,8 @@ async function handleLanguageChat(request: CfRequest, env: Env): Promise<Respons
       return Response.json({ success: false, error: "A conta profissional ainda não está autorizada a usar este recurso." }, { status: 403 });
     }
 
-async function verifyFirebaseIdToken(idToken: string): Promise<string | null> {
-  const parts = idToken.split('.');
-  if (parts.length !== 3) return null;
-  const decode = (value: string) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(value.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(value.length / 4) * 4, '=')), (c) => c.charCodeAt(0)))) as Record<string, unknown>;
-  const header = decode(parts[0]);
-  const payload = decode(parts[1]);
-  const now = Math.floor(Date.now() / 1000);
-  if (header.alg !== 'RS256' || typeof header.kid !== 'string') return null;
-  if (payload.aud !== 'quadratic-infinity-zskhn' || payload.iss !== 'https://securetoken.google.com/quadratic-infinity-zskhn') return null;
-  if (typeof payload.exp !== 'number' || payload.exp <= now || typeof payload.iat !== 'number' || payload.iat > now + 300) return null;
-  if (typeof payload.sub !== 'string' || !payload.sub) return null;
-  const jwksResponse = await fetch('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com');
-  if (!jwksResponse.ok) return null;
-  const jwks = await jwksResponse.json() as { keys?: JsonWebKey[] };
-  const jwk = jwks.keys?.find((key) => (key as { kid?: string }).kid === header.kid);
-  if (!jwk) return null;
-  const cryptoKey = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
-  const signature = Uint8Array.from(atob(parts[2].replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(parts[2].length / 4) * 4, '=')), (c) => c.charCodeAt(0));
-  const valid = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', cryptoKey, signature, new TextEncoder().encode(`${parts[0]}.${parts[1]}`));
-  return valid ? payload.sub : null;
-}
 
-    const body = await request.json() as {
+const body = await request.json() as {
       language?: unknown;
       age?: unknown;
       messages?: unknown;
@@ -237,4 +219,74 @@ async function verifyFirebaseIdToken(idToken: string): Promise<string | null> {
 }
 
 // Tutor de idiomas: FIREBASE_API_KEY e GEMINI_API_KEY são secrets do Worker (produção e prévia), nunca do frontend.
+
+async function verifyFirebaseIdToken(idToken: string): Promise<string | null> {
+  const parts = idToken.split('.');
+  if (parts.length !== 3) return null;
+  const decode = (value: string) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(value.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(value.length / 4) * 4, '=')), (c) => c.charCodeAt(0)))) as Record<string, unknown>;
+  const header = decode(parts[0]);
+  const payload = decode(parts[1]);
+  const now = Math.floor(Date.now() / 1000);
+  if (header.alg !== 'RS256' || typeof header.kid !== 'string') return null;
+  if (payload.aud !== 'quadratic-infinity-zskhn' || payload.iss !== 'https://securetoken.google.com/quadratic-infinity-zskhn') return null;
+  if (typeof payload.exp !== 'number' || payload.exp <= now || typeof payload.iat !== 'number' || payload.iat > now + 300) return null;
+  if (typeof payload.sub !== 'string' || !payload.sub) return null;
+  const jwksResponse = await fetch('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com');
+  if (!jwksResponse.ok) return null;
+  const jwks = await jwksResponse.json() as { keys?: JsonWebKey[] };
+  const jwk = jwks.keys?.find((key) => (key as { kid?: string }).kid === header.kid);
+  if (!jwk) return null;
+  const cryptoKey = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  const signature = Uint8Array.from(atob(parts[2].replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(parts[2].length / 4) * 4, '=')), (c) => c.charCodeAt(0));
+  const valid = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', cryptoKey, signature, new TextEncoder().encode(`${parts[0]}.${parts[1]}`));
+  return valid ? payload.sub : null;
+}
+
+    // ---- Documentos clinicos no R2 privado (sem Blaze/Firebase Storage) ----
+const DOC_MIMES: Record<string, string[]> = {
+  pdf: ['application/pdf'], doc: ['application/msword'],
+  docx: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+  jpg: ['image/jpeg'], jpeg: ['image/jpeg'], png: ['image/png'],
+};
+const DOC_MAX = 20 * 1024 * 1024;
+function docJson(body: unknown, status = 200): CfResponse {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' } }) as unknown as CfResponse;
+}
+async function handleDocumentos(request: CfRequest, env: Env, url: URL): Promise<CfResponse> {
+  // /api/documentos/{patientId}/{documentoId}.{ext} - a chave no R2 inclui o uid verificado,
+  // portanto um usuario nunca alcanca objetos de outro, mesmo conhecendo os ids.
+  const partes = url.pathname.split('/').filter(Boolean);
+  if (partes.length !== 4) return docJson({ error: 'rota invalida' }, 404);
+  const patientId = decodeURIComponent(partes[2]);
+  const arquivo = decodeURIComponent(partes[3]);
+  const idOk = /^[A-Za-z0-9_-]{1,128}$/;
+  const m = arquivo.match(/^([A-Za-z0-9_-]{1,128})\.([a-z0-9]{2,5})$/);
+  if (!idOk.test(patientId) || !m || !DOC_MIMES[m[2]]) return docJson({ error: 'documento invalido' }, 400);
+  const auth = request.headers.get('Authorization') || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+  const uid = token ? await verifyFirebaseIdToken(token) : null;
+  if (!uid) return docJson({ error: 'nao autenticado' }, 401);
+  const chave = `clinical-documents/${uid}/${patientId}/${arquivo}`;
+  if (request.method === 'PUT') {
+    const tipo = (request.headers.get('Content-Type') || '').split(';')[0].trim();
+    if (!DOC_MIMES[m[2]].includes(tipo)) return docJson({ error: 'tipo nao permitido' }, 415);
+    const tamanho = Number(request.headers.get('Content-Length') || 0);
+    if (!tamanho || tamanho > DOC_MAX) return docJson({ error: 'tamanho invalido (max 20 MB)' }, 413);
+    const corpo = await request.arrayBuffer();
+    if (!corpo.byteLength || corpo.byteLength > DOC_MAX) return docJson({ error: 'tamanho invalido (max 20 MB)' }, 413);
+    await env.DOCUMENTOS.put(chave, corpo, { httpMetadata: { contentType: tipo }, customMetadata: { ownerId: uid, patientId } });
+    return docJson({ ok: true, storagePath: chave, tamanhoBytes: corpo.byteLength });
+  }
+  if (request.method === 'GET') {
+    const objeto = await env.DOCUMENTOS.get(chave);
+    if (!objeto) return docJson({ error: 'nao encontrado' }, 404);
+    return new Response(objeto.body as unknown as BodyInit, { headers: {
+      'Content-Type': objeto.httpMetadata?.contentType || 'application/octet-stream',
+      'Content-Disposition': `attachment; filename="${arquivo}"`,
+      'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
+    } }) as unknown as CfResponse;
+  }
+  if (request.method === 'DELETE') { await env.DOCUMENTOS.delete(chave); return docJson({ ok: true }); }
+  return docJson({ error: 'metodo nao permitido' }, 405);
+}
 
