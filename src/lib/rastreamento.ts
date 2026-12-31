@@ -133,3 +133,48 @@ export function textoResumoArmazenado(inst: InstrumentoRastreamento, respostas: 
   }
   return `${inst.titulo} — ${ROTULO_NATUREZA[inst.natureza]}\nProgresso: ${prog.respondidas}/${prog.total} (${prog.percentual}%). Síntese resumida no relatório regenerado das respostas salvas; sem diagnóstico, sem escore e sem ponto de corte.`;
 }
+
+// Payload tecnico interno: nunca deve aparecer em tela, relatorio,
+// impressao/PDF ou formulario legado. Ele fica apenas nos campos de
+// persistencia para retomar rascunho e regenerar o resumo legivel.
+export const PREFIXO_PAYLOAD_RASTREAMENTO = 'SALUVE_RASTREAMENTO_V1:';
+const MARCADORES_TECNICOS = [PREFIXO_PAYLOAD_RASTREAMENTO, '"instrumentId"', '"structuredPayload"', '"answers"', 'structuredPayload'];
+export function ehPayloadTecnicoRastreamento(valor?: string | null): boolean {
+  return typeof valor === 'string' && valor.trimStart().startsWith(PREFIXO_PAYLOAD_RASTREAMENTO);
+}
+export function textoVisivelRastreamento(valor?: string | null): string {
+  if (!valor) return '';
+  const texto = String(valor);
+  const indicePrefixo = texto.indexOf(PREFIXO_PAYLOAD_RASTREAMENTO);
+  const semPayload = indicePrefixo >= 0 ? texto.slice(0, indicePrefixo) : texto;
+  return semPayload
+    .split('\n')
+    .filter((linha) => !MARCADORES_TECNICOS.some((m) => linha.includes(m)))
+    .join('\n')
+    .trim();
+}
+export interface RegistroRastreamentoVisivel { attentionPoints?: string; observations?: string; structuredPayload?: string }
+export function ehRegistroEstruturadoRastreamento(registro?: RegistroRastreamentoVisivel | null): boolean {
+  return !!registro && (ehPayloadTecnicoRastreamento(registro.structuredPayload) || ehPayloadTecnicoRastreamento(registro.observations));
+}
+export function observacoesVisiveisRastreamento(registro?: RegistroRastreamentoVisivel | null): string {
+  if (!registro || ehRegistroEstruturadoRastreamento(registro)) return '';
+  return textoVisivelRastreamento(registro.observations);
+}
+export function pontosAtencaoVisiveisRastreamento(registro?: RegistroRastreamentoVisivel | null): string {
+  return textoVisivelRastreamento(registro?.attentionPoints);
+}
+export function camposVisiveisEdicaoLegada(registro?: RegistroRastreamentoVisivel | null): { attentionPoints: string; observations: string } {
+  return {
+    attentionPoints: pontosAtencaoVisiveisRastreamento(registro),
+    observations: observacoesVisiveisRastreamento(registro),
+  };
+}
+export function preservarPayloadNaEdicaoLegada<T extends RegistroRastreamentoVisivel>(original: RegistroRastreamentoVisivel | null | undefined, dados: T): T {
+  if (!original || !ehRegistroEstruturadoRastreamento(original)) return dados;
+  return {
+    ...dados,
+    observations: original.observations,
+    ...(original.structuredPayload !== undefined ? { structuredPayload: original.structuredPayload } : {}),
+  };
+}
