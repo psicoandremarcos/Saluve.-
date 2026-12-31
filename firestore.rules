@@ -449,7 +449,7 @@ function isAdmin() {
 
     function isValidScreening(data) {
       return data.keys().hasAll(['ownerId', 'patientId', 'domain', 'instrumentName', 'respondentType', 'classificationLevel', 'appliedDate', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['ownerId', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'patientId', 'domain', 'instrumentName', 'instrumentVersion', 'ageRange', 'referencePopulation', 'purpose', 'technicalReference', 'licensingNotes', 'respondentType', 'classificationLevel', 'appliedDate', 'attentionPoints', 'observations', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'patientId', 'domain', 'instrumentName', 'instrumentVersion', 'ageRange', 'referencePopulation', 'purpose', 'technicalReference', 'licensingNotes', 'respondentType', 'classificationLevel', 'appliedDate', 'attentionPoints', 'observations', 'structuredPayload', 'createdAt', 'updatedAt']) &&
         optionalOwnershipFieldsValid(data) &&
         isValidId(data.ownerId) &&
         isValidId(data.patientId) &&
@@ -466,6 +466,7 @@ function isAdmin() {
         data.appliedDate is string && data.appliedDate.size() <= 20 &&
         optStr(data, 'attentionPoints', 2000) &&
         optStr(data, 'observations', 3000) &&
+        optStr(data, 'structuredPayload', 60000) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -874,7 +875,7 @@ function isAdmin() {
         incoming().patientId == existing().patientId &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'domain', 'instrumentName', 'instrumentVersion', 'ageRange', 'referencePopulation', 'purpose', 'technicalReference', 'licensingNotes', 'respondentType', 'classificationLevel', 'appliedDate', 'attentionPoints', 'observations', 'updatedAt']) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId', 'domain', 'instrumentName', 'instrumentVersion', 'ageRange', 'referencePopulation', 'purpose', 'technicalReference', 'licensingNotes', 'respondentType', 'classificationLevel', 'appliedDate', 'attentionPoints', 'observations', 'structuredPayload', 'updatedAt']) &&
         canAccessRecord(existing()) &&
         (!incoming().diff(existing()).affectedKeys().hasAny(['createdBy', 'assignedProfessionalIds', 'clinicId', 'institutionId']) ||
           get(patientPath(existing().patientId)).data.ownerId == request.auth.uid);
