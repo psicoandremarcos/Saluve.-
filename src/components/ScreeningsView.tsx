@@ -8,13 +8,15 @@ import {
 import { deleteRecord, saveScreening } from '../lib/firestoreService';
 import { ModuleHeader } from './ModuleHeader';
 import { SaluveLogo } from './SaluveLogo';
-import type { Patient, Screening } from '../types/saluve'; import RastreamentoEstruturado from './RastreamentoEstruturado';
+import type { Anamnesis, Patient, Screening } from '../types/saluve'; import RastreamentoEstruturado from './RastreamentoEstruturado';
 
 interface ScreeningsViewProps {
   ownerUid: string;
   patients: Patient[];
   screenings: Screening[];
+  anamneses?: Anamnesis[];
   initialPatientId: string | null;
+  professionalName?: string;
   onRefresh: () => Promise<void>;
 }
 
@@ -25,7 +27,7 @@ const LEVEL_ACCENTS = [
   { dot: 'bg-[#155B52]', label: 'text-[#155B52]' },
 ];
 
-export function ScreeningsView(props: ScreeningsViewProps) { return (<div className="space-y-6"><RastreamentoEstruturado patients={props.patients} screenings={props.screenings} ownerUid={props.ownerUid} /><ScreeningsViewLegado {...props} /></div>); } function ScreeningsViewLegado({
+export function ScreeningsView(props: ScreeningsViewProps) { return (<div className="space-y-6"><RastreamentoEstruturado patients={props.patients} screenings={props.screenings} anamneses={props.anamneses} ownerUid={props.ownerUid} professionalName={props.professionalName} /><ScreeningsViewLegado {...props} /></div>); } function ScreeningsViewLegado({
   ownerUid,
   patients,
   screenings,
