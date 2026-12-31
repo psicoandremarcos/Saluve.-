@@ -147,3 +147,31 @@ assert.deepEqual(autopreencherProtocoloDaAnamnese([anamneseBase], 'pac1', 'outro
 const antiga = { ...anamneseBase, id: 'ana0', updatedAt: '2026-11-01T00:00:00Z' };
 assert.equal(selecionarAnamneseMaisRecente([antiga, anamneseBase], 'pac1', 'prof1').id, 'ana1');
 console.log('autopreenchimento anamnese: ok');
+
+// Payload tecnico nunca aparece para usuario (print de Andre em 31/12/2026).
+import { camposVisiveisEdicaoLegada, observacoesVisiveisRastreamento, pontosAtencaoVisiveisRastreamento, preservarPayloadNaEdicaoLegada, textoVisivelRastreamento } from '../src/lib/rastreamento.ts';
+const ponteiroPrint = 'SALUVE_RASTREAMENTO_V1:{"instrumentId":"tdah","status":"rascunho","answers":{},"currentSection":0,"respondent":"guardian","payloadRef":"structuredPayload"}';
+const payloadCompletoPrint = 'SALUVE_RASTREAMENTO_V1:{"instrumentId":"tdah","status":"rascunho","answers":{"atencao.1":"sempre"},"currentSection":0,"respondent":"guardian"}';
+const resumoLegivelPrint = 'Progresso: 0/40 (0%). Síntese resumida, sem diagnóstico, sem escore e sem ponto de corte.';
+const registroPrint = { attentionPoints: resumoLegivelPrint, observations: ponteiroPrint, structuredPayload: payloadCompletoPrint };
+const textoHistoricoPrint = [pontosAtencaoVisiveisRastreamento(registroPrint), observacoesVisiveisRastreamento(registroPrint)].filter(Boolean).join('\n');
+assert.ok(textoHistoricoPrint.includes('Síntese resumida'), 'resumo legivel continua presente');
+for (const marcador of ['SALUVE_RASTREAMENTO_V1', 'instrumentId', 'structuredPayload', '"answers"']) {
+  assert.ok(!textoHistoricoPrint.includes(marcador), `historico nao exibe ${marcador}`);
+  assert.ok(!textoVisivelRastreamento(`${resumoLegivelPrint}\n${ponteiroPrint}`).includes(marcador), `relatorio/texto nao exibe ${marcador}`);
+}
+assert.equal(observacoesVisiveisRastreamento(registroPrint), '');
+assert.deepEqual(camposVisiveisEdicaoLegada(registroPrint), { attentionPoints: resumoLegivelPrint, observations: '' });
+const dadosEdicao = preservarPayloadNaEdicaoLegada(registroPrint, { attentionPoints: resumoLegivelPrint, observations: '' });
+assert.equal(dadosEdicao.observations, ponteiroPrint, 'edicao legada preserva ponteiro para retomar');
+assert.equal(dadosEdicao.structuredPayload, payloadCompletoPrint, 'edicao legada nao apaga payload completo');
+// Registro manual legado: observacao humana continua visivel e editavel.
+const registroManual = { attentionPoints: 'Investigar leitura', observations: 'Observação humana do profissional.' };
+assert.equal(observacoesVisiveisRastreamento(registroManual), 'Observação humana do profissional.');
+assert.deepEqual(camposVisiveisEdicaoLegada(registroManual), registroManual);
+assert.deepEqual(preservarPayloadNaEdicaoLegada(registroManual, { ...registroManual, observations: 'Texto atualizado.' }), { attentionPoints: 'Investigar leitura', observations: 'Texto atualizado.' });
+// Relatorios gerados tambem nao carregam marcadores tecnicos.
+for (const texto of [relatorio, relatorioProtocolo, textoResumoArmazenado(tdah, {})]) {
+  for (const marcador of ['SALUVE_RASTREAMENTO_V1', 'instrumentId', 'structuredPayload', '"answers"']) assert.ok(!texto.includes(marcador), `relatorio nao exibe ${marcador}`);
+}
+console.log('payload tecnico oculto: ok');
