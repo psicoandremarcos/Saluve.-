@@ -280,7 +280,7 @@ service cloud.firestore {
 
     function isValidScreening(data) {
       return data.keys().hasAll(['ownerId', 'patientId', 'domain', 'instrumentName', 'respondentType', 'classificationLevel', 'appliedDate', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['ownerId', 'patientId', 'domain', 'instrumentName', 'instrumentVersion', 'ageRange', 'referencePopulation', 'purpose', 'technicalReference', 'licensingNotes', 'respondentType', 'classificationLevel', 'appliedDate', 'attentionPoints', 'observations', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'patientId', 'domain', 'instrumentName', 'instrumentVersion', 'ageRange', 'referencePopulation', 'purpose', 'technicalReference', 'licensingNotes', 'respondentType', 'classificationLevel', 'appliedDate', 'attentionPoints', 'observations', 'structuredPayload', 'createdAt', 'updatedAt']) &&
         isValidId(data.ownerId) &&
         isValidId(data.patientId) &&
         data.domain is string && data.domain.size() >= 1 && data.domain.size() <= 120 &&
@@ -296,6 +296,7 @@ service cloud.firestore {
         data.appliedDate is string && data.appliedDate.size() <= 20 &&
         optStr(data, 'attentionPoints', 2000) &&
         optStr(data, 'observations', 3000) &&
+        optStr(data, 'structuredPayload', 60000) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -650,7 +651,7 @@ service cloud.firestore {
         incoming().patientId == existing().patientId &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['domain', 'instrumentName', 'instrumentVersion', 'ageRange', 'referencePopulation', 'purpose', 'technicalReference', 'licensingNotes', 'respondentType', 'classificationLevel', 'appliedDate', 'attentionPoints', 'observations', 'updatedAt']) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['domain', 'instrumentName', 'instrumentVersion', 'ageRange', 'referencePopulation', 'purpose', 'technicalReference', 'licensingNotes', 'respondentType', 'classificationLevel', 'appliedDate', 'attentionPoints', 'observations', 'structuredPayload', 'updatedAt']) &&
         (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
       allow delete: if isValidId(screeningId) && (isAdmin() || (isApproved() && existing().ownerId == request.auth.uid));
     }

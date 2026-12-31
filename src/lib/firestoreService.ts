@@ -1238,6 +1238,9 @@ export async function saveScreening(
   existingId?: string
 ): Promise<string> {
   const id = existingId || generateSafeId('scr');
+  if (data.structuredPayload !== undefined && data.structuredPayload.length > 60000) {
+    throw new Error('structuredPayload acima do limite seguro de 60000 caracteres; nada foi truncado.');
+  }
   const fields = {
     domain: data.domain.slice(0, 120),
     instrumentName: data.instrumentName.trim().slice(0, 160),
@@ -1252,6 +1255,8 @@ export async function saveScreening(
     appliedDate: data.appliedDate.slice(0, 20),
     attentionPoints: (data.attentionPoints || '').slice(0, 2000),
     observations: (data.observations || '').slice(0, 3000),
+    // So inclui quando informado: edicao legada nao apaga payload estruturado.
+    ...(data.structuredPayload !== undefined ? { structuredPayload: data.structuredPayload } : {}),
   };
   try {
     if (isMainAdmin()) {

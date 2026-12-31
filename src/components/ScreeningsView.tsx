@@ -6,15 +6,18 @@ import {
   RESPONDENT_LABELS,
 } from '../lib/dsmDomains';
 import { deleteRecord, saveScreening } from '../lib/firestoreService';
+import { camposVisiveisEdicaoLegada, observacoesVisiveisRastreamento, pontosAtencaoVisiveisRastreamento, preservarPayloadNaEdicaoLegada } from '../lib/rastreamento';
 import { ModuleHeader } from './ModuleHeader';
 import { SaluveLogo } from './SaluveLogo';
-import type { Patient, Screening } from '../types/saluve'; import RastreamentoEstruturado from './RastreamentoEstruturado';
+import type { Anamnesis, Patient, Screening } from '../types/saluve'; import RastreamentoEstruturado from './RastreamentoEstruturado';
 
 interface ScreeningsViewProps {
   ownerUid: string;
   patients: Patient[];
   screenings: Screening[];
+  anamneses?: Anamnesis[];
   initialPatientId: string | null;
+  professionalName?: string;
   onRefresh: () => Promise<void>;
 }
 
@@ -25,7 +28,7 @@ const LEVEL_ACCENTS = [
   { dot: 'bg-[#155B52]', label: 'text-[#155B52]' },
 ];
 
-export function ScreeningsView(props: ScreeningsViewProps) { return (<div className="space-y-6"><RastreamentoEstruturado patients={props.patients} screenings={props.screenings} ownerUid={props.ownerUid} /><ScreeningsViewLegado {...props} /></div>); } function ScreeningsViewLegado({
+export function ScreeningsView(props: ScreeningsViewProps) { return (<div className="space-y-6"><RastreamentoEstruturado patients={props.patients} screenings={props.screenings} anamneses={props.anamneses} ownerUid={props.ownerUid} professionalName={props.professionalName} /><ScreeningsViewLegado {...props} /></div>); } function ScreeningsViewLegado({
   ownerUid,
   patients,
   screenings,
@@ -94,8 +97,7 @@ export function ScreeningsView(props: ScreeningsViewProps) { return (<div classN
       respondentType: s.respondentType,
       classificationLevel: s.classificationLevel,
       appliedDate: s.appliedDate,
-      attentionPoints: s.attentionPoints || '',
-      observations: s.observations || '',
+      ...camposVisiveisEdicaoLegada(s),
     });
     setShowForm(true);
   };
@@ -105,7 +107,7 @@ export function ScreeningsView(props: ScreeningsViewProps) { return (<div classN
     if (!selectedPatientId || !form.instrumentName.trim()) return;
     setSaving(true);
     try {
-      await saveScreening(ownerUid, { patientId: selectedPatientId, ...form }, editing?.id);
+      await saveScreening(ownerUid, preservarPayloadNaEdicaoLegada(editing, { patientId: selectedPatientId, ...form }), editing?.id);
       await onRefresh();
       setShowForm(false);
       setEditing(null);
@@ -475,14 +477,14 @@ export function ScreeningsView(props: ScreeningsViewProps) { return (<div classN
                       <span className="font-mono">{s.appliedDate.split('-').reverse().join('/')}</span>
                     </p>
                   </div>
-                  {s.attentionPoints && (
-                    <div className="rounded-xl bg-[#FFF8DC] border border-[#F5DC86] px-3.5 py-2.5 text-sm text-[#123F46]">
+                  {pontosAtencaoVisiveisRastreamento(s) && (
+                    <div className="rounded-xl bg-[#FFF8DC] border border-[#F5DC86] px-3.5 py-2.5 text-sm text-[#123F46] whitespace-pre-wrap">
                       <span className="font-semibold text-[#C94437]">Pontos de atenção: </span>
-                      {s.attentionPoints}
+                      {pontosAtencaoVisiveisRastreamento(s)}
                     </div>
                   )}
-                  {s.observations && (
-                    <p className="text-sm text-[#385558] leading-relaxed">{s.observations}</p>
+                  {observacoesVisiveisRastreamento(s) && (
+                    <p className="text-sm text-[#385558] leading-relaxed whitespace-pre-wrap">{observacoesVisiveisRastreamento(s)}</p>
                   )}
                   <p className="text-xs text-[#5A7679] pt-2.5 border-t border-[#E3ECE9]">
                     {s.technicalReference}

@@ -1015,9 +1015,11 @@ function SaluveWorkspace() {
                 )}
                 {activeModule === 'screenings' && atendimentoFeatureState.canOpenClinicalModules && (
                   <ScreeningsView
+                    professionalName={displayName}
                     ownerUid={uid}
                     patients={patients}
                     screenings={screenings}
+                    anamneses={anamneses}
                     initialPatientId={atendimentoFeatureState.clinicalPatientId}
                     onRefresh={refreshAll}
                   />
