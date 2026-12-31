@@ -70,3 +70,5 @@ em linguagem de rastreamento (“foram relatados/observados sinais em…”),
 sem diagnóstico, escore ou ponto de corte. O resumo armazenado em
 `attentionPoints` reduz os achados por seção até caber no limite, sem
 cortar texto no meio.
+
+Payload técnico interno (`SALUVE_RASTREAMENTO_V1:`/JSON) é apenas persistência para retomar rascunho e regenerar o resumo: ele nunca deve aparecer no histórico, na edição legada, em relatório, impressão/PDF ou documento. Registros estruturados mostram só o resumo legível de `attentionPoints`; observações humanas de registros manuais legados continuam visíveis. Editar pela tela legada preserva `observations`/`structuredPayload` originais.
