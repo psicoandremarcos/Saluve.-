@@ -3,13 +3,13 @@ import type { Anamnesis, Patient, Screening } from '../types/saluve';
 import { saveScreening } from '../lib/firestoreService'; import PerfilFuncionalPlayPanel from './PerfilFuncionalPlayPanel';
 import { INSTRUMENTOS_PADRONIZADOS_AUTORIZADOS, ROTEIROS_RASTREAMENTO, ROTULO_NATUREZA, buscarRoteiro } from '../lib/rastreamentoInstrumentos';
 import { autopreencherProtocoloDaAnamnese } from '../lib/anamneseProtocolo';
-import { LIMITE_PAYLOAD_ESTRUTURADO, perguntasNumeradas, podeFinalizar, progressoRastreamento, resumoDescritivo, textoRelatorioRastreamento, textoResumoArmazenado, type FonteAnamnese, type IdentificacaoRastreamento, type RespostasRastreamento } from '../lib/rastreamento';
+import { LIMITE_PAYLOAD_ESTRUTURADO, PREFIXO_PAYLOAD_RASTREAMENTO, perguntasNumeradas, podeFinalizar, progressoRastreamento, resumoDescritivo, textoRelatorioRastreamento, textoResumoArmazenado, type FonteAnamnese, type IdentificacaoRastreamento, type RespostasRastreamento } from '../lib/rastreamento';
 
 // Persistencia: payload completo versionado em structuredPayload (campo
 // proprio, limite explicito). observations guarda apenas um ponteiro
 // compativel com versoes antigas; registros legados sem prefixo sao
 // preservados e nao sao interpretados. Nada e truncado silenciosamente.
-const PREFIXO = 'SALUVE_RASTREAMENTO_V1:';
+const PREFIXO = PREFIXO_PAYLOAD_RASTREAMENTO;
 interface Payload { instrumentId: string; perguntasVersao?: number; status: 'rascunho' | 'finalizado'; answers: RespostasRastreamento; currentSection: number; respondent: string; completedAt?: string | null; identificacao?: IdentificacaoRastreamento; fonteAnamnese?: FonteAnamnese; autopreenchidos?: string[] }
 function decodificar(s: Screening): Payload | null {
   try {
