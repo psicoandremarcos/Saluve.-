@@ -343,6 +343,7 @@ export interface Screening extends OwnershipMetadata {
   appliedDate: string;
   attentionPoints?: string;
   observations?: string;
+  structuredPayload?: string;
   createdAt: Timestamp | null;
   updatedAt: Timestamp | null;
 }
